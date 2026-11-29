@@ -39,7 +39,7 @@ data class ClientProfile(val id:String,val name:String,val offer:String,val slog
     clients.filter{it.name.contains(query,ignoreCase=true)}.forEach{c->
         Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){
             Text(c.name,style=MaterialTheme.typography.titleMedium);Text(c.offer);Text(c.slogan);Text(c.contact)
-            Row{TextButton(onClick={onUse(c.copy(offer=listOf(c.offer,c.slogan,c.contact).filter{it.isNotBlank()}.joinToString(". ")))}){Text("Crear spot")}
+            Row{TextButton(onClick={onUse(c)}){Text("Crear spot")}
                 TextButton(onClick={id=c.id;name=c.name;offer=c.offer;slogan=c.slogan;contact=c.contact}){Text("Editar")}
                 TextButton(onClick={removing=c}){Text("Eliminar")}}
         }}

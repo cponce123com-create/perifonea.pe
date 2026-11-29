@@ -68,6 +68,8 @@ fun StudioScreen(project: Project) {
     val files = remember(project.id) { StudioFiles(context.applicationContext,project.id) }
     val scope = rememberCoroutineScope()
     val library=remember{AudioLibrary(context)}
+    val pronunciation=remember{PronunciationStore(context)}
+    var dictionaryOpen by remember{mutableStateOf(false)}
     var librarySlot by rememberSaveable{mutableStateOf<String?>(null)}
     val running = remember { AtomicBoolean(false) }
     var slots by remember { mutableStateOf<Map<StudioSlot,SlotInfo>>(emptyMap()) }
@@ -260,6 +262,8 @@ fun StudioScreen(project: Project) {
         Text("Locutor offline",style=MaterialTheme.typography.titleLarge)
         Text("Voces españolas instaladas en Android. Calidad y acento dependen del motor.")
         if(voiceStatus.isNotBlank()) Text(voiceStatus)
+        OutlinedButton(enabled=!busy,onClick={dictionaryOpen=true}){Text("Diccionario de pronunciación")}
+        if(dictionaryOpen)PronunciationDialog(pronunciation){dictionaryOpen=false}
         OutlinedButton(enabled=!busy,onClick={
             try{context.startActivity(Intent("com.android.settings.TTS_SETTINGS"))}
             catch(e:Exception){runCatching{context.startActivity(Intent(Settings.ACTION_SETTINGS))}.onFailure{message="Abre los ajustes de texto a voz de Android"}}
@@ -278,7 +282,7 @@ fun StudioScreen(project: Project) {
                     val engine=requireNotNull(tts)
                     val temp=withContext(Dispatchers.IO){files.temporaryVoice()}
                     try{
-                        val text=SpanishSpeech.normalize(project.script)
+                        val text=pronunciation.apply(SpanishSpeech.normalize(project.script))
                         var rate=speechRate
                         val target=project.durationSeconds.coerceIn(5,120)
                         val speechBudget=(target-3).coerceAtLeast(2)
@@ -321,7 +325,7 @@ fun StudioScreen(project: Project) {
                     val engine=requireNotNull(tts)
                     val temp=withContext(Dispatchers.IO){files.temporaryVoice()}
                     try{
-                        withTimeout(60000){engine.generate(SpanishSpeech.normalize(project.script),selected,speechRate,speechPitch,temp)}
+                        withTimeout(60000){engine.generate(pronunciation.apply(SpanishSpeech.normalize(project.script)),selected,speechRate,speechPitch,temp)}
                         withContext(Dispatchers.IO){files.installVoice(temp)}
                         slots=withContext(Dispatchers.IO){files.inspect()}
                         message="Locución sintetizada y guardada"

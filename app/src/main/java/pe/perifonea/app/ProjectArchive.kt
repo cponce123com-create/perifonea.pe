@@ -32,7 +32,7 @@ class ProjectArchive(private val context:Context){
         val source=dir(project.id)
         val store=StudioSettingsStore(context,project.id)
         val settings=store.read()
-        val meta=JSONObject().put("schema",1).put("title",project.title).put("script",project.script).put("seconds",project.durationSeconds).put("settings",JSONObject(store.serialize(settings)))
+        val meta=JSONObject().put("schema",1).put("title",project.title).put("script",project.script).put("seconds",project.durationSeconds).put("offer",project.offer).put("contact",project.contact).put("slogan",project.slogan).put("style",project.style).put("settings",JSONObject(store.serialize(settings)))
         val items=primaryNames.filter{File(source,it).isFile}+settings.extras.map{"assets/"+it.assetId+".wav"}.distinct()
         // Validate before opening the user destination.
         val bytes=meta.toString().toByteArray(Charsets.UTF_8)
@@ -79,7 +79,7 @@ class ProjectArchive(private val context:Context){
             require("project.json" in seen){"Respaldo sin metadatos"}
             val metadata=JSONObject(File(target,"project.json").readText())
             require(metadata.getInt("schema")==1){"Versión de respaldo no compatible"}
-            val project=Project(id,metadata.getString("title"),metadata.getString("script"),metadata.getInt("seconds"))
+            val project=Project(id,metadata.getString("title"),metadata.getString("script"),metadata.getInt("seconds"),offer=metadata.optString("offer"),contact=metadata.optString("contact"),slogan=metadata.optString("slogan"),style=metadata.optString("style","COMMERCIAL"))
             val settings=store.deserialize(metadata.getJSONObject("settings").toString())
             val expected=settings.extras.map{"assets/"+it.assetId+".wav"}.toSet()
             require(expected==seen.filter{it.startsWith("assets/")}.toSet()){"Activos faltantes o inesperados"}
