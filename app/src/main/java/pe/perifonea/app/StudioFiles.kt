@@ -12,6 +12,8 @@ import pe.perifonea.audio.MixOptions
 import pe.perifonea.audio.WaveLayer
 import pe.perifonea.audio.WaveMix
 import pe.perifonea.audio.WavWriter
+import pe.perifonea.audio.OriginalSound
+import pe.perifonea.audio.OriginalSounds
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.file.Files
@@ -29,6 +31,19 @@ class StudioFiles(private val context: Context, projectId: String) {
         val f = file(slot)
         if(!f.isFile) null else slot to WaveSource(f).use { SlotInfo(it.frames.toDouble()/it.rate,it.peaks()) }
     }.toMap()
+    fun temporaryVoice(): File = File.createTempFile("tts",".wav",dir)
+    fun installVoice(temp: File) {
+        WaveSource(temp).use { }
+        replace(temp,file(StudioSlot.VOICE))
+    }
+    fun synthesizeEffect(kind:OriginalSound) {
+        val temp=File.createTempFile("effect",".wav",dir)
+        try {
+            temp.outputStream().buffered().use { OriginalSounds.render(kind,it) }
+            WaveSource(temp).use { }
+            replace(temp,file(StudioSlot.EFFECT))
+        } finally { temp.delete() }
+    }
     fun import(slot: StudioSlot, uri: Uri) {
         val temp = File.createTempFile("import",".wav",dir)
         try {

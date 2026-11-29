@@ -24,6 +24,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pe.perifonea.model.Project
 import pe.perifonea.audio.TrackEdit
+import pe.perifonea.audio.OriginalSound
+import android.speech.tts.Voice
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,6 +46,20 @@ fun StudioScreen(project: Project) {
     var recording by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var voices by remember { mutableStateOf<List<Voice>>(emptyList()) }
+    var voiceStatus by remember { mutableStateOf("Buscando voces offline…") }
+    var selectedVoice by rememberSaveable { mutableStateOf("") }
+    var speechRate by rememberSaveable { mutableFloatStateOf(1f) }
+    var speechPitch by rememberSaveable { mutableFloatStateOf(1f) }
+    var tts by remember { mutableStateOf<LocalTts?>(null) }
+    DisposableEffect(context) {
+        val engine=LocalTts(context){list,status->
+            voices=list;voiceStatus=status
+            if(list.none{it.name==selectedVoice}) selectedVoice=list.firstOrNull()?.name.orEmpty()
+        }
+        tts=engine
+        onDispose { tts=null;engine.close() }
+    }
     var pending by rememberSaveable { mutableStateOf(StudioSlot.VOICE.name) }
     val settingStore=remember(project.id) { StudioSettingsStore(context.applicationContext,project.id) }
     val loaded=remember(settingStore) { runCatching { settingStore.read() } }
@@ -117,6 +133,43 @@ fun StudioScreen(project: Project) {
         else permission.launch(Manifest.permission.RECORD_AUDIO)
     },enabled = !busy || recording,modifier=Modifier.fillMaxWidth()) { Text(if(recording) "Detener grabación" else "Grabar locución (reemplaza anterior)") }
     if(recording) Text("Grabando · máximo 120 s. Mantén la aplicación abierta.")
+    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        Text("Locutor offline",style=MaterialTheme.typography.titleLarge)
+        Text("Voces españolas instaladas en Android. Calidad y acento dependen del motor.")
+        if(voiceStatus.isNotBlank()) Text(voiceStatus)
+        val selected=voices.firstOrNull{it.name==selectedVoice}
+        if(selected!=null){
+            Text("${selected.locale.displayName} · ${selected.name}")
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                OutlinedButton(enabled=!busy && voices.size>1,onClick={val i=voices.indexOf(selected);selectedVoice=voices[(i+voices.size-1)%voices.size].name}){Text("Anterior")}
+                OutlinedButton(enabled=!busy && voices.size>1,onClick={val i=voices.indexOf(selected);selectedVoice=voices[(i+1)%voices.size].name}){Text("Siguiente")}
+            }
+            Parameter("Velocidad",speechRate,.65f..1.5f,!busy,String.format(Locale.US,"%.2f×",speechRate)){speechRate=it}
+            Parameter("Tono",speechPitch,.75f..1.3f,!busy,String.format(Locale.US,"%.2f×",speechPitch)){speechPitch=it}
+            Button(enabled=!busy && project.script.isNotBlank(),onClick={
+                runTask {
+                    val engine=requireNotNull(tts)
+                    val temp=withContext(Dispatchers.IO){files.temporaryVoice()}
+                    try{
+                        engine.generate(project.script,selected,speechRate,speechPitch,temp)
+                        withContext(Dispatchers.IO){files.installVoice(temp)}
+                        slots=withContext(Dispatchers.IO){files.inspect()}
+                        message="Locución sintetizada y guardada"
+                    }finally{temp.delete()}
+                }
+            },modifier=Modifier.fillMaxWidth()){Text("Generar locución (reemplaza anterior)")}
+        }
+    } }
+    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+        Text("Efectos originales",style=MaterialTheme.typography.titleLarge)
+        Text("Sonidos sintetizados localmente. Seleccionar uno reemplaza la pista de efectos.")
+        OriginalSound.entries.forEach{kind->
+            OutlinedButton(enabled=!busy,onClick={
+                runTask{withContext(Dispatchers.IO){files.synthesizeEffect(kind)};slots=withContext(Dispatchers.IO){files.inspect()};message="Efecto agregado: "+kind.label}
+            },modifier=Modifier.fillMaxWidth()){Text(kind.label)}
+        }
+    }}
+
     if(loaded.isFailure) Text("Ajustes dañados: edición deshabilitada para preservar los datos.",color=MaterialTheme.colorScheme.error)
     val editable = !busy && !playing && loaded.isSuccess
     Text("Línea de tiempo",style=MaterialTheme.typography.titleLarge)
