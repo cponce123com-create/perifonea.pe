@@ -10,8 +10,8 @@ android {
         applicationId = "pe.perifonea.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 23
-        versionName = "0.19.1"
+        versionCode = 24
+        versionName = "0.20.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -19,6 +19,8 @@ android {
 }
 kotlin { jvmToolchain(17) }
 dependencies {
+    implementation(files("libs/sherpa-onnx-1.12.20.aar"))
+    implementation("org.apache.commons:commons-compress:1.27.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.media3:media3-common:1.5.1")
     implementation("androidx.media3:media3-exoplayer:1.5.1")

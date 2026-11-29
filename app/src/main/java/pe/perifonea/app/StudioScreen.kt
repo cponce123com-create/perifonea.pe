@@ -27,6 +27,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import pe.perifonea.model.Project
 import pe.perifonea.spot.SpanishSpeech
@@ -101,6 +102,15 @@ fun ColumnScope.StudioScreen(project: Project) {
     var engines by remember{mutableStateOf<List<TextToSpeech.EngineInfo>>(emptyList())}
     var enginePicker by remember{mutableStateOf(false)}
     var latinPacks by remember{mutableStateOf(false)}
+    val neural=remember{NeuralVoices(context)}
+    var installedNeural by remember{mutableStateOf(NeuralVoice.entries.filter{neural.installed(it)}.toSet())}
+    var neuralChoice by rememberSaveable{mutableStateOf(voicePrefs.getString("neural","").orEmpty())}
+    var neuralProgress by remember{mutableStateOf<Float?>(null)}
+    var neuralStatus by remember{mutableStateOf("")}
+    var downloadJob by remember{mutableStateOf<Job?>(null)}
+    var removeVoice by remember{mutableStateOf<NeuralVoice?>(null)}
+    val selectedNeural=installedNeural.firstOrNull{it.name==neuralChoice}
+    fun selectNeural(v:NeuralVoice?){neuralChoice=v?.name.orEmpty();voicePrefs.edit().putString("neural",neuralChoice).apply()}
     val voiceSettingsLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){voiceRevision++}
     fun manageVoices(install:Boolean){
         val intent=if(install)Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).apply{tts?.enginePackage()?.let{setPackage(it)}}else Intent("com.android.settings.TTS_SETTINGS")
@@ -445,6 +455,14 @@ fun ColumnScope.StudioScreen(project: Project) {
     }
     }
     if(studioPage=="Voz"){
+    NeuralVoicePanel(installedNeural,selectedNeural,busy,neuralProgress,neuralStatus,{v->
+        if(!busy){busy=true;neuralProgress=0f;neuralStatus="Conectando…";downloadJob=scope.launch{
+            try{neural.install(v){fraction,status->withContext(Dispatchers.Main){neuralProgress=fraction;neuralStatus=status}};installedNeural=NeuralVoice.entries.filter{neural.installed(it)}.toSet();selectNeural(v);message="Voz instalada: "+v.label}
+            catch(e:CancellationException){message="Descarga cancelada";throw e}catch(e:Exception){message=e.localizedMessage?:"No se pudo instalar la voz"}
+            finally{neuralProgress=null;busy=false;downloadJob=null}
+        }}
+    },{selectNeural(it)},{removeVoice=it},{downloadJob?.cancel()})
+    removeVoice?.let{v->AlertDialog(onDismissRequest={removeVoice=null},title={Text("Eliminar voz "+v.label+"?")},text={Text("Tus locuciones y proyectos se conservan.")},confirmButton={TextButton(onClick={removeVoice=null;runTask{withContext(Dispatchers.IO){neural.remove(v)};installedNeural=NeuralVoice.entries.filter{neural.installed(it)}.toSet();if(neuralChoice==v.name)selectNeural(null)}}){Text("Eliminar")}},dismissButton={TextButton(onClick={removeVoice=null}){Text("Cancelar")}})}
     if(project.script.isNotBlank()) Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { Text("Guion de locución",style=MaterialTheme.typography.titleMedium); Text(project.script) } }
     OutlinedButton(enabled=project.script.isNotBlank(),onClick={teleprompter=true},modifier=Modifier.fillMaxWidth()){Text("Abrir teleprompter")}
     Button(onClick = {
@@ -464,6 +482,7 @@ fun ColumnScope.StudioScreen(project: Project) {
     }
     Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Text("Locutor offline",style=MaterialTheme.typography.titleLarge)
+        if(selectedNeural!=null)TextButton(enabled=!busy,onClick={selectNeural(null)}){Text("Usar voces de Android en su lugar")}
         Text("${voices.size} voces offline disponibles",style=MaterialTheme.typography.bodySmall)
         if(voiceStatus.isNotBlank()) Text(voiceStatus)
         OutlinedButton(enabled=!busy,onClick={dictionaryOpen=true}){Text("Diccionario de pronunciación")}
@@ -479,11 +498,15 @@ fun ColumnScope.StudioScreen(project: Project) {
             engines.forEach{item->TextButton(onClick={requestedEngine=item.name;selectedVoice="";voicePrefs.edit().putString("engine",item.name).apply();enginePicker=false;voiceRevision++}){Text(item.label?.toString()?:item.name)}}
         }},confirmButton={TextButton(onClick={enginePicker=false}){Text("Cerrar")}},dismissButton={TextButton(onClick={enginePicker=false;manageVoices(false)}){Text("Ajustes Android")}})
         TextButton(enabled=!busy,onClick={voiceRevision++}){Text("Actualizar catálogo")}
-        if(voicePicker)VoicePickerDialog(allVoices,selectedVoice,{v->selectedVoice=v.name;voicePrefs.edit().putString("name:"+requestedEngine,v.name).apply();voicePicker=false},{voicePicker=false;manageVoices(true)},{voicePicker=false})
+        if(voicePicker)VoicePickerDialog(allVoices,selectedVoice,{v->selectNeural(null);selectedVoice=v.name;voicePrefs.edit().putString("name:"+requestedEngine,v.name).apply();voicePicker=false},{voicePicker=false;manageVoices(true)},{voicePicker=false})
         Button(enabled=!busy,onClick={latinPacks=true},modifier=Modifier.fillMaxWidth()){Text("Voces neuronales latinas · APK completo")}
         if(latinPacks)LatinVoicePacksDialog({url->runCatching{LatinVoicePacks.open(context,url)}.onFailure{message="No se pudo abrir la descarga"}},{latinPacks=false})
         val selected=voices.firstOrNull{it.name==selectedVoice}
-        if(selected!=null){
+        suspend fun synthesizeVoice(text:String,rate:Float,temp:java.io.File){
+            if(selectedNeural!=null)neural.generate(selectedNeural,text,rate,speechPitch,temp)
+            else withTimeout(60000){requireNotNull(tts).generate(text,requireNotNull(selected),rate,speechPitch,temp)}
+        }
+        if(selectedNeural!=null||selected!=null){
             Button(enabled=!busy && !playing && loaded.isSuccess && project.script.isNotBlank() && settings.extras.size<=25,onClick={autoSpot=true},modifier=Modifier.fillMaxWidth()){Text("Crear spot completo automáticamente")}
             if(autoSpot)AlertDialog(onDismissRequest={autoSpot=false},title={Text("Producción automática")},text={
                 Column(verticalArrangement=Arrangement.spacedBy(5.dp)){
@@ -493,19 +516,18 @@ fun ColumnScope.StudioScreen(project: Project) {
             },confirmButton={TextButton(onClick={
                 autoSpot=false
                 runTask{
-                    val engine=requireNotNull(tts)
                     val temp=withContext(Dispatchers.IO){files.temporaryVoice()}
                     try{
                         val text=pronunciation.apply(SpanishSpeech.normalize(project.script))
                         var rate=speechRate
                         val target=project.durationSeconds.coerceIn(5,120)
                         val speechBudget=(target-3).coerceAtLeast(2)
-                        withTimeout(60000){engine.generate(text,selected,rate,speechPitch,temp)}
+                        synthesizeVoice(text,rate,temp)
                         fun measure():Float=WaveSource(temp).use{it.frames.toFloat()/it.rate}
                         var length=withContext(Dispatchers.IO){measure()}
                         if(length>speechBudget && rate<1.5f){
                             rate=(rate*length/speechBudget).coerceIn(.65f,1.5f)
-                            withTimeout(60000){engine.generate(text,selected,rate,speechPitch,temp)}
+                            synthesizeVoice(text,rate,temp)
                             length=withContext(Dispatchers.IO){measure()}
                         }
                         val duration=maxOf(target,ceil(length+3).toInt()).coerceAtMost(120)
@@ -527,24 +549,33 @@ fun ColumnScope.StudioScreen(project: Project) {
                     }finally{temp.delete()}
                 }
             }){Text("Crear")}},dismissButton={TextButton(onClick={autoSpot=false}){Text("Cancelar")}})
-            Text(voiceLabel(selected),style=MaterialTheme.typography.titleMedium)
-            Text(selected.name,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(selectedNeural?.let{it.label+" · "+it.accent}?:voiceLabel(requireNotNull(selected)),style=MaterialTheme.typography.titleMedium)
+            if(selectedNeural==null)Text(requireNotNull(selected).name,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(enabled=!busy,onClick={
                 runTask{
-                    val attributes=AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
-                    val request=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attributes).setOnAudioFocusChangeListener{state->if(state<0)tts?.stop()}.build()
-                    check(audioManager.requestAudioFocus(request)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){"No se obtuvo foco de audio"}
-                    try{withTimeout(20000){requireNotNull(tts).preview("Hola. Así suena tu próximo anuncio con Perifonea.",selected,speechRate,speechPitch)}}finally{audioManager.abandonAudioFocusRequest(request)}
+                    val temp=withContext(Dispatchers.IO){files.temporaryVoice()}
+                    try{
+                        synthesizeVoice("Hola. Así suena tu próximo anuncio con Perifonea.",speechRate,temp)
+                        if(activity!=null&&!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))return@runTask
+                        val attributes=AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+                        var sample:MediaPlayer?=null
+                        val request=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attributes).setOnAudioFocusChangeListener{state->if(state<0)runCatching{sample?.pause()}}.build()
+                        check(audioManager.requestAudioFocus(request)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){"No se obtuvo foco de audio"}
+                        try{
+                            val preview=requireNotNull(MediaPlayer.create(context,Uri.fromFile(temp)))
+                            sample=preview;preview.start()
+                            while(preview.isPlaying&&(activity==null||activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)))delay(80)
+                        }finally{sample?.release();audioManager.abandonAudioFocusRequest(request)}
+                    }finally{temp.delete()}
                 }
             },modifier=Modifier.fillMaxWidth()){Text("Escuchar muestra")}
             Parameter("Velocidad",speechRate,.65f..1.5f,!busy,String.format(Locale.US,"%.2f×",speechRate)){speechRate=it}
             Parameter("Tono",speechPitch,.75f..1.3f,!busy,String.format(Locale.US,"%.2f×",speechPitch)){speechPitch=it}
             Button(enabled=!busy && loaded.isSuccess && project.script.isNotBlank() && settings.extras.size<29,onClick={
                 runTask {
-                    val engine=requireNotNull(tts)
                     val temp=withContext(Dispatchers.IO){files.temporaryVoice()}
                     try{
-                        withTimeout(60000){engine.generate(pronunciation.apply(SpanishSpeech.normalize(project.script)),selected,speechRate,speechPitch,temp)}
+                        synthesizeVoice(pronunciation.apply(SpanishSpeech.normalize(project.script)),speechRate,temp)
                         val clip=withContext(Dispatchers.IO){files.addNarration(temp)}
                         extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(listOf(clip))}
                         append(clip);trackFilter=StudioSlot.VOICE.name;studioPage="Editar"

@@ -30,6 +30,8 @@ jobs:
         run: |
           sdkmanager --version
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+      - name: Fetch pinned neural voice runtime
+        run: bash scripts/fetch-voice-runtime.sh
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -70,6 +72,8 @@ jobs:
           cmdline-tools-version: '12266719'
           packages: 'platform-tools'
           log-accepted-android-sdk-licenses: false
+      - name: Fetch pinned neural voice runtime
+        run: bash scripts/fetch-voice-runtime.sh
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'

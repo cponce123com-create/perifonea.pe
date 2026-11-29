@@ -1,0 +1,11 @@
+Neural voice runtime notices
+Sherpa-ONNX v1.12.20 — Apache License 2.0 — https://github.com/k2-fsa/sherpa-onnx/tree/v1.12.20
+eSpeak NG — GPL-3.0-or-later — https://github.com/espeak-ng/espeak-ng — https://www.gnu.org/licenses/gpl-3.0.html
+ONNX Runtime — MIT — https://github.com/microsoft/onnxruntime
+Apache Commons Compress 1.27.1 — Apache-2.0 — https://commons.apache.org/proper/commons-compress/
+Voice models (downloaded unchanged from Sherpa-ONNX, original model cards):
+https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/ald/medium/MODEL_CARD
+https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/claude/high/MODEL_CARD
+https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_AR/daniela/high/MODEL_CARD
+Perifonea source and build scripts: https://github.com/cponce123com-create/perifonea.pe
+Development build; not a certification of license compliance.
