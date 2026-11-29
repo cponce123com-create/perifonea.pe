@@ -39,6 +39,7 @@ private data class Announcement(val uri:String,val title:String)
     var gap by rememberSaveable{mutableFloatStateOf(prefs.getFloat("gap",5f).coerceIn(0f,60f))}
     var volume by rememberSaveable{mutableFloatStateOf(.8f)}
     var repeat by rememberSaveable{mutableStateOf(prefs.getBoolean("repeat",true))}
+    var rounds by rememberSaveable{mutableIntStateOf(prefs.getInt("rounds",1).coerceIn(1,10))}
     var controller by remember{mutableStateOf<MediaController?>(null)}
     var active by remember{mutableStateOf(false)}
     var playing by remember{mutableStateOf(false)}
@@ -67,13 +68,14 @@ private data class Announcement(val uri:String,val title:String)
     LaunchedEffect(controller){
         while(true){
             val p=controller
-            if(p!=null && p.currentMediaItem?.mediaId?.startsWith("gap:")==true){progress="Próximo anuncio en "+((p.duration-p.currentPosition).coerceAtLeast(0)/1000+1)+" s"}else progress=""
+            if(p!=null && p.duration>=0 && p.currentMediaItem?.mediaId?.startsWith("gap:")==true){progress="Próximo anuncio en "+((p.duration-p.currentPosition).coerceAtLeast(0)/1000+1)+" s"}else progress=""
             delay(500)
         }
     }
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
-        if(!active && loaded.isSuccess){
-            val added=uris.take((50-queue.size).coerceAtLeast(0)).mapNotNull{uri->runCatching{
+        if(!active && !busy && loaded.isSuccess){
+            val existing=queue.map{it.uri}.toSet()
+            val added=uris.distinct().filter{it.toString() !in existing}.take((50-queue.size).coerceAtLeast(0)).mapNotNull{uri->runCatching{
                 context.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 val name=context.contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use{if(it.moveToFirst())it.getString(0)else null}?:"Anuncio"
                 Announcement(uri.toString(),name)
@@ -84,7 +86,7 @@ private data class Announcement(val uri:String,val title:String)
     fun start(){
         val p=controller?:return
         if(busy||queue.isEmpty())return
-        val snapshot=queue;val seconds=gap.toInt();val repeatQueue=repeat
+        val snapshot=queue;val seconds=gap.toInt();val repeatQueue=repeat;val cycles=if(repeatQueue)1 else rounds
         busy=true
         scope.launch{
             try{
@@ -101,9 +103,11 @@ private data class Announcement(val uri:String,val title:String)
                     .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
                     .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist("Perifonea.pe").build()).build()
                 val items=buildList{
-                    snapshot.forEachIndexed{i,a->
-                        add(item("spot:$i",a.title,Uri.parse(a.uri)))
-                        if(silence!=null && (repeatQueue||i<snapshot.lastIndex))add(item("gap:$i","Intervalo",silence))
+                    repeat(cycles){cycle->
+                        snapshot.forEachIndexed{i,a->
+                            add(item("spot:$cycle:$i",a.title,Uri.parse(a.uri)))
+                            if(silence!=null && (repeatQueue||cycle<cycles-1||i<snapshot.lastIndex))add(item("gap:$cycle:$i","Intervalo",silence))
+                        }
                     }
                 }
                 p.setMediaItems(items);p.repeatMode=if(repeatQueue)Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
@@ -126,6 +130,7 @@ private data class Announcement(val uri:String,val title:String)
         Button(enabled=controller!=null&&!busy&&(active||queue.isNotEmpty()),onClick={if(active){if(playing)controller?.pause()else controller?.play()}else start()}){Text(if(active){if(playing)"Pausar"else "Continuar"}else "Iniciar")}
         OutlinedButton(enabled=controller!=null&&active,onClick={controller?.stop();controller?.clearMediaItems()}){Text("Detener")}
     }
+    if(!repeat){Text("Repeticiones programadas: $rounds");Slider(rounds.toFloat(),{rounds=it.toInt().coerceIn(1,10);prefs.edit().putInt("rounds",rounds).apply()},enabled=editable,valueRange=1f..10f,steps=8)}
     if(active){Text(if(progress.isNotBlank())progress else current);Text(if(playing)"En reproducción" else "En pausa o preparando")}
     queue.forEachIndexed{i,a->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){
         Text("${i+1}. ${a.title}")

@@ -31,6 +31,13 @@ object Mastering {
         val desired=preset.rmsDb?.let{if(metrics.rms>0f)(10.0.pow(it/20.0)/metrics.rms).toFloat().coerceAtMost(4f)else 1f}?:1f
         return minOf(desired,ceiling/metrics.peak)
     }
+    fun gainWithTargets(metrics:AudioMetrics,preset:MasterPreset,estimatedPeak:Double?,measuredLufs:Double?,targetLufs:Float?):Float {
+        val peak=maxOf(metrics.peak.toDouble(),estimatedPeak?:0.0)
+        if(peak<=0.0)return 1f
+        val ceiling=10.0.pow(preset.ceilingDb/20.0)
+        val desired=if(measuredLufs!=null&&targetLufs!=null)10.0.pow((targetLufs-measuredLufs)/20.0).coerceAtMost(4.0) else gain(metrics,preset).toDouble()
+        return minOf(desired,ceiling/peak).toFloat()
+    }
     fun mono(samples:FloatArray){for(i in samples.indices step 2){val v=(samples[i]+samples[i+1])*.5f;samples[i]=v;samples[i+1]=v}}
 }
 /** Gentle downward expander, not a neural noise remover. */

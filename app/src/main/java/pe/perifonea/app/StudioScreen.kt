@@ -503,10 +503,16 @@ fun StudioScreen(project: Project) {
         }
     }){Text("Añadir")}},dismissButton={TextButton(onClick={arrangeConfirm=false}){Text("Cancelar")}})
     Text("Procesamiento y masterización",style=MaterialTheme.typography.titleLarge)
-    Text("Perfil de salida · RMS orientativo, medición LUFS experimental")
+    Text("Perfil de salida · RMS o LUFS estimado")
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         MasterPreset.entries.forEach{preset->FilterChip(selected=settings.preset==preset,onClick={change(settings.copy(preset=preset))},enabled=editable,label={Text(preset.label)})}
     }
+    Option("Protección de picos entre muestras (estimada)",settings.intersampleProtection,editable){change(settings.copy(intersampleProtection=it))}
+    Text("Objetivo de sonoridad integrada (no certificado)")
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        listOf<Float?>(null,-23f,-18f,-16f,-14f).forEach{level->FilterChip(selected=settings.loudnessTarget==level,onClick={change(settings.copy(loudnessTarget=level))},enabled=editable,label={Text(level?.let{"${it.toInt()} LUFS"}?:"RMS")})}
+    }
+    Text("El techo de pico tiene prioridad; si no es posible alcanzar el objetivo, se conserva un nivel inferior.")
     if(settings.preset==MasterPreset.PERIFONEO)Text("Salida mono compatible con altavoces de perifoneo")
     Option("Atenuar ruido en pausas de voz",settings.noiseGate,editable){change(settings.copy(noiseGate=it))}
     Text("Ecualizador y efectos de locución")

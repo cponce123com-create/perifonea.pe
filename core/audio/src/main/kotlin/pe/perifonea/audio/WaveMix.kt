@@ -13,8 +13,8 @@ data class TrackEdit(val gain: Float = 1f, val offsetSeconds: Float = 0f, val tr
         require(fadeIn in 0f..10f && fadeOut in 0f..10f && pan in -1f..1f)
     }
 }
-data class MixOptions(val ducking: Boolean = false, val voiceEnhance: Boolean = false, val targetFrames: Int? = null, val preset:MasterPreset=MasterPreset.ORIGINAL,val noiseGate:Boolean=false,val voiceFx:VoiceFx=VoiceFx()) {
-    init { require(targetFrames == null || targetFrames in 1..11520000) }
+data class MixOptions(val ducking: Boolean = false, val voiceEnhance: Boolean = false, val targetFrames: Int? = null, val preset:MasterPreset=MasterPreset.ORIGINAL,val noiseGate:Boolean=false,val voiceFx:VoiceFx=VoiceFx(),val intersampleProtection:Boolean=false,val loudnessTarget:Float?=null) {
+    init { require(targetFrames == null || targetFrames in 1..11520000);require(loudnessTarget==null||loudnessTarget in -24f..-12f) }
 }
 enum class LayerRole { VOICE, MUSIC, EFFECT }
 data class WaveLayer(val file: File, val gain: Float = 1f, val startFrame: Int = 0,
@@ -94,14 +94,16 @@ object WaveMix {
             layers.forEach { l -> val source=WaveSource(l.file); opened.add(OpenLayer(l,source)) }
             val frames=options.targetFrames ?: opened.maxOf { it.layer.startFrame+it.length }
             val analysis=Processor(opened,options)
-            val meter=AudioMeter(); var first=0
+            val meter=AudioMeter();val peak=if(options.intersampleProtection)PeakEstimate()else null;val loudness=if(options.loudnessTarget!=null)LoudnessMeter()else null;var first=0
             while(first<frames) {
                 checkpoint()
                 val n=minOf(4096,frames-first)
-                meter.push(analysis.raw(first,n))
+                val x=analysis.raw(first,n);meter.push(x);peak?.push(x);loudness?.push(x)
                 first+=n
             }
-            val scale=Mastering.gain(meter.result(),options.preset)
+            val metrics=meter.result()
+            val measured=loudness?.integrated()
+            val scale=Mastering.gainWithTargets(metrics,options.preset,peak?.peak,measured,options.loudnessTarget)
             val render=Processor(opened,options)
             WavWriter.write(output,48000,frames) { offset,count -> checkpoint();render.raw(offset,count).also { for(i in it.indices) it[i]*=scale } }
         } finally { opened.forEach { runCatching { it.source.close() } } }
