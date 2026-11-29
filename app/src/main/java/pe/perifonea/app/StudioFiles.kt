@@ -14,6 +14,8 @@ import pe.perifonea.audio.WaveMix
 import pe.perifonea.audio.WavWriter
 import pe.perifonea.audio.OriginalSound
 import pe.perifonea.audio.OriginalSounds
+import pe.perifonea.audio.BedStyle
+import pe.perifonea.audio.SpotBed
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.file.Files
@@ -50,6 +52,7 @@ class StudioFiles(private val context: Context, projectId: String) {
     }
     fun addImported(slot:StudioSlot,uri:Uri):ExtraClip=addAsset(slot,"Audio importado"){temp->copyImport(uri,temp)}
     fun addEffect(kind:OriginalSound):ExtraClip=addAsset(StudioSlot.EFFECT,kind.label){temp->temp.outputStream().buffered().use{OriginalSounds.render(kind,it)}}
+    fun addBed(style:BedStyle,seconds:Int):ExtraClip=addAsset(StudioSlot.MUSIC,style.label){temp->temp.outputStream().buffered().use{SpotBed.render(style,seconds,it)}}
     fun copyPrimary(slot:StudioSlot):ExtraClip=addAsset(slot,slot.title+" · copia"){temp->file(slot).copyTo(temp,overwrite=true)}
     private fun copyImport(uri:Uri,temp:File){
         val source=requireNotNull(context.contentResolver.openInputStream(uri)){"No se pudo abrir el archivo"}

@@ -37,8 +37,8 @@ private fun Perifonea(store: ProjectStore) {
     var activeId by rememberSaveable { mutableStateOf<String?>(null) }
     var notice by rememberSaveable { mutableStateOf("") }
     Scaffold(bottomBar = {
-        NavigationBar { listOf("Inicio","Crear","Proyectos","Estudio").forEach { item ->
-            NavigationBarItem(selected = tab == item, onClick = { tab = item; notice = "" }, icon = { Text(when(item) {"Inicio" -> "⌂"; "Crear" -> "+"; "Estudio" -> "♫"; else -> "▤"}) }, label = { Text(item) })
+        NavigationBar { listOf("Inicio","Crear","Proyectos","Estudio","Pads").forEach { item ->
+            NavigationBarItem(selected = tab == item, onClick = { tab = item; notice = "" }, icon = { Text(when(item) {"Inicio" -> "⌂"; "Crear" -> "+"; "Estudio" -> "♫"; "Pads" -> "▦"; else -> "▤"}) }, label = { Text(item) })
         } }
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -52,6 +52,7 @@ private fun Perifonea(store: ProjectStore) {
                     Button(onClick = { activeId = null; name = ""; offer = ""; script = ""; tab = "Crear" }, modifier = Modifier.fillMaxWidth()) { Text("Nuevo spot") }
                     OutlinedButton(onClick = { tab = "Proyectos" }, modifier = Modifier.fillMaxWidth()) { Text("Mis proyectos (${projects.size})") }
                     Text("Graba, importa WAV y mezcla voz, música y efectos en Estudio.")
+                    OutlinedButton(onClick={tab="Pads"},modifier=Modifier.fillMaxWidth()){Text("Cartuchera radial")}
                 }
                 "Crear" -> {
                     Text(if(activeId == null) "Nuevo spot" else "Editar proyecto", style = MaterialTheme.typography.headlineSmall)
@@ -70,6 +71,7 @@ private fun Perifonea(store: ProjectStore) {
                         if (store.save(next)) { projects = next; activeId = id; tab = "Estudio"; notice = "Proyecto guardado" } else notice = "No se pudo guardar"
                     },modifier = Modifier.fillMaxWidth()) { Text("Guardar proyecto") }
                 }
+                "Pads" -> SoundboardScreen()
                 "Estudio" -> {
                     val project = projects.firstOrNull { it.id == activeId }
                     if (project == null) {

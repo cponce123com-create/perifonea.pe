@@ -33,6 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import java.util.UUID
 import kotlinx.coroutines.delay
 import pe.perifonea.audio.OriginalSound
+import pe.perifonea.audio.BedStyle
 import android.speech.tts.Voice
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -283,6 +284,32 @@ fun StudioScreen(project: Project) {
             }}
         }
     }
+    Text("Asistente de producción",style=MaterialTheme.typography.titleLarge)
+    var bedStyle by rememberSaveable{mutableStateOf(BedStyle.BRIGHT.name)}
+    var arrangeConfirm by remember{mutableStateOf(false)}
+    Text("Añade fondo instrumental original, entrada y cierre. Conserva todos los clips existentes y activa ducking.")
+    BedStyle.entries.forEach{style->
+        FilterChip(selected=bedStyle==style.name,onClick={bedStyle=style.name},enabled=editable,label={Text(style.label)})
+    }
+    Button(enabled=editable && settings.extras.size<=26 && (slots[StudioSlot.VOICE]!=null || settings.extras.any{it.slot==StudioSlot.VOICE}),onClick={arrangeConfirm=true},modifier=Modifier.fillMaxWidth()){Text("Preparar acompañamiento del spot")}
+    if(arrangeConfirm) AlertDialog(onDismissRequest={arrangeConfirm=false},title={Text("Añadir acompañamiento")},text={Text("Se añadirán tres clips al proyecto. Si ya tienes música o efectos, pueden superponerse; puedes quitar los clips anteriores. La duración de voz no se modifica.")},confirmButton={TextButton(onClick={
+        arrangeConfirm=false
+        runTask{
+            val duration=project.durationSeconds.coerceIn(1,120)
+            val snapshot=settings
+            val added=withContext(Dispatchers.IO){
+                val bed=files.addBed(BedStyle.valueOf(bedStyle),duration)
+                val intro=files.addEffect(OriginalSound.CHIME)
+                val outro=files.addEffect(OriginalSound.JINGLE)
+                listOf(bed.copy(edit=bed.edit.copy(gain=.55f,fadeIn=.15f,fadeOut=.4f)),
+                    intro.copy(edit=intro.edit.copy(gain=.35f)),
+                    outro.copy(edit=outro.edit.copy(offsetSeconds=(duration-OriginalSound.JINGLE.seconds).coerceAtLeast(0f),gain=.35f)))
+            }
+            extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(added)}
+            change(snapshot.copy(extras=snapshot.extras+added,ducking=true,enhance=true))
+            message="Acompañamiento añadido. Revisa el final de la locución y guarda los ajustes."
+        }
+    }){Text("Añadir")}},dismissButton={TextButton(onClick={arrangeConfirm=false}){Text("Cancelar")}})
     Text("Procesamiento",style=MaterialTheme.typography.titleLarge)
     Option("Ducking automático",settings.ducking,editable){change(settings.copy(ducking=it))}
     Option("Mejorar voz (pasaaltos + compresión)",settings.enhance,editable){change(settings.copy(enhance=it))}
