@@ -3,29 +3,43 @@ package pe.perifonea.app
 import android.content.Context
 import pe.perifonea.audio.TrackEdit
 import org.json.JSONObject
+import org.json.JSONArray
 
+data class ExtraClip(val id:String,val assetId:String,val slot:StudioSlot,val label:String,val edit:TrackEdit) {
+    init { require(id.matches(Regex("[a-f0-9-]{36}")) && assetId.matches(Regex("[a-f0-9-]{36}")) && label.isNotBlank()) }
+}
 data class StudioSettings(val tracks: Map<StudioSlot,TrackEdit> = StudioSlot.entries.associateWith { TrackEdit(gain=it.defaultGain) },
-    val ducking: Boolean=false,val enhance: Boolean=false,val exactDuration: Boolean=false)
-class StudioSettingsStore(context: Context,private val projectId: String) {
+    val ducking:Boolean=false,val enhance:Boolean=false,val exactDuration:Boolean=false,val extras:List<ExtraClip> = emptyList()) {
+    init { require(extras.size<=29 && extras.map{it.id}.distinct().size==extras.size) }
+}
+class StudioSettingsStore(context:Context,private val projectId:String){
     private val prefs=context.getSharedPreferences("studio_settings_v1",Context.MODE_PRIVATE)
-    fun read(): StudioSettings {
-        val raw=prefs.getString(projectId,null) ?: return StudioSettings()
+    private fun decode(t:JSONObject,defaultGain:Float)=TrackEdit(
+        t.optDouble("gain",defaultGain.toDouble()).toFloat(),t.optDouble("offset",0.0).toFloat(),
+        t.optDouble("start",0.0).toFloat(),t.optDouble("end",1.0).toFloat(),
+        t.optDouble("fadeIn",0.0).toFloat(),t.optDouble("fadeOut",0.0).toFloat(),
+        t.optDouble("pan",0.0).toFloat(),t.optBoolean("mute"),t.optBoolean("solo"))
+    private fun encode(t:TrackEdit)=JSONObject().put("gain",t.gain.toDouble()).put("offset",t.offsetSeconds.toDouble())
+        .put("start",t.trimStart.toDouble()).put("end",t.trimEnd.toDouble()).put("fadeIn",t.fadeIn.toDouble())
+        .put("fadeOut",t.fadeOut.toDouble()).put("pan",t.pan.toDouble()).put("mute",t.muted).put("solo",t.solo)
+    fun read():StudioSettings{
+        val raw=prefs.getString(projectId,null)?:return StudioSettings()
         val root=JSONObject(raw)
-        val tracks=StudioSlot.entries.associateWith { slot ->
-            val t=root.optJSONObject(slot.name)
-            if(t==null) TrackEdit(gain=slot.defaultGain) else TrackEdit(
-                t.optDouble("gain",slot.defaultGain.toDouble()).toFloat(),t.optDouble("offset",0.0).toFloat(),
-                t.optDouble("start",0.0).toFloat(),t.optDouble("end",1.0).toFloat(),
-                t.optDouble("fadeIn",0.0).toFloat(),t.optDouble("fadeOut",0.0).toFloat(),
-                t.optDouble("pan",0.0).toFloat(),t.optBoolean("mute"),t.optBoolean("solo"))
+        val tracks=StudioSlot.entries.associateWith{slot->root.optJSONObject(slot.name)?.let{decode(it,slot.defaultGain)}?:TrackEdit(gain=slot.defaultGain)}
+        val rows=root.optJSONArray("extras")?:JSONArray()
+        require(rows.length()<=29)
+        val extras=(0 until rows.length()).map{i->
+            val row=rows.getJSONObject(i);val slot=StudioSlot.valueOf(row.getString("slot"))
+            ExtraClip(row.getString("id"),row.getString("asset"),slot,row.getString("label"),decode(row.getJSONObject("edit"),slot.defaultGain))
         }
-        return StudioSettings(tracks,root.optBoolean("duck"),root.optBoolean("enhance"),root.optBoolean("exact"))
+        return StudioSettings(tracks,root.optBoolean("duck"),root.optBoolean("enhance"),root.optBoolean("exact"),extras)
     }
-    fun write(s: StudioSettings): Boolean {
+    fun write(s:StudioSettings):Boolean{
         val root=JSONObject().put("duck",s.ducking).put("enhance",s.enhance).put("exact",s.exactDuration)
-        s.tracks.forEach { (slot,t) -> root.put(slot.name,JSONObject().put("gain",t.gain.toDouble()).put("offset",t.offsetSeconds.toDouble())
-            .put("start",t.trimStart.toDouble()).put("end",t.trimEnd.toDouble()).put("fadeIn",t.fadeIn.toDouble()).put("fadeOut",t.fadeOut.toDouble())
-            .put("pan",t.pan.toDouble()).put("mute",t.muted).put("solo",t.solo)) }
+        s.tracks.forEach{(slot,t)->root.put(slot.name,encode(t))}
+        val rows=JSONArray()
+        s.extras.forEach{c->rows.put(JSONObject().put("id",c.id).put("asset",c.assetId).put("slot",c.slot.name).put("label",c.label).put("edit",encode(c.edit)))}
+        root.put("extras",rows)
         return prefs.edit().putString(projectId,root.toString()).commit()
     }
 }

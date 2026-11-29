@@ -83,7 +83,7 @@ object WaveMix {
     }
     /** Two deterministic passes, resetting DSP state before rendering. */
     fun render(layers: List<WaveLayer>, output: OutputStream, options: MixOptions = MixOptions()) {
-        require(layers.isNotEmpty() && layers.size <= 8)
+        require(layers.isNotEmpty() && layers.size <= 32)
         val opened=mutableListOf<OpenLayer>()
         try {
             layers.forEach { l -> val source=WaveSource(l.file); opened.add(OpenLayer(l,source)) }

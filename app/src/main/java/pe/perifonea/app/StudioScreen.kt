@@ -24,6 +24,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pe.perifonea.model.Project
 import pe.perifonea.audio.TrackEdit
+import pe.perifonea.audio.ClipOperations
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import java.util.UUID
+import kotlinx.coroutines.delay
 import pe.perifonea.audio.OriginalSound
 import android.speech.tts.Voice
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -61,9 +69,14 @@ fun StudioScreen(project: Project) {
         onDispose { tts=null;engine.close() }
     }
     var pending by rememberSaveable { mutableStateOf(StudioSlot.VOICE.name) }
+    var addMode by rememberSaveable { mutableStateOf(false) }
+    var selectedClip by rememberSaveable { mutableStateOf("") }
+    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    var extraInfo by remember { mutableStateOf<Map<String,SlotInfo>>(emptyMap()) }
     val settingStore=remember(project.id) { StudioSettingsStore(context.applicationContext,project.id) }
     val loaded=remember(settingStore) { runCatching { settingStore.read() } }
     var settings by remember { mutableStateOf(loaded.getOrDefault(StudioSettings())) }
+    var saved by remember { mutableStateOf(settings) }
     var undo by remember { mutableStateOf<List<StudioSettings>>(emptyList()) }
     var redo by remember { mutableStateOf<List<StudioSettings>>(emptyList()) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
@@ -72,6 +85,17 @@ fun StudioScreen(project: Project) {
         undo=(undo+settings).takeLast(40); redo=emptyList(); settings=next
     }
     fun edit(slot: StudioSlot,t: TrackEdit) = change(settings.copy(tracks=settings.tracks+(slot to t)))
+    fun editExtra(id:String,t:TrackEdit) = change(settings.copy(extras=settings.extras.map{if(it.id==id)it.copy(edit=t) else it}))
+    fun append(clip:ExtraClip) {
+        require(settings.extras.size<29){"Máximo 29 clips adicionales"}
+        change(settings.copy(extras=settings.extras+clip))
+        selectedClip=clip.id
+    }
+    fun moveClip(id:String,delta:Float){
+        val extra=settings.extras.firstOrNull{it.id==id}
+        if(extra!=null)editExtra(id,ClipOperations.move(extra.edit,delta))
+        else StudioSlot.entries.firstOrNull{it.name==id}?.let{edit(it,ClipOperations.move(settings.tracks.getValue(it),delta))}
+    }
     fun stopPlayback() { val p = player; player = null; playing = false; runCatching { p?.release() } }
     fun runTask(action: suspend () -> Unit) {
         if(busy) return
@@ -84,7 +108,7 @@ fun StudioScreen(project: Project) {
     }
     fun saveSettings() {
         val snapshot=settings
-        runTask { message=if(withContext(Dispatchers.IO){settingStore.write(snapshot)}) "Ajustes guardados" else "No se pudieron guardar los ajustes" }
+        runTask { if(withContext(Dispatchers.IO){settingStore.write(snapshot)}){saved=snapshot;message="Ajustes guardados"}else message="No se pudieron guardar los ajustes" }
     }
     fun startRecord() {
         if(busy) return
@@ -101,9 +125,16 @@ fun StudioScreen(project: Project) {
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if(uri != null) runTask {
             val slot = StudioSlot.valueOf(pending)
-            withContext(Dispatchers.IO) { files.import(slot,uri) }
-            slots = withContext(Dispatchers.IO) { files.inspect() }
-            message = "Audio importado"
+            if(addMode){
+                require(loaded.isSuccess && settings.extras.size<29)
+                val clip=withContext(Dispatchers.IO){files.addImported(slot,uri)}
+                val info=withContext(Dispatchers.IO){files.inspectExtra(listOf(clip))}
+                extraInfo=extraInfo+info;append(clip)
+            }else{
+                withContext(Dispatchers.IO){files.import(slot,uri)}
+                slots=withContext(Dispatchers.IO){files.inspect()}
+            }
+            message="Audio importado"
         }
     }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri ->
@@ -121,7 +152,7 @@ fun StudioScreen(project: Project) {
         onDispose { activity?.lifecycle?.removeObserver(observer); running.set(false); stopPlayback() }
     }
     LaunchedEffect(files) {
-        runTask { slots = withContext(Dispatchers.IO) { files.inspect() } }
+        runTask { slots=withContext(Dispatchers.IO){files.inspect()};extraInfo=withContext(Dispatchers.IO){files.inspectExtra(settings.extras)} }
     }
     Text("Estudio de audio",style=MaterialTheme.typography.headlineSmall)
     Text(project.title,style=MaterialTheme.typography.titleLarge)
@@ -162,10 +193,14 @@ fun StudioScreen(project: Project) {
     } }
     Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
         Text("Efectos originales",style=MaterialTheme.typography.titleLarge)
-        Text("Sonidos sintetizados localmente. Seleccionar uno reemplaza la pista de efectos.")
+        Text("Sonidos sintetizados localmente. Cada selección añade un clip independiente.")
         OriginalSound.entries.forEach{kind->
-            OutlinedButton(enabled=!busy,onClick={
-                runTask{withContext(Dispatchers.IO){files.synthesizeEffect(kind)};slots=withContext(Dispatchers.IO){files.inspect()};message="Efecto agregado: "+kind.label}
+            OutlinedButton(enabled=!busy && !playing && loaded.isSuccess && settings.extras.size<29,onClick={
+                runTask{
+                    val clip=withContext(Dispatchers.IO){files.addEffect(kind)}
+                    extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(listOf(clip))}
+                    append(clip);message="Efecto agregado: "+kind.label
+                }
             },modifier=Modifier.fillMaxWidth()){Text(kind.label)}
         }
     }}
@@ -173,7 +208,10 @@ fun StudioScreen(project: Project) {
     if(loaded.isFailure) Text("Ajustes dañados: edición deshabilitada para preservar los datos.",color=MaterialTheme.colorScheme.error)
     val editable = !busy && !playing && loaded.isSuccess
     Text("Línea de tiempo",style=MaterialTheme.typography.titleLarge)
-    Timeline(slots,settings,project.durationSeconds)
+    Parameter("Zoom",zoom,1f..4f,editable,String.format(Locale.US,"%.1f×",zoom)){zoom=it}
+    Timeline(slots,extraInfo,settings,project.durationSeconds,zoom,selectedClip,editable,{selectedClip=it},{id,delta->moveClip(id,delta)})
+    Text("Mantén presionado y arrastra horizontalmente un clip. Toca para seleccionarlo. Desplaza la vista con el zoom.")
+    if(settings!=saved) Text("Cambios sin guardar",color=MaterialTheme.colorScheme.primary)
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         OutlinedButton(enabled=editable && undo.isNotEmpty(),onClick={redo=redo+settings; settings=undo.last(); undo=undo.dropLast(1)}) {Text("Deshacer")}
         OutlinedButton(enabled=editable && redo.isNotEmpty(),onClick={undo=undo+settings; settings=redo.last(); redo=redo.dropLast(1)}) {Text("Rehacer")}
@@ -199,15 +237,58 @@ fun StudioScreen(project: Project) {
             Parameter("Fundido salida",t.fadeOut,0f..10f,editable,formatSeconds(t.fadeOut)){edit(slot,t.copy(fadeOut=it))}
             Parameter("Panorámica",t.pan,-1f..1f,editable,"${(t.pan*100).toInt()}"){edit(slot,t.copy(pan=it))}
             OutlinedButton(enabled=editable,onClick={edit(slot,TrackEdit(gain=slot.defaultGain))}){Text("Restablecer ajustes")}
-            OutlinedButton(enabled=!busy,onClick={pending=slot.name; importer.launch(arrayOf("audio/*","application/octet-stream"))}){Text(if(info==null) "Importar WAV" else "Reemplazar WAV")}
+            OutlinedButton(enabled=editable && settings.extras.size<29,onClick={addMode=true;pending=slot.name;importer.launch(arrayOf("audio/*","application/octet-stream"))}){Text("Añadir otro clip WAV")}
+            if(info!=null) OutlinedButton(enabled=editable && settings.extras.size<29,onClick={
+                runTask{
+                    val copy=withContext(Dispatchers.IO){files.copyPrimary(slot)}
+                    extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(listOf(copy))}
+                    append(copy.copy(edit=t.copy(solo=false)))
+                }
+            }){Text("Duplicar clip principal")}
+            OutlinedButton(enabled=editable,onClick={addMode=false;pending=slot.name; importer.launch(arrayOf("audio/*","application/octet-stream"))}){Text(if(info==null) "Importar WAV" else "Reemplazar WAV")}
         } }
+    }
+    Text("Clips adicionales (${settings.extras.size}/29)",style=MaterialTheme.typography.titleLarge)
+    settings.extras.forEach{clip->
+        key(clip.id){
+            val info=extraInfo[clip.assetId]
+            val t=clip.edit
+            Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                Text(clip.slot.title+" · "+clip.label,style=MaterialTheme.typography.titleMedium)
+                Text(formatSeconds(t.offsetSeconds)+" · "+(if(info==null)"Fuente no disponible" else formatSeconds((info.seconds*(t.trimEnd-t.trimStart)).toFloat())))
+                TextButton(onClick={selectedClip=if(selectedClip==clip.id)"" else clip.id}){Text(if(selectedClip==clip.id)"Cerrar edición" else "Editar clip")}
+                if(selectedClip==clip.id){
+                    Parameter("Posición",t.offsetSeconds,0f..120f,editable,formatSeconds(t.offsetSeconds)){editExtra(clip.id,t.copy(offsetSeconds=it))}
+                    Parameter("Volumen",t.gain,0f..1f,editable,"${(t.gain*100).toInt()}%"){editExtra(clip.id,t.copy(gain=it))}
+                    Parameter("Recorte inicial",t.trimStart,0f..(t.trimEnd-.01f).coerceAtLeast(.001f),editable,"${(t.trimStart*100).toInt()}%"){editExtra(clip.id,t.copy(trimStart=it.coerceAtMost(t.trimEnd-.01f).coerceAtLeast(0f)))}
+                    Parameter("Recorte final",t.trimEnd,(t.trimStart+.01f).coerceAtMost(.999f)..1f,editable,"${(t.trimEnd*100).toInt()}%"){editExtra(clip.id,t.copy(trimEnd=it.coerceAtLeast(t.trimStart+.01f).coerceAtMost(1f)))}
+                    Parameter("Fundido entrada",t.fadeIn,0f..10f,editable,formatSeconds(t.fadeIn)){editExtra(clip.id,t.copy(fadeIn=it))}
+                    Parameter("Fundido salida",t.fadeOut,0f..10f,editable,formatSeconds(t.fadeOut)){editExtra(clip.id,t.copy(fadeOut=it))}
+                    Parameter("Panorámica",t.pan,-1f..1f,editable,"${(t.pan*100).toInt()}"){editExtra(clip.id,t.copy(pan=it))}
+                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                        FilterChip(selected=t.muted,onClick={editExtra(clip.id,t.copy(muted=!t.muted))},enabled=editable,label={Text("Mute")})
+                        FilterChip(selected=t.solo,onClick={editExtra(clip.id,t.copy(solo=!t.solo))},enabled=editable,label={Text("Solo")})
+                    }
+                    OutlinedButton(enabled=editable && settings.extras.size<29,onClick={append(clip.copy(id=UUID.randomUUID().toString(),label=clip.label+" · copia",edit=t.copy(solo=false)))}){Text("Duplicar")}
+                    OutlinedButton(enabled=editable && info!=null && settings.extras.size<29,onClick={
+                        val result=runCatching{ClipOperations.split(t,requireNotNull(info).seconds.toFloat())}
+                        result.onSuccess{(left,right)->
+                            val second=clip.copy(id=UUID.randomUUID().toString(),edit=right,label=clip.label+" · B")
+                            change(settings.copy(extras=settings.extras.flatMap{if(it.id==clip.id)listOf(it.copy(edit=left),second)else listOf(it)}))
+                            selectedClip=second.id
+                        }.onFailure{message=it.message.orEmpty()}
+                    }){Text("Dividir por la mitad")}
+                    TextButton(enabled=editable,onClick={change(settings.copy(extras=settings.extras.filterNot{it.id==clip.id}));selectedClip=""}){Text("Quitar clip (deshacer disponible)")}
+                }
+            }}
+        }
     }
     Text("Procesamiento",style=MaterialTheme.typography.titleLarge)
     Option("Ducking automático",settings.ducking,editable){change(settings.copy(ducking=it))}
     Option("Mejorar voz (pasaaltos + compresión)",settings.enhance,editable){change(settings.copy(enhance=it))}
     Option("Exportar duración objetivo exacta",settings.exactDuration,editable){change(settings.copy(exactDuration=it))}
     Text("La duración exacta recorta o rellena con silencio; no acelera la voz. Guarda los ajustes antes de cerrar el proyecto.")
-    Button(enabled=(!busy && slots.isNotEmpty()) || playing,onClick={
+    Button(enabled=(!busy && (slots.isNotEmpty() || settings.extras.isNotEmpty())) || playing,onClick={
         if(playing) stopPlayback() else runTask {
             val snapshot=settings
             val f=withContext(Dispatchers.IO){ files.mix(snapshot,project.durationSeconds) }
@@ -219,7 +300,7 @@ fun StudioScreen(project: Project) {
             try { p.start(); playing=true } catch(e:Exception) { stopPlayback(); throw e }
         }
     },modifier=Modifier.fillMaxWidth()) { Text(if(playing) "Detener reproducción" else "Escuchar mezcla") }
-    Button(enabled=!busy && slots.isNotEmpty(),onClick={ exporter.launch("Perifonea-spot.wav") },modifier=Modifier.fillMaxWidth()){ Text("Exportar mezcla WAV") }
+    Button(enabled=!busy && loaded.isSuccess && (slots.isNotEmpty() || settings.extras.isNotEmpty()),onClick={ exporter.launch("Perifonea-spot.wav") },modifier=Modifier.fillMaxWidth()){ Text("Exportar mezcla WAV") }
     if(busy && !recording) LinearProgressIndicator(Modifier.fillMaxWidth())
     if(message.isNotBlank()) Text(message)
 }
@@ -234,26 +315,56 @@ private fun formatSeconds(v:Float)=String.format(Locale.US,"%.2f s",v)
         Text(label,Modifier.weight(1f).padding(top=10.dp)); Switch(checked=value,onCheckedChange=onChange,enabled=enabled)
     }
 }
-@Composable private fun Timeline(slots:Map<StudioSlot,SlotInfo>,settings:StudioSettings,target:Int){
-    val span=maxOf(target.toFloat(),slots.maxOfOrNull{(s,i)->val t=settings.tracks.getValue(s); t.offsetSeconds+i.seconds.toFloat()*(t.trimEnd-t.trimStart)}?:0f,1f)
+private data class VisualClip(val id:String,val slot:StudioSlot,val info:SlotInfo,val edit:TrackEdit){
+    val duration get()=info.seconds.toFloat()*(edit.trimEnd-edit.trimStart)
+}
+@Composable private fun Timeline(slots:Map<StudioSlot,SlotInfo>,extraInfo:Map<String,SlotInfo>,settings:StudioSettings,target:Int,zoom:Float,selected:String,enabled:Boolean,onSelect:(String)->Unit,onMove:(String,Float)->Unit){
+    val clips=StudioSlot.entries.mapNotNull{s->slots[s]?.let{VisualClip(s.name,s,it,settings.tracks.getValue(s))}}+
+        settings.extras.mapNotNull{c->extraInfo[c.assetId]?.let{VisualClip(c.id,c.slot,it,c.edit)}}
+    val span=maxOf(target.toFloat(),clips.maxOfOrNull{it.edit.offsetSeconds+it.duration}?:0f,1f)
     val grid=MaterialTheme.colorScheme.outlineVariant
     val colors=listOf(MaterialTheme.colorScheme.primary,MaterialTheme.colorScheme.tertiary,MaterialTheme.colorScheme.secondary)
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("0 s");Text(formatSeconds(span/2));Text(formatSeconds(span))}
-    Canvas(Modifier.fillMaxWidth().height(118.dp)){
-        val row=size.height/3f
-        for(i in 0..8){val x=size.width*i/8;drawLine(grid,Offset(x,0f),Offset(x,size.height),strokeWidth=1.dp.toPx())}
-        StudioSlot.entries.forEachIndexed{index,slot->
-            val info=slots[slot]?:return@forEachIndexed
-            val t=settings.tracks.getValue(slot)
-            val x=size.width*t.offsetSeconds/span
-            val w=size.width*info.seconds.toFloat()*(t.trimEnd-t.trimStart)/span
-            val y=index*row
-            val color=colors[index].copy(alpha=if(t.muted) .25f else .9f)
-            drawRect(color.copy(alpha=.20f),Offset(x,y+2.dp.toPx()),Size(w.coerceAtLeast(0f),row-4.dp.toPx()))
-            val peaks=info.peaks
-            val from=(peaks.size*t.trimStart).toInt().coerceIn(0,peaks.lastIndex)
-            val to=(peaks.size*t.trimEnd).toInt().coerceIn(from+1,peaks.size)
-            for(i in from until to){val px=x+(i-from+.5f)*w/(to-from);val h=peaks[i]*row*.43f;drawLine(color,Offset(px,y+row/2-h),Offset(px,y+row/2+h),strokeWidth=1.5.dp.toPx())}
+    val currentClips by rememberUpdatedState(clips)
+    val currentSpan by rememberUpdatedState(span)
+    val select by rememberUpdatedState(onSelect)
+    val move by rememberUpdatedState(onMove)
+    var dragging by remember{mutableStateOf("")}
+    var dragSeconds by remember{mutableFloatStateOf(0f)}
+    fun hit(at:Offset,width:Float,height:Float):VisualClip?{
+        val row=(at.y/(height/3f)).toInt().coerceIn(0,2)
+        val time=at.x/width*currentSpan
+        return currentClips.asReversed().firstOrNull{it.slot.ordinal==row && time>=it.edit.offsetSeconds && time<=it.edit.offsetSeconds+it.duration}
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()){
+        val contentWidth=maxWidth*zoom
+        Column(Modifier.horizontalScroll(rememberScrollState()).width(contentWidth)){
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("0 s");Text(formatSeconds(span/2));Text(formatSeconds(span))}
+            Canvas(Modifier.fillMaxWidth().height(150.dp)
+                .pointerInput(enabled){
+                    if(enabled)detectTapGestures{at->hit(at,size.width.toFloat(),size.height.toFloat())?.let{select(it.id)}}
+                }
+                .pointerInput(enabled){
+                    if(enabled)detectDragGesturesAfterLongPress(
+                        onDragStart={at->dragging=hit(at,size.width.toFloat(),size.height.toFloat())?.id.orEmpty();dragSeconds=0f;if(dragging.isNotEmpty())select(dragging)},
+                        onDragEnd={if(dragging.isNotEmpty())move(dragging,dragSeconds);dragging="";dragSeconds=0f},
+                        onDragCancel={dragging="";dragSeconds=0f}
+                    ){change,amount->if(dragging.isNotEmpty()){change.consume();dragSeconds+=amount.x/size.width*currentSpan}}
+                }){
+                val row=size.height/3f
+                for(i in 0..8){val x=size.width*i/8;drawLine(grid,Offset(x,0f),Offset(x,size.height),strokeWidth=1.dp.toPx())}
+                for(c in clips){
+                    val t=c.edit
+                    val offset=if(dragging==c.id)(t.offsetSeconds+dragSeconds).coerceIn(0f,120f)else t.offsetSeconds
+                    val x=size.width*offset/span;val w=size.width*c.duration/span;val y=c.slot.ordinal*row
+                    val color=colors[c.slot.ordinal].copy(alpha=if(t.muted).25f else .9f)
+                    drawRect(color.copy(alpha=.26f),Offset(x,y+2.dp.toPx()),Size(w.coerceAtLeast(1f),row-4.dp.toPx()))
+                    val peaks=c.info.peaks
+                    val from=(peaks.size*t.trimStart).toInt().coerceIn(0,peaks.lastIndex)
+                    val to=(peaks.size*t.trimEnd).toInt().coerceIn(from+1,peaks.size)
+                    for(i in from until to){val px=x+(i-from+.5f)*w/(to-from);val h=peaks[i]*row*.43f;drawLine(color,Offset(px,y+row/2-h),Offset(px,y+row/2+h),strokeWidth=1.5.dp.toPx())}
+                    if(c.id==selected)drawRect(Color.White,Offset(x,y+2.dp.toPx()),Size(w.coerceAtLeast(1f),row-4.dp.toPx()),style=Stroke(1.5.dp.toPx()))
+                }
+            }
         }
     }
     Text("Locución · Música · Efectos (de arriba abajo)",style=MaterialTheme.typography.bodySmall)

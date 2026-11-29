@@ -19,6 +19,8 @@ import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.UUID
+import pe.perifonea.audio.TrackEdit
 
 enum class StudioSlot(val title: String, val defaultGain: Float) { VOICE("Locución",1f), MUSIC("Música",.25f), EFFECT("Efectos",.55f) }
 data class SlotInfo(val seconds: Double, val peaks: List<Float>)
@@ -31,6 +33,31 @@ class StudioFiles(private val context: Context, projectId: String) {
         val f = file(slot)
         if(!f.isFile) null else slot to WaveSource(f).use { SlotInfo(it.frames.toDouble()/it.rate,it.peaks()) }
     }.toMap()
+    private val assets=File(dir,"assets").apply{mkdirs()}
+    private fun asset(id:String):File { require(id.matches(Regex("[a-f0-9-]{36}")));return File(assets,"$id.wav") }
+    fun inspectExtra(clips:List<ExtraClip>):Map<String,SlotInfo> = clips.map{it.assetId}.distinct().associateWith{id->
+        WaveSource(asset(id)).use{SlotInfo(it.frames.toDouble()/it.rate,it.peaks())}
+    }
+    private fun addAsset(slot:StudioSlot,label:String,writer:(File)->Unit):ExtraClip{
+        val id=UUID.randomUUID().toString()
+        val temp=File.createTempFile("asset",".wav",assets)
+        try{
+            writer(temp)
+            WaveSource(temp).use{}
+            replace(temp,asset(id))
+            return ExtraClip(id,id,slot,label,TrackEdit(gain=slot.defaultGain))
+        }finally{temp.delete()}
+    }
+    fun addImported(slot:StudioSlot,uri:Uri):ExtraClip=addAsset(slot,"Audio importado"){temp->copyImport(uri,temp)}
+    fun addEffect(kind:OriginalSound):ExtraClip=addAsset(StudioSlot.EFFECT,kind.label){temp->temp.outputStream().buffered().use{OriginalSounds.render(kind,it)}}
+    fun copyPrimary(slot:StudioSlot):ExtraClip=addAsset(slot,slot.title+" · copia"){temp->file(slot).copyTo(temp,overwrite=true)}
+    private fun copyImport(uri:Uri,temp:File){
+        val source=requireNotNull(context.contentResolver.openInputStream(uri)){"No se pudo abrir el archivo"}
+        source.use{input->temp.outputStream().use{out->
+            val buf=ByteArray(32768);var total=0L
+            while(true){val n=input.read(buf);if(n==-1)break;total+=n;require(total<=50_000_000){"Archivo demasiado grande"};out.write(buf,0,n)}
+        }}
+    }
     fun temporaryVoice(): File = File.createTempFile("tts",".wav",dir)
     fun installVoice(temp: File) {
         WaveSource(temp).use { }
@@ -101,12 +128,13 @@ class StudioFiles(private val context: Context, projectId: String) {
         } finally { running.set(false); recorder.release() }
     }
     fun mix(settings: StudioSettings, targetSeconds: Int): File {
-        val present=StudioSlot.entries.filter { file(it).isFile }
-        val solo=present.any { settings.tracks.getValue(it).solo && !settings.tracks.getValue(it).muted }
-        val layers=present.map { slot ->
-            val t=settings.tracks.getValue(slot)
-            val gain=if(t.muted || (solo && !t.solo)) 0f else t.gain
-            WaveLayer(file(slot),gain,(t.offsetSeconds*48000).toInt(),t.trimStart,t.trimEnd,t.fadeIn,t.fadeOut,t.pan,LayerRole.valueOf(slot.name))
+        val primary=StudioSlot.entries.filter{file(it).isFile}.map{Triple(it,file(it),settings.tracks.getValue(it))}
+        val extra=settings.extras.map{Triple(it.slot,asset(it.assetId),it.edit)}
+        val present=primary+extra
+        val solo=present.any{(_,_,t)->t.solo && !t.muted}
+        val layers=present.map{(slot,source,t)->
+            val gain=if(t.muted || (solo && !t.solo))0f else t.gain
+            WaveLayer(source,gain,(t.offsetSeconds*48000).toInt(),t.trimStart,t.trimEnd,t.fadeIn,t.fadeOut,t.pan,LayerRole.valueOf(slot.name))
         }
         val target=File(dir,"preview.wav")
         val temp=File.createTempFile("mix",".wav",dir)
