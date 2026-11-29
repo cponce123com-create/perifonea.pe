@@ -7,7 +7,7 @@ import kotlin.math.ceil
 import kotlin.math.abs
 
 /** Bounded, seekable PCM16 RIFF/WAVE reader; mono/stereo, 8–96 kHz. */
-class WaveSource(file: File) : Closeable {
+class WaveSource(file: File, maxSeconds: Int = 120) : Closeable {
     private val input = RandomAccessFile(file, "r")
     val rate: Int
     val channels: Int
@@ -15,6 +15,7 @@ class WaveSource(file: File) : Closeable {
     private val dataOffset: Long
     init {
         try {
+            require(maxSeconds in 1..240)
             fun tag(): String = ByteArray(4).also { input.readFully(it) }.toString(Charsets.US_ASCII)
             fun u16(): Int = input.readUnsignedByte() or (input.readUnsignedByte() shl 8)
             fun u32(): Long = u16().toLong() or (u16().toLong() shl 16)
@@ -33,7 +34,7 @@ class WaveSource(file: File) : Closeable {
                 input.seek(start + count + (count and 1L))
             }
             require(format == 1 && bits == 16 && ch in 1..2 && sr in 8000..96000 && align == ch * 2) { "Usa WAV PCM de 16 bits, mono o estéreo" }
-            require(offset >= 0 && size > 0 && size % align == 0L && size / align <= sr.toLong() * 120) { "Audio vacío, inválido o superior a 120 segundos" }
+            require(offset >= 0 && size > 0 && size % align == 0L && size / align <= sr.toLong() * maxSeconds) { "Audio vacío, inválido o superior al límite de duración" }
             rate = sr; channels = ch; frames = (size / align).toInt(); dataOffset = offset
         } catch (e: Throwable) { input.close(); throw e }
     }

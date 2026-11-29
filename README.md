@@ -1,4 +1,4 @@
-# Perifonea.pe — 0.9.0
+# Perifonea.pe — 0.10.0
 Estudio Android nativo Kotlin/Compose, offline.
 - Seis estilos de guion, contacto y eslogan opcionales, ejemplo Marcianos Gómez, estimación de lectura y búsqueda de proyectos. Normalización de soles y teléfonos etiquetados para TTS. Teleprompter con velocidad y tamaño ajustables.
 - Grabación, importación WAV PCM16 mono/estéreo, forma de onda y exportación WAV 48 kHz.
@@ -12,5 +12,6 @@ Estudio Android nativo Kotlin/Compose, offline.
 - Fonoteca buscable, favoritos, nueve recursos originales, importación de hasta 100 archivos propios y uso directo en estudio. Media3 para previsualización y perifoneo.
 - Perifoneo: cola persistente de archivos locales, intervalos 0–60 s, repetición, orden y volumen; servicio multimedia Media3 con reproducción en segundo plano y pantalla apagada, notificación y controles. Sin alarmas por hora ni reinicio automático. Clientes: perfiles locales, búsqueda, edición, eliminación y creación de spot.
 - Asistente de spot completo: TTS local, ajuste de velocidad limitado, fondo musical y dos efectos, cuatro clips no destructivos, duración ampliada si la voz no cabe. No es IA generativa ni time stretching profesional.
+- Perfiles de salida Original/Radio/WhatsApp/Perifoneo: normalización RMS limitada por pico, mono para perifoneo, atenuación de ruido en pausas, análisis pico/RMS y muestras saturadas. Conversor independiente WAV/M4A con recorte de silencios. No LUFS, true peak ni denoise neuronal.
 - JDK17, SDK35, Gradle8.9: gradle :app:assembleDebug :app:lintDebug :core:model:test :core:audio:test :feature:spot:test. CI produce APK debug si pasa. Wrapper pendiente.
 - Fuentes externas y evaluación: docs/OPEN_SOURCE.md. Media3 ExoPlayer y Session 1.5.1 incorporados; otras dependencias siguen en evaluación.

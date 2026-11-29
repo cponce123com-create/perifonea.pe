@@ -28,6 +28,9 @@ import pe.perifonea.audio.WaveSource
 import kotlinx.coroutines.withTimeout
 import kotlin.math.ceil
 import pe.perifonea.audio.TrackEdit
+import pe.perifonea.audio.MasterPreset
+import pe.perifonea.audio.AudioMeter
+import pe.perifonea.audio.AudioMetrics
 import pe.perifonea.audio.ClipOperations
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -173,7 +176,6 @@ fun StudioScreen(project: Project) {
         if(loaded.isSuccess && settings!=saved){
             delay(500)
             val snapshot=settings
-            // apply updates in-memory immediately and queues disk persistence; no suspended stale writes.
             if(settings==snapshot)saved=snapshot
         }
     }
@@ -298,7 +300,7 @@ fun StudioScreen(project: Project) {
     Parameter("Zoom",zoom,1f..4f,editable,String.format(Locale.US,"%.1f×",zoom)){zoom=it}
     Timeline(slots,extraInfo,settings,project.durationSeconds,zoom,selectedClip,editable,{selectedClip=it},{id,delta->moveClip(id,delta)})
     Text("Mantén presionado y arrastra horizontalmente un clip. Toca para seleccionarlo. Desplaza la vista con el zoom.")
-    if(settings!=saved) Text("Guardando ajustes…",color=MaterialTheme.colorScheme.primary)
+    if(settings!=saved) Text("Cambios en cola de guardado",color=MaterialTheme.colorScheme.primary)
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         OutlinedButton(enabled=editable && undo.isNotEmpty(),onClick={redo=redo+settings; settings=undo.last(); undo=undo.dropLast(1); settingStore.queue(settings)}) {Text("Deshacer")}
         OutlinedButton(enabled=editable && redo.isNotEmpty(),onClick={undo=undo+settings; settings=redo.last(); redo=redo.dropLast(1); settingStore.queue(settings)}) {Text("Rehacer")}
@@ -397,7 +399,33 @@ fun StudioScreen(project: Project) {
             message="Acompañamiento añadido. Revisa el final de la locución y guarda los ajustes."
         }
     }){Text("Añadir")}},dismissButton={TextButton(onClick={arrangeConfirm=false}){Text("Cancelar")}})
-    Text("Procesamiento",style=MaterialTheme.typography.titleLarge)
+    Text("Procesamiento y masterización",style=MaterialTheme.typography.titleLarge)
+    Text("Perfil de salida · RMS orientativo, no LUFS")
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        MasterPreset.entries.forEach{preset->FilterChip(selected=settings.preset==preset,onClick={change(settings.copy(preset=preset))},enabled=editable,label={Text(preset.label)})}
+    }
+    if(settings.preset==MasterPreset.PERIFONEO)Text("Salida mono compatible con altavoces de perifoneo")
+    Option("Atenuar ruido en pausas de voz",settings.noiseGate,editable){change(settings.copy(noiseGate=it))}
+    var metrics by remember{mutableStateOf<AudioMetrics?>(null)}
+    LaunchedEffect(settings){metrics=null}
+    OutlinedButton(enabled=editable && (slots.isNotEmpty()||settings.extras.isNotEmpty()),onClick={
+        runTask{
+            val snapshot=settings
+            metrics=withContext(Dispatchers.IO){
+                val f=files.mix(snapshot,project.durationSeconds)
+                WaveSource(f,240).use{w->
+                    val meter=AudioMeter();var first=0
+                    while(first<w.outputFrames){val n=minOf(4096,w.outputFrames-first);meter.push(w.block(first,n));first+=n}
+                    meter.result()
+                }
+            }
+            message="Análisis de mezcla terminado"
+        }
+    },modifier=Modifier.fillMaxWidth()){Text("Analizar mezcla final")}
+    metrics?.let{m->
+        Text(String.format(Locale.US,"Pico: %.2f dBFS · RMS: %.2f dBFS",m.peakDb,m.rmsDb))
+        Text("Muestras saturadas: "+m.clippedSamples)
+    }
     Option("Ducking automático",settings.ducking,editable){change(settings.copy(ducking=it))}
     Option("Mejorar voz (pasaaltos + compresión)",settings.enhance,editable){change(settings.copy(enhance=it))}
     Option("Exportar duración objetivo exacta",settings.exactDuration,editable){change(settings.copy(exactDuration=it))}

@@ -13,7 +13,7 @@ data class TrackEdit(val gain: Float = 1f, val offsetSeconds: Float = 0f, val tr
         require(fadeIn in 0f..10f && fadeOut in 0f..10f && pan in -1f..1f)
     }
 }
-data class MixOptions(val ducking: Boolean = false, val voiceEnhance: Boolean = false, val targetFrames: Int? = null) {
+data class MixOptions(val ducking: Boolean = false, val voiceEnhance: Boolean = false, val targetFrames: Int? = null, val preset:MasterPreset=MasterPreset.ORIGINAL,val noiseGate:Boolean=false) {
     init { require(targetFrames == null || targetFrames in 1..11520000) }
 }
 enum class LayerRole { VOICE, MUSIC, EFFECT }
@@ -35,6 +35,7 @@ object WaveMix {
         private val lastInput = FloatArray(2)
         private val lastOutput = FloatArray(2)
         private var envelope = 0f
+        private val gate=NoiseGate()
         fun raw(first: Int,count: Int): FloatArray {
             val voice = FloatArray(count*2); val music = FloatArray(count*2); val other = FloatArray(count*2)
             for (open in layers) {
@@ -56,6 +57,7 @@ object WaveMix {
             }
             for(i in 0 until count) {
                 val idx=i*2
+                if(options.noiseGate)gate.process(voice,idx)
                 if(options.voiceEnhance) for(c in 0..1) {
                     val x=voice[idx+c]
                     val y=.9896f*(lastOutput[c]+x-lastInput[c])
@@ -68,6 +70,7 @@ object WaveMix {
                 val duck=if(options.ducking) 1f-.72f*envelope else 1f
                 for(c in 0..1) other[idx+c] += voice[idx+c]+music[idx+c]*duck
             }
+            if(options.preset.mono)Mastering.mono(other)
             return other
         }
     }
@@ -92,10 +95,10 @@ object WaveMix {
             var peak=0f; var first=0
             while(first<frames) {
                 val n=minOf(4096,frames-first)
-                analysis.raw(first,n).forEach { peak=maxOf(peak,abs(it)) }
+                meter.push(analysis.raw(first,n))
                 first+=n
             }
-            val scale=if(peak>.98f) .98f/peak else 1f
+            val scale=Mastering.gain(meter.result(),options.preset)
             val render=Processor(opened,options)
             WavWriter.write(output,48000,frames) { offset,count -> render.raw(offset,count).also { for(i in it.indices) it[i]*=scale } }
         } finally { opened.forEach { runCatching { it.source.close() } } }

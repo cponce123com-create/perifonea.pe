@@ -127,7 +127,7 @@ class StudioFiles(private val context: Context, projectId: String) {
         val target=File(dir,"preview.wav")
         val temp=File.createTempFile("mix",".wav",dir)
         try {
-            val options=MixOptions(settings.ducking,settings.enhance,if(settings.exactDuration) targetSeconds.coerceIn(1,240)*48000 else null)
+            val options=MixOptions(settings.ducking,settings.enhance,if(settings.exactDuration) targetSeconds.coerceIn(1,240)*48000 else null,settings.preset,settings.noiseGate)
             temp.outputStream().buffered().use { WaveMix.render(layers,it,options) }
             replace(temp,target); return target
         } finally { temp.delete() }

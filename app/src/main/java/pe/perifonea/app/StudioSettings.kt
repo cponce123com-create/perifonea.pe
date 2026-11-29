@@ -2,6 +2,7 @@ package pe.perifonea.app
 
 import android.content.Context
 import pe.perifonea.audio.TrackEdit
+import pe.perifonea.audio.MasterPreset
 import org.json.JSONObject
 import org.json.JSONArray
 
@@ -9,7 +10,7 @@ data class ExtraClip(val id:String,val assetId:String,val slot:StudioSlot,val la
     init { require(id.matches(Regex("[a-f0-9-]{36}")) && assetId.matches(Regex("[a-f0-9-]{36}")) && label.isNotBlank()) }
 }
 data class StudioSettings(val tracks: Map<StudioSlot,TrackEdit> = StudioSlot.entries.associateWith { TrackEdit(gain=it.defaultGain) },
-    val ducking:Boolean=false,val enhance:Boolean=false,val exactDuration:Boolean=false,val extras:List<ExtraClip> = emptyList()) {
+    val ducking:Boolean=false,val enhance:Boolean=false,val exactDuration:Boolean=false,val extras:List<ExtraClip> = emptyList(),val preset:MasterPreset=MasterPreset.ORIGINAL,val noiseGate:Boolean=false) {
     init { require(extras.size<=29 && extras.map{it.id}.distinct().size==extras.size) }
 }
 class StudioSettingsStore(context:Context,private val projectId:String){
@@ -24,6 +25,9 @@ class StudioSettingsStore(context:Context,private val projectId:String){
         .put("fadeOut",t.fadeOut.toDouble()).put("pan",t.pan.toDouble()).put("mute",t.muted).put("solo",t.solo)
     fun read():StudioSettings{
         val raw=prefs.getString(projectId,null)?:return StudioSettings()
+        return deserialize(raw)
+    }
+    fun deserialize(raw:String):StudioSettings{
         val root=JSONObject(raw)
         val tracks=StudioSlot.entries.associateWith{slot->root.optJSONObject(slot.name)?.let{decode(it,slot.defaultGain)}?:TrackEdit(gain=slot.defaultGain)}
         val rows=root.optJSONArray("extras")?:JSONArray()
@@ -32,10 +36,10 @@ class StudioSettingsStore(context:Context,private val projectId:String){
             val row=rows.getJSONObject(i);val slot=StudioSlot.valueOf(row.getString("slot"))
             ExtraClip(row.getString("id"),row.getString("asset"),slot,row.getString("label"),decode(row.getJSONObject("edit"),slot.defaultGain))
         }
-        return StudioSettings(tracks,root.optBoolean("duck"),root.optBoolean("enhance"),root.optBoolean("exact"),extras)
+        return StudioSettings(tracks,root.optBoolean("duck"),root.optBoolean("enhance"),root.optBoolean("exact"),extras,MasterPreset.valueOf(root.optString("preset","ORIGINAL")),root.optBoolean("gate"))
     }
-    private fun serialize(s:StudioSettings):String{
-        val root=JSONObject().put("duck",s.ducking).put("enhance",s.enhance).put("exact",s.exactDuration)
+    fun serialize(s:StudioSettings):String{
+        val root=JSONObject().put("duck",s.ducking).put("enhance",s.enhance).put("exact",s.exactDuration).put("preset",s.preset.name).put("gate",s.noiseGate)
         s.tracks.forEach{(slot,t)->root.put(slot.name,encode(t))}
         val rows=JSONArray()
         s.extras.forEach{c->rows.put(JSONObject().put("id",c.id).put("asset",c.assetId).put("slot",c.slot.name).put("label",c.label).put("edit",encode(c.edit)))}
