@@ -103,7 +103,7 @@ private data class Announcement(val uri:String,val title:String)
                     .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
                     .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist("Perifonea.pe").build()).build()
                 val items=buildList{
-                    repeat(cycles){cycle->
+                    kotlin.repeat(cycles){cycle->
                         snapshot.forEachIndexed{i,a->
                             add(item("spot:$cycle:$i",a.title,Uri.parse(a.uri)))
                             if(silence!=null && (repeatQueue||cycle<cycles-1||i<snapshot.lastIndex))add(item("gap:$cycle:$i","Intervalo",silence))

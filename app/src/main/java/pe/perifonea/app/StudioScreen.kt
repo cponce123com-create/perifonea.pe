@@ -72,10 +72,13 @@ fun StudioScreen(project: Project) {
     val pronunciation=remember{PronunciationStore(context)}
     var dictionaryOpen by remember{mutableStateOf(false)}
     var librarySlot by rememberSaveable{mutableStateOf<String?>(null)}
-    val running = remember { AtomicBoolean(false) }
+    val capture=remember{CaptureState()}
+    var capturePaused by remember{mutableStateOf(false)}
+    var captureMeter by remember{mutableStateOf(CaptureMeter())}
     var slots by remember { mutableStateOf<Map<StudioSlot,SlotInfo>>(emptyMap()) }
     var busy by remember { mutableStateOf(false) }
     var recording by remember { mutableStateOf(false) }
+    LaunchedEffect(recording){while(recording){captureMeter=capture.meter.get();delay(80)}}
     var playing by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var voices by remember { mutableStateOf<List<Voice>>(emptyList()) }
@@ -139,7 +142,7 @@ fun StudioScreen(project: Project) {
         scope.launch {
             try { action() } catch(e: CancellationException) { throw e }
             catch(e: Exception) { message = e.localizedMessage ?: "Error de audio" }
-            finally { busy = false; recording = false; running.set(false) }
+            finally { busy = false; recording = false; capture.stop() }
         }
     }
     fun saveSettings() {
@@ -147,12 +150,19 @@ fun StudioScreen(project: Project) {
         runTask { if(withContext(Dispatchers.IO){settingStore.write(snapshot)}){saved=snapshot;message="Ajustes guardados"}else message="No se pudieron guardar los ajustes" }
     }
     fun startRecord() {
-        if(busy || loaded.isFailure) return
-        recording = true; running.set(true)
+        if(busy || loaded.isFailure || settings.extras.size>=29) return
+        recording=true;capturePaused=false;captureMeter=CaptureMeter();capture.begin()
         runTask {
-            withContext(Dispatchers.IO) { files.record(running) }
-            slots = withContext(Dispatchers.IO) { files.inspect() }
-            message = "Locución guardada"
+            val attributes=AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+            val request=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE).setAudioAttributes(attributes).setOnAudioFocusChangeListener{state->if(state<0)capture.stop()}.build()
+            check(audioManager.requestAudioFocus(request)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){"No se obtuvo foco para grabar"}
+            focus=request
+            try{
+                val clip=withContext(Dispatchers.IO){files.record(capture)}
+                extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(listOf(clip))}
+                append(clip)
+                message="Nueva toma guardada sin reemplazar las anteriores"
+            }finally{audioManager.abandonAudioFocusRequest(request);if(focus===request)focus=null}
         }
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -197,10 +207,10 @@ fun StudioScreen(project: Project) {
     }
     DisposableEffect(activity) {
         val observer = LifecycleEventObserver { _,event ->
-            if(event == Lifecycle.Event.ON_STOP) { running.set(false); stopPlayback() }
+            if(event == Lifecycle.Event.ON_STOP) { capture.stop(); stopPlayback() }
         }
         activity?.lifecycle?.addObserver(observer)
-        onDispose { activity?.lifecycle?.removeObserver(observer); running.set(false); stopPlayback() }
+        onDispose { activity?.lifecycle?.removeObserver(observer); capture.stop(); stopPlayback() }
     }
     LaunchedEffect(files) {
         runTask { slots=withContext(Dispatchers.IO){files.inspect()};extraInfo=withContext(Dispatchers.IO){files.inspectExtra(settings.extras)} }
@@ -264,11 +274,20 @@ fun StudioScreen(project: Project) {
     if(project.script.isNotBlank()) Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { Text("Guion de locución",style=MaterialTheme.typography.titleMedium); Text(project.script) } }
     OutlinedButton(enabled=project.script.isNotBlank(),onClick={teleprompter=true},modifier=Modifier.fillMaxWidth()){Text("Abrir teleprompter")}
     Button(onClick = {
-        if(recording) running.set(false)
+        if(recording) capture.stop()
         else if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED) startRecord()
         else permission.launch(Manifest.permission.RECORD_AUDIO)
-    },enabled = (!busy && loaded.isSuccess) || recording,modifier=Modifier.fillMaxWidth()) { Text(if(recording) "Detener grabación" else "Grabar locución (reemplaza anterior)") }
-    if(recording) Text("Grabando · máximo 120 s. Mantén la aplicación abierta.")
+    },enabled = (!busy && loaded.isSuccess && settings.extras.size<29) || recording,modifier=Modifier.fillMaxWidth()) { Text(if(recording) "Detener y guardar toma" else "Grabar nueva toma de voz") }
+    if(recording){
+        Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text(if(capturePaused)"Grabación en pausa" else "Grabando",color=MaterialTheme.colorScheme.primary)
+            Text(String.format(Locale.US,"%.1f s / 120 s",captureMeter.seconds))
+            LinearProgressIndicator(progress={captureMeter.peak.coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth(),color=if(captureMeter.peak>.95f)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+            Text("Pico: "+if(captureMeter.peak>0f)String.format(Locale.US,"%.1f dBFS",20*kotlin.math.log10(captureMeter.peak))else "Silencio")
+            if(captureMeter.clipped>0)Text("Saturación detectada: reduce el nivel del micrófono.",color=MaterialTheme.colorScheme.error)
+            OutlinedButton(onClick={capturePaused=!capturePaused;capture.paused.set(capturePaused)}){Text(if(capturePaused)"Continuar toma"else "Pausar toma")}
+        }}
+    }
     Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Text("Locutor offline",style=MaterialTheme.typography.titleLarge)
         Text("Voces españolas instaladas en Android. Calidad y acento dependen del motor.")

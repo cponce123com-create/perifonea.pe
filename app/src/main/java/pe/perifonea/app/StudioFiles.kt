@@ -76,7 +76,8 @@ class StudioFiles(private val context: Context, projectId: String) {
         try{AudioImport.convert(context,uri,temp);replace(temp,file(slot))}finally{temp.delete()}
     }
     @SuppressLint("MissingPermission")
-    fun record(running: AtomicBoolean) {
+    fun record(capture:CaptureState):ExtraClip {
+        val running=capture.running
         val rate = 48000
         val minimum = AudioRecord.getMinBufferSize(rate,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT)
         require(minimum > 0) { "Micrófono incompatible con 48 kHz" }
@@ -85,8 +86,8 @@ class StudioFiles(private val context: Context, projectId: String) {
             require(recorder.state == AudioRecord.STATE_INITIALIZED) { "No se pudo iniciar el micrófono" }
             val raw = File.createTempFile("mic",".pcm",dir)
             try {
-                val buffer = ShortArray(2048); var frames = 0
-                if(!running.get()) return
+                val buffer = ShortArray(2048); var frames = 0;var clipped=0L
+                check(running.get()){"Grabación cancelada"}
                 recorder.startRecording()
                 require(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING)
                 try {
@@ -96,8 +97,15 @@ class StudioFiles(private val context: Context, projectId: String) {
                             val count = recorder.read(buffer,0,minOf(buffer.size,rate*120-frames))
                             require(count >= 0) { "Error de lectura del micrófono" }
                             if(count == 0) continue
-                            for(i in 0 until count) { bytes[i*2] = buffer[i].toByte(); bytes[i*2+1] = (buffer[i].toInt() shr 8).toByte() }
-                            out.write(bytes,0,count*2); frames += count
+                            if(capture.paused.get()){capture.meter.set(CaptureMeter(frames/48000f,0f,clipped));continue}
+                            var peak=0
+                            for(i in 0 until count) {
+                                val sample=buffer[i].toInt();val magnitude=kotlin.math.abs(sample)
+                                peak=maxOf(peak,magnitude);if(magnitude>=32767)clipped++
+                                bytes[i*2]=sample.toByte();bytes[i*2+1]=(sample shr 8).toByte()
+                            }
+                            out.write(bytes,0,count*2);frames+=count
+                            capture.meter.set(CaptureMeter(frames/48000f,peak/32768f,clipped))
                         }
                     }
                 } finally { if(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) recorder.stop() }
@@ -111,10 +119,10 @@ class StudioFiles(private val context: Context, projectId: String) {
                             }
                         } }
                     }
-                    replace(wav,file(StudioSlot.VOICE))
+                    return addAsset(StudioSlot.VOICE,"Toma de voz"){temp->wav.copyTo(temp,overwrite=true)}
                 } finally { wav.delete() }
             } finally { raw.delete() }
-        } finally { running.set(false); recorder.release() }
+        } finally { capture.stop(); recorder.release() }
     }
     fun mix(settings: StudioSettings, targetSeconds: Int, checkpoint:()->Unit={}): File {
         val primary=StudioSlot.entries.filter{file(it).isFile}.map{Triple(it,file(it),settings.tracks.getValue(it))}
