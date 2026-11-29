@@ -51,16 +51,11 @@ class StudioFiles(private val context: Context, projectId: String) {
         }finally{temp.delete()}
     }
     fun addImported(slot:StudioSlot,uri:Uri):ExtraClip=addAsset(slot,"Audio importado"){temp->copyImport(uri,temp)}
+    fun addLibrary(slot:StudioSlot,item:LibraryItem,source:File):ExtraClip=addAsset(slot,item.title){temp->source.copyTo(temp,overwrite=true)}
     fun addEffect(kind:OriginalSound):ExtraClip=addAsset(StudioSlot.EFFECT,kind.label){temp->temp.outputStream().buffered().use{OriginalSounds.render(kind,it)}}
     fun addBed(style:BedStyle,seconds:Int):ExtraClip=addAsset(StudioSlot.MUSIC,style.label){temp->temp.outputStream().buffered().use{SpotBed.render(style,seconds,it)}}
     fun copyPrimary(slot:StudioSlot):ExtraClip=addAsset(slot,slot.title+" · copia"){temp->file(slot).copyTo(temp,overwrite=true)}
-    private fun copyImport(uri:Uri,temp:File){
-        val source=requireNotNull(context.contentResolver.openInputStream(uri)){"No se pudo abrir el archivo"}
-        source.use{input->temp.outputStream().use{out->
-            val buf=ByteArray(32768);var total=0L
-            while(true){val n=input.read(buf);if(n==-1)break;total+=n;require(total<=50_000_000){"Archivo demasiado grande"};out.write(buf,0,n)}
-        }}
-    }
+    private fun copyImport(uri:Uri,temp:File){AudioImport.convert(context,uri,temp)}
     fun temporaryVoice(): File = File.createTempFile("tts",".wav",dir)
     fun installVoice(temp: File) {
         WaveSource(temp).use { }
@@ -74,20 +69,9 @@ class StudioFiles(private val context: Context, projectId: String) {
             replace(temp,file(StudioSlot.EFFECT))
         } finally { temp.delete() }
     }
-    fun import(slot: StudioSlot, uri: Uri) {
-        val temp = File.createTempFile("import",".wav",dir)
-        try {
-            val source = requireNotNull(context.contentResolver.openInputStream(uri)) { "No se pudo abrir el archivo" }
-            source.use { input -> temp.outputStream().use { out ->
-                val buf = ByteArray(32768); var total = 0L
-                while(true) {
-                    val n = input.read(buf); if(n == -1) break
-                    total += n; require(total <= 50_000_000) { "Archivo demasiado grande" }; out.write(buf,0,n)
-                }
-            } }
-            WaveSource(temp).use { }
-            replace(temp,file(slot))
-        } finally { temp.delete() }
+    fun import(slot:StudioSlot,uri:Uri){
+        val temp=File.createTempFile("import",".wav",dir)
+        try{AudioImport.convert(context,uri,temp);replace(temp,file(slot))}finally{temp.delete()}
     }
     @SuppressLint("MissingPermission")
     fun record(running: AtomicBoolean) {

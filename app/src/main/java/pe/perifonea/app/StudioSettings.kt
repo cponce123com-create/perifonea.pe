@@ -34,12 +34,14 @@ class StudioSettingsStore(context:Context,private val projectId:String){
         }
         return StudioSettings(tracks,root.optBoolean("duck"),root.optBoolean("enhance"),root.optBoolean("exact"),extras)
     }
-    fun write(s:StudioSettings):Boolean{
+    private fun serialize(s:StudioSettings):String{
         val root=JSONObject().put("duck",s.ducking).put("enhance",s.enhance).put("exact",s.exactDuration)
         s.tracks.forEach{(slot,t)->root.put(slot.name,encode(t))}
         val rows=JSONArray()
         s.extras.forEach{c->rows.put(JSONObject().put("id",c.id).put("asset",c.assetId).put("slot",c.slot.name).put("label",c.label).put("edit",encode(c.edit)))}
         root.put("extras",rows)
-        return prefs.edit().putString(projectId,root.toString()).commit()
+        return root.toString()
     }
+    fun queue(s:StudioSettings){prefs.edit().putString(projectId,serialize(s)).apply()}
+    fun write(s:StudioSettings):Boolean=prefs.edit().putString(projectId,serialize(s)).commit()
 }

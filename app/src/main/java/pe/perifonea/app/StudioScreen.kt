@@ -49,6 +49,8 @@ fun StudioScreen(project: Project) {
     val activity = context as? ComponentActivity
     val files = remember(project.id) { StudioFiles(context.applicationContext,project.id) }
     val scope = rememberCoroutineScope()
+    val library=remember{AudioLibrary(context)}
+    var librarySlot by rememberSaveable{mutableStateOf<String?>(null)}
     val running = remember { AtomicBoolean(false) }
     var slots by remember { mutableStateOf<Map<StudioSlot,SlotInfo>>(emptyMap()) }
     var busy by remember { mutableStateOf(false) }
@@ -83,7 +85,7 @@ fun StudioScreen(project: Project) {
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     fun change(next: StudioSettings) {
         if(!loaded.isSuccess || settings==next) return
-        undo=(undo+settings).takeLast(40); redo=emptyList(); settings=next
+        undo=(undo+settings).takeLast(40); redo=emptyList(); settings=next; settingStore.queue(next)
     }
     fun edit(slot: StudioSlot,t: TrackEdit) = change(settings.copy(tracks=settings.tracks+(slot to t)))
     fun editExtra(id:String,t:TrackEdit) = change(settings.copy(extras=settings.extras.map{if(it.id==id)it.copy(edit=t) else it}))
@@ -155,6 +157,28 @@ fun StudioScreen(project: Project) {
     LaunchedEffect(files) {
         runTask { slots=withContext(Dispatchers.IO){files.inspect()};extraInfo=withContext(Dispatchers.IO){files.inspectExtra(settings.extras)} }
     }
+    LaunchedEffect(settings) {
+        if(loaded.isSuccess && settings!=saved){
+            delay(500)
+            val snapshot=settings
+            // apply updates in-memory immediately and queues disk persistence; no suspended stale writes.
+            if(settings==snapshot)saved=snapshot
+        }
+    }
+    if(librarySlot!=null){
+        val slot=StudioSlot.valueOf(requireNotNull(librarySlot))
+        OutlinedButton(onClick={librarySlot=null}){Text("Volver al estudio")}
+        LibraryScreen{item->
+            librarySlot=null
+            runTask{
+                require(settings.extras.size<29){"Máximo de clips alcanzado"}
+                val clip=withContext(Dispatchers.IO){files.addLibrary(slot,item,library.materialize(item))}
+                extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(listOf(clip))}
+                append(clip);message="Añadido desde fonoteca"
+            }
+        }
+        return
+    }
     Text("Estudio de audio",style=MaterialTheme.typography.headlineSmall)
     Text(project.title,style=MaterialTheme.typography.titleLarge)
     Text("Objetivo: ${project.durationSeconds} s · WAV 48 kHz · 3 pistas")
@@ -212,10 +236,10 @@ fun StudioScreen(project: Project) {
     Parameter("Zoom",zoom,1f..4f,editable,String.format(Locale.US,"%.1f×",zoom)){zoom=it}
     Timeline(slots,extraInfo,settings,project.durationSeconds,zoom,selectedClip,editable,{selectedClip=it},{id,delta->moveClip(id,delta)})
     Text("Mantén presionado y arrastra horizontalmente un clip. Toca para seleccionarlo. Desplaza la vista con el zoom.")
-    if(settings!=saved) Text("Cambios sin guardar",color=MaterialTheme.colorScheme.primary)
+    if(settings!=saved) Text("Guardando ajustes…",color=MaterialTheme.colorScheme.primary)
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(enabled=editable && undo.isNotEmpty(),onClick={redo=redo+settings; settings=undo.last(); undo=undo.dropLast(1)}) {Text("Deshacer")}
-        OutlinedButton(enabled=editable && redo.isNotEmpty(),onClick={undo=undo+settings; settings=redo.last(); redo=redo.dropLast(1)}) {Text("Rehacer")}
+        OutlinedButton(enabled=editable && undo.isNotEmpty(),onClick={redo=redo+settings; settings=undo.last(); undo=undo.dropLast(1); settingStore.queue(settings)}) {Text("Deshacer")}
+        OutlinedButton(enabled=editable && redo.isNotEmpty(),onClick={undo=undo+settings; settings=redo.last(); redo=redo.dropLast(1); settingStore.queue(settings)}) {Text("Rehacer")}
     }
     Button(enabled=editable,onClick={saveSettings()},modifier=Modifier.fillMaxWidth()){Text("Guardar ajustes del estudio")}
     StudioSlot.entries.forEach { slot ->
@@ -238,7 +262,8 @@ fun StudioScreen(project: Project) {
             Parameter("Fundido salida",t.fadeOut,0f..10f,editable,formatSeconds(t.fadeOut)){edit(slot,t.copy(fadeOut=it))}
             Parameter("Panorámica",t.pan,-1f..1f,editable,"${(t.pan*100).toInt()}"){edit(slot,t.copy(pan=it))}
             OutlinedButton(enabled=editable,onClick={edit(slot,TrackEdit(gain=slot.defaultGain))}){Text("Restablecer ajustes")}
-            OutlinedButton(enabled=editable && settings.extras.size<29,onClick={addMode=true;pending=slot.name;importer.launch(arrayOf("audio/*","application/octet-stream"))}){Text("Añadir otro clip WAV")}
+            OutlinedButton(enabled=editable && settings.extras.size<29,onClick={addMode=true;pending=slot.name;importer.launch(arrayOf("audio/*","video/*","application/octet-stream"))}){Text("Añadir otro audio")}
+            OutlinedButton(enabled=editable && settings.extras.size<29,onClick={librarySlot=slot.name}){Text("Añadir desde fonoteca")}
             if(info!=null) OutlinedButton(enabled=editable && settings.extras.size<29,onClick={
                 runTask{
                     val copy=withContext(Dispatchers.IO){files.copyPrimary(slot)}
@@ -246,7 +271,7 @@ fun StudioScreen(project: Project) {
                     append(copy.copy(edit=t.copy(solo=false)))
                 }
             }){Text("Duplicar clip principal")}
-            OutlinedButton(enabled=editable,onClick={addMode=false;pending=slot.name; importer.launch(arrayOf("audio/*","application/octet-stream"))}){Text(if(info==null) "Importar WAV" else "Reemplazar WAV")}
+            OutlinedButton(enabled=editable,onClick={addMode=false;pending=slot.name; importer.launch(arrayOf("audio/*","video/*","application/octet-stream"))}){Text(if(info==null) "Importar audio" else "Reemplazar audio")}
         } }
     }
     Text("Clips adicionales (${settings.extras.size}/29)",style=MaterialTheme.typography.titleLarge)
@@ -314,7 +339,7 @@ fun StudioScreen(project: Project) {
     Option("Ducking automático",settings.ducking,editable){change(settings.copy(ducking=it))}
     Option("Mejorar voz (pasaaltos + compresión)",settings.enhance,editable){change(settings.copy(enhance=it))}
     Option("Exportar duración objetivo exacta",settings.exactDuration,editable){change(settings.copy(exactDuration=it))}
-    Text("La duración exacta recorta o rellena con silencio; no acelera la voz. Guarda los ajustes antes de cerrar el proyecto.")
+    Text("La duración exacta recorta o rellena con silencio; no acelera la voz. Los ajustes se guardan automáticamente tras una breve pausa; también puedes guardarlos manualmente.")
     Button(enabled=(!busy && (slots.isNotEmpty() || settings.extras.isNotEmpty())) || playing,onClick={
         if(playing) stopPlayback() else runTask {
             val snapshot=settings
