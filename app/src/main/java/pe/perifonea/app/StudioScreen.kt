@@ -97,6 +97,10 @@ fun ColumnScope.StudioScreen(project: Project) {
     var allVoices by remember{mutableStateOf<List<Voice>>(emptyList())}
     var voicePicker by remember{mutableStateOf(false)}
     val voicePrefs=remember{context.getSharedPreferences("voice_choice_v1",0)}
+    var requestedEngine by rememberSaveable{mutableStateOf(voicePrefs.getString("engine","").orEmpty())}
+    var engines by remember{mutableStateOf<List<TextToSpeech.EngineInfo>>(emptyList())}
+    var enginePicker by remember{mutableStateOf(false)}
+    var latinPacks by remember{mutableStateOf(false)}
     val voiceSettingsLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){voiceRevision++}
     fun manageVoices(install:Boolean){
         val intent=if(install)Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).apply{tts?.enginePackage()?.let{setPackage(it)}}else Intent("com.android.settings.TTS_SETTINGS")
@@ -105,11 +109,11 @@ fun ColumnScope.StudioScreen(project: Project) {
             catch(e:Exception){message="Abre los ajustes de texto a voz de Android e instala las voces."}
         }
     }
-    DisposableEffect(context,voiceRevision) {
+    DisposableEffect(context,voiceRevision,requestedEngine) {
         voices=emptyList();allVoices=emptyList();voiceStatus="Buscando voces offline…"
-        val engine=LocalTts(context){list,status->
-            allVoices=list;voices=list.filter{isInstalledVoice(it)};voiceStatus=status
-            val preferred=voicePrefs.getString("name",null)
+        val engine=LocalTts(context,requestedEngine.ifBlank{null}){list,status->
+            engines=tts?.engines().orEmpty();allVoices=list;voices=list.filter{isInstalledVoice(it)};voiceStatus=status
+            val preferred=voicePrefs.getString("name:"+requestedEngine,voicePrefs.getString("name",null))
             if(voices.none{it.name==selectedVoice})selectedVoice=voices.firstOrNull{it.name==preferred}?.name?:voices.firstOrNull()?.name.orEmpty()
         }
         tts=engine
@@ -468,12 +472,16 @@ fun ColumnScope.StudioScreen(project: Project) {
             OutlinedButton(enabled=!busy,onClick={voicePicker=true},modifier=Modifier.weight(1f)){Text("Elegir voz")}
             OutlinedButton(enabled=!busy,onClick={manageVoices(true)},modifier=Modifier.weight(1f)){Text("Descargar voces",style=MaterialTheme.typography.labelMedium)}
         }
-        TextButton(enabled=!busy,onClick={manageVoices(false)}){Text("Cambiar motor de voz")}
+        TextButton(enabled=!busy,onClick={enginePicker=true;engines=tts?.engines().orEmpty()}){Text("Elegir motor instalado")}
+        Text("Motor solicitado: "+(engines.firstOrNull{it.name==requestedEngine}?.label?.toString()?:if(requestedEngine.isBlank())"Predeterminado de Android" else requestedEngine),style=MaterialTheme.typography.bodySmall)
+        if(enginePicker)AlertDialog(onDismissRequest={enginePicker=false},title={Text("Motor de voz")},text={Column(Modifier.heightIn(max=350.dp).verticalScroll(rememberScrollState())){
+            TextButton(onClick={requestedEngine="";selectedVoice="";voicePrefs.edit().remove("engine").apply();enginePicker=false;voiceRevision++}){Text("Predeterminado de Android")}
+            engines.forEach{item->TextButton(onClick={requestedEngine=item.name;selectedVoice="";voicePrefs.edit().putString("engine",item.name).apply();enginePicker=false;voiceRevision++}){Text(item.label?.toString()?:item.name)}}
+        }},confirmButton={TextButton(onClick={enginePicker=false}){Text("Cerrar")}},dismissButton={TextButton(onClick={enginePicker=false;manageVoices(false)}){Text("Ajustes Android")}})
         TextButton(enabled=!busy,onClick={voiceRevision++}){Text("Actualizar catálogo")}
-        if(voicePicker)VoicePickerDialog(allVoices,selectedVoice,{v->selectedVoice=v.name;voicePrefs.edit().putString("name",v.name).apply();voicePicker=false},{voicePicker=false;manageVoices(true)},{voicePicker=false})
-        TextButton(enabled=!busy,onClick={
-            runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/HayaiApp/HayaiTTS/releases")))}.onFailure{message="No se pudo abrir el catálogo externo"}
-        }){Text("Más voces neuronales (motor externo)")}
+        if(voicePicker)VoicePickerDialog(allVoices,selectedVoice,{v->selectedVoice=v.name;voicePrefs.edit().putString("name:"+requestedEngine,v.name).apply();voicePicker=false},{voicePicker=false;manageVoices(true)},{voicePicker=false})
+        Button(enabled=!busy,onClick={latinPacks=true},modifier=Modifier.fillMaxWidth()){Text("Voces neuronales latinas · APK completo")}
+        if(latinPacks)LatinVoicePacksDialog({url->runCatching{LatinVoicePacks.open(context,url)}.onFailure{message="No se pudo abrir la descarga"}},{latinPacks=false})
         val selected=voices.firstOrNull{it.name==selectedVoice}
         if(selected!=null){
             Button(enabled=!busy && !playing && loaded.isSuccess && project.script.isNotBlank() && settings.extras.size<=25,onClick={autoSpot=true},modifier=Modifier.fillMaxWidth()){Text("Crear spot completo automáticamente")}

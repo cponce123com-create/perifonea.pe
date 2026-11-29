@@ -1,6 +1,7 @@
 package pe.perifonea.app
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
+import java.util.Locale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -9,9 +10,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+fun isLatinSpanish(locale:Locale):Boolean = locale.language in setOf("es","spa") && locale.country !in setOf("ES","ESP","GQ","GNQ")
 fun isInstalledVoice(voice:Voice):Boolean = !voice.isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.features.orEmpty()
 fun voiceLabel(voice:Voice):String = when(voice.locale.country){
-    "PE"->"Español · Perú";"MX"->"Español · México";"US"->"Español · Estados Unidos";"ES"->"Español · España";"419"->"Español · Latinoamérica"
+    "PE"->"Español · Perú";"MX"->"Español · México";"US"->"Español · Estados Unidos";"ES"->"Español · España";"419",""->"Español · Región no especificada"
     else->voice.locale.displayName
 }
 @Composable fun VoicePickerDialog(voices:List<Voice>,selected:String,onSelect:(Voice)->Unit,onInstall:()->Unit,onClose:()->Unit){

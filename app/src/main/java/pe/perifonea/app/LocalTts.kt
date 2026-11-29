@@ -13,10 +13,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-class LocalTts(context:Context,onReady:(List<Voice>,String)->Unit):AutoCloseable{
+class LocalTts(context:Context,private val requestedEngine:String?=null,onReady:(List<Voice>,String)->Unit):AutoCloseable{
     private val handler=Handler(Looper.getMainLooper())
     private var closed=false
-    private val tts:TextToSpeech=TextToSpeech(context.applicationContext){status->
+    private val tts:TextToSpeech=TextToSpeech(context.applicationContext,{status->
         handler.post{
             if(!closed){
                 if(status==TextToSpeech.SUCCESS){
@@ -25,11 +25,12 @@ class LocalTts(context:Context,onReady:(List<Voice>,String)->Unit):AutoCloseable
                 }else onReady(emptyList(),"Motor de voz no disponible.")
             }
         }
-    }
+    },requestedEngine)
     private fun available():List<Voice> = tts.voices.orEmpty().filter{
-        it.locale.language=="es" && !it.isNetworkConnectionRequired
+        isLatinSpanish(it.locale) && !it.isNetworkConnectionRequired
     }.sortedWith(compareBy<Voice> { if(it.locale.country=="PE") 0 else if(it.locale.country in listOf("MX","US","AR","CO","CL","419")) 1 else 2 }.thenByDescending{it.quality}.thenBy{it.name})
-    fun enginePackage():String?=runCatching{tts.defaultEngine}.getOrNull()
+    fun enginePackage():String?=requestedEngine?:runCatching{tts.defaultEngine}.getOrNull()
+    fun engines():List<TextToSpeech.EngineInfo> = runCatching{tts.engines}.getOrDefault(emptyList())
     fun stop(){if(!closed)tts.stop()}
     suspend fun generate(text:String,voice:Voice,rate:Float,pitch:Float,target:File)=synthesize(text,voice,rate,pitch){id->tts.synthesizeToFile(text,android.os.Bundle(),target,id)}
     suspend fun preview(text:String,voice:Voice,rate:Float,pitch:Float)=synthesize(text,voice,rate,pitch){id->tts.speak(text,TextToSpeech.QUEUE_FLUSH,android.os.Bundle(),id)}
