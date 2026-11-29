@@ -8,7 +8,6 @@ import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
@@ -115,7 +114,12 @@ class NeuralVoices(context:Context){
         try{
             val engine=OfflineTts(config=cfg)
             try{
-                val audio=engine.generateWithCallback(text=text,sid=0,speed=speed.coerceIn(.65f,1.5f)){if(job.isActive)1 else 0}
+                // Sherpa 1.12.20 JNI assumes a typed invoke(float[]) method on Kotlin callbacks.
+                // Kotlin 2.x/desugaring can produce a bridge with a different signature and abort ART.
+                // The direct JNI API avoids this callback path. Cancellation is checked before
+                // and after inference; an in-flight native call cannot be interrupted safely.
+                job.ensureActive()
+                val audio=engine.generate(text=text,sid=0,speed=speed.coerceIn(.65f,1.5f))
                 job.ensureActive()
                 require(audio.sampleRate in 8000..96000 && audio.samples.isNotEmpty() && audio.samples.size.toLong()<=audio.sampleRate.toLong()*120){"Locución vacía o superior a 120 segundos"}
                 val raw=if(pitch==1f)target else File.createTempFile("neural_raw",".wav",target.parentFile)
