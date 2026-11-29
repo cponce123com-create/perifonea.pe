@@ -1,6 +1,11 @@
 package pe.perifonea.app
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.*
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import pe.perifonea.audio.WaveSource
+import java.io.File
 import org.junit.Test
 import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
@@ -15,5 +20,25 @@ class NeuralRuntimeTest{
             assertEquals(64,v.sha.length)
             assertTrue(v.url.startsWith("https://github.com/k2-fsa/sherpa-onnx/releases/"))
         }
+    }
+    @Test fun downloadInstallAndSynthesizeAld(){
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val store=NeuralVoices(context)
+        val voice=NeuralVoice.ALD
+        val wav=File.createTempFile("neural_test",".wav",context.cacheDir)
+        val alreadyInstalled=store.installed(voice)
+        try{
+            runBlocking{
+                withTimeout(420000){
+                    store.install(voice){_,_->}
+                    assertTrue("Ald must be installed after verified download",store.installed(voice))
+                    store.generate(voice,"Hola, bienvenidos a Perifonea.",1f,1f,wav)
+                }
+            }
+            WaveSource(wav).use{source->
+                assertTrue("Generated WAV must have audible content",source.outputFrames>24000)
+                assertTrue(source.peaks().max()>.01f)
+            }
+        }finally{wav.delete();if(!alreadyInstalled&&store.installed(voice))store.remove(voice)}
     }
 }
