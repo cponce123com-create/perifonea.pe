@@ -37,8 +37,8 @@ private fun Perifonea(store: ProjectStore) {
     var activeId by rememberSaveable { mutableStateOf<String?>(null) }
     var notice by rememberSaveable { mutableStateOf("") }
     Scaffold(bottomBar = {
-        NavigationBar { listOf("Inicio","Crear","Proyectos").forEach { item ->
-            NavigationBarItem(selected = tab == item, onClick = { tab = item; notice = "" }, icon = { Text(when(item) {"Inicio" -> "⌂"; "Crear" -> "+"; else -> "▤"}) }, label = { Text(item) })
+        NavigationBar { listOf("Inicio","Crear","Proyectos","Estudio").forEach { item ->
+            NavigationBarItem(selected = tab == item, onClick = { tab = item; notice = "" }, icon = { Text(when(item) {"Inicio" -> "⌂"; "Crear" -> "+"; "Estudio" -> "♫"; else -> "▤"}) }, label = { Text(item) })
         } }
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -51,7 +51,7 @@ private fun Perifonea(store: ProjectStore) {
                     Text("Crea un guion comercial y guárdalo como proyecto. Funciona sin internet.")
                     Button(onClick = { activeId = null; name = ""; offer = ""; script = ""; tab = "Crear" }, modifier = Modifier.fillMaxWidth()) { Text("Nuevo spot") }
                     OutlinedButton(onClick = { tab = "Proyectos" }, modifier = Modifier.fillMaxWidth()) { Text("Mis proyectos (${projects.size})") }
-                    Text("En desarrollo: locución, estudio multipista, fonoteca y exportación desde la interfaz.")
+                    Text("Graba, importa WAV y mezcla voz, música y efectos en Estudio.")
                 }
                 "Crear" -> {
                     Text(if(activeId == null) "Nuevo spot" else "Editar proyecto", style = MaterialTheme.typography.headlineSmall)
@@ -67,14 +67,24 @@ private fun Perifonea(store: ProjectStore) {
                         val id = activeId ?: UUID.randomUUID().toString()
                         val p = Project(id,name.trim(),script,seconds)
                         val next = listOf(p) + projects.filterNot { it.id == id }
-                        if (store.save(next)) { projects = next; activeId = id; tab = "Proyectos"; notice = "Proyecto guardado" } else notice = "No se pudo guardar"
+                        if (store.save(next)) { projects = next; activeId = id; tab = "Estudio"; notice = "Proyecto guardado" } else notice = "No se pudo guardar"
                     },modifier = Modifier.fillMaxWidth()) { Text("Guardar proyecto") }
+                }
+                "Estudio" -> {
+                    val project = projects.firstOrNull { it.id == activeId }
+                    if (project == null) {
+                        Text("Selecciona o crea un proyecto para empezar.")
+                        projects.forEach { p -> OutlinedButton(onClick = { activeId = p.id }) { Text(p.title) } }
+                        Button(onClick = { activeId = null; name = ""; offer = ""; script = ""; tab = "Crear" }) { Text("Crear proyecto") }
+                    } else {
+                        key(project.id) { StudioScreen(project) }
+                    }
                 }
                 "Proyectos" -> {
                     Text("Mis proyectos",style = MaterialTheme.typography.headlineSmall)
                     if(projects.isEmpty()) Text("Todavía no hay proyectos.")
                     projects.forEach { p -> Card(onClick = { activeId = p.id; name = p.title; script = p.script; seconds = p.durationSeconds; offer = ""; tab = "Crear"; notice = "" },modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp)) { Text(p.title,style = MaterialTheme.typography.titleLarge); Text("${p.durationSeconds} segundos · Guion"); Text(p.script,maxLines = 2) }
+                        Column(Modifier.padding(16.dp)) { Text(p.title,style = MaterialTheme.typography.titleLarge); Text("${p.durationSeconds} segundos · Guion"); Text(p.script,maxLines = 2); TextButton(onClick = { activeId = p.id; tab = "Estudio"; notice = "" }) { Text("Abrir estudio") } }
                     } }
                 }
             }

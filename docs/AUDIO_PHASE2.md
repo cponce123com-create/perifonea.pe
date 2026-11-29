@@ -1,0 +1,5 @@
+# Fase 2: audio inicial
+Pipeline: AudioRecord mono 48 kHz -> PCM16 WAV estéreo; SAF -> WAV PCM16 validado -> archivo privado; WaveSource -> 48 kHz estéreo por interpolación lineal -> WaveMix por bloques, análisis de pico -> WAV PCM16 -> MediaPlayer o exportación SAF.
+La UI muestra tres pistas fijas, no una línea de tiempo editable. La grabación reemplaza la locución únicamente si finaliza con datos válidos. La captura se detiene al salir del estudio o pasar a segundo plano. Fuentes limitadas a 120 segundos y 50 MB en importación. El archivo temporal se elimina al finalizar.
+Pruebas agregadas: lectura/resampling, offsets del motor y protección de pico, WAV inválido. QA manual pendiente: permiso denegado, grabar/detener, rotación, pérdida de foco, importación mono/estéreo 44.1 y 48 kHz, archivo truncado, escucha, exportación, reapertura.
+Limitaciones: no audio focus dedicado, no monitorización en tiempo real, sin MP3/AAC, sin guardado de niveles, sin eliminación individual de pistas, sin editor. Mezcla fuera del hilo de UI, pero no cancelación cooperativa durante operaciones de disco/DSP. El siguiente paso es persistencia completa y edición no destructiva.
