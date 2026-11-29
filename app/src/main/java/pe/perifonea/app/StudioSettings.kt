@@ -48,4 +48,5 @@ class StudioSettingsStore(context:Context,private val projectId:String){
     }
     fun queue(s:StudioSettings){prefs.edit().putString(projectId,serialize(s)).apply()}
     fun write(s:StudioSettings):Boolean=prefs.edit().putString(projectId,serialize(s)).commit()
+    fun clear(){prefs.edit().remove(projectId).commit()}
 }

@@ -1,0 +1,2 @@
+# Respaldo
+ZIP v1 contiene project.json, WAV principales y assets UUID referenciados. Restaura con nuevo UUID. Rechaza rutas no permitidas, directorios, duplicados, más de 33 entradas, audio mayor de 50 MB o total descomprimido mayor de 800 MB. WAV validado antes de catalogar; no incluye caché, clientes, fonoteca global ni colas de perifoneo. No cifrado. No sobrescribe. La exportación requiere espacio y puede dejar archivo parcial en destino si falla. Pruebas de dispositivo necesarias.

@@ -44,7 +44,7 @@ private fun Perifonea(store: ProjectStore) {
     var notice by rememberSaveable { mutableStateOf("") }
     Scaffold(bottomBar = {
         NavigationBar { listOf("Inicio","Crear","Proyectos","Estudio","Más").forEach { item ->
-            NavigationBarItem(selected = tab == item || item=="Más" && tab in listOf("Pads","Fonoteca","Perifoneo","Clientes","Audio"), onClick = { tab = item; notice = "" }, icon = { Text(when(item) {"Inicio" -> "⌂"; "Crear" -> "+"; "Estudio" -> "♫"; "Más" -> "▦"; else -> "▤"}) }, label = { Text(item) })
+            NavigationBarItem(selected = tab == item || item=="Más" && tab in listOf("Pads","Fonoteca","Perifoneo","Clientes","Audio","Respaldo"), onClick = { tab = item; notice = "" }, icon = { Text(when(item) {"Inicio" -> "⌂"; "Crear" -> "+"; "Estudio" -> "♫"; "Más" -> "▦"; else -> "▤"}) }, label = { Text(item) })
         } }
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -90,9 +90,15 @@ private fun Perifonea(store: ProjectStore) {
                 }
                 "Más" -> {
                     Text("Herramientas",style=MaterialTheme.typography.headlineSmall)
-                    listOf("Fonoteca","Pads","Perifoneo","Clientes","Audio").forEach{tool->OutlinedButton(onClick={tab=tool},modifier=Modifier.fillMaxWidth()){Text(tool)}}
+                    listOf("Fonoteca","Pads","Perifoneo","Clientes","Audio","Respaldo").forEach{tool->OutlinedButton(onClick={tab=tool},modifier=Modifier.fillMaxWidth()){Text(tool)}}
                 }
                 "Audio" -> ToolsScreen()
+                "Respaldo" -> ArchiveControls(projects){restored->
+                    if(loaded.isFailure)false else{
+                        val next=listOf(restored)+projects
+                        if(store.save(next)){projects=next;true}else false
+                    }
+                }
                 "Fonoteca" -> LibraryScreen()
                 "Pads" -> SoundboardScreen()
                 "Perifoneo" -> BroadcastScreen()

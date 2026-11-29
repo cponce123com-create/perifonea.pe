@@ -1,6 +1,8 @@
 package pe.perifonea.app
 
 import android.Manifest
+import android.content.Intent
+import android.provider.Settings
 import android.content.pm.PackageManager
 import android.media.MediaPlayer
 import android.net.Uri
@@ -172,13 +174,7 @@ fun StudioScreen(project: Project) {
     LaunchedEffect(files) {
         runTask { slots=withContext(Dispatchers.IO){files.inspect()};extraInfo=withContext(Dispatchers.IO){files.inspectExtra(settings.extras)} }
     }
-    LaunchedEffect(settings) {
-        if(loaded.isSuccess && settings!=saved){
-            delay(500)
-            val snapshot=settings
-            if(settings==snapshot)saved=snapshot
-        }
-    }
+
     if(librarySlot!=null){
         val slot=StudioSlot.valueOf(requireNotNull(librarySlot))
         OutlinedButton(onClick={librarySlot=null}){Text("Volver al estudio")}
@@ -208,12 +204,16 @@ fun StudioScreen(project: Project) {
         if(recording) running.set(false)
         else if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED) startRecord()
         else permission.launch(Manifest.permission.RECORD_AUDIO)
-    },enabled = !busy || recording,modifier=Modifier.fillMaxWidth()) { Text(if(recording) "Detener grabación" else "Grabar locución (reemplaza anterior)") }
+    },enabled = (!busy && loaded.isSuccess) || recording,modifier=Modifier.fillMaxWidth()) { Text(if(recording) "Detener grabación" else "Grabar locución (reemplaza anterior)") }
     if(recording) Text("Grabando · máximo 120 s. Mantén la aplicación abierta.")
     Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Text("Locutor offline",style=MaterialTheme.typography.titleLarge)
         Text("Voces españolas instaladas en Android. Calidad y acento dependen del motor.")
         if(voiceStatus.isNotBlank()) Text(voiceStatus)
+        OutlinedButton(enabled=!busy,onClick={
+            try{context.startActivity(Intent("com.android.settings.TTS_SETTINGS"))}
+            catch(e:Exception){runCatching{context.startActivity(Intent(Settings.ACTION_SETTINGS))}.onFailure{message="Abre los ajustes de texto a voz de Android"}}
+        },modifier=Modifier.fillMaxWidth()){Text("Configurar motores y voces Android")}
         val selected=voices.firstOrNull{it.name==selectedVoice}
         if(selected!=null){
             Button(enabled=!busy && !playing && loaded.isSuccess && project.script.isNotBlank() && settings.extras.size<=25,onClick={autoSpot=true},modifier=Modifier.fillMaxWidth()){Text("Crear spot completo automáticamente")}
@@ -266,7 +266,7 @@ fun StudioScreen(project: Project) {
             }
             Parameter("Velocidad",speechRate,.65f..1.5f,!busy,String.format(Locale.US,"%.2f×",speechRate)){speechRate=it}
             Parameter("Tono",speechPitch,.75f..1.3f,!busy,String.format(Locale.US,"%.2f×",speechPitch)){speechPitch=it}
-            Button(enabled=!busy && project.script.isNotBlank(),onClick={
+            Button(enabled=!busy && loaded.isSuccess && project.script.isNotBlank(),onClick={
                 runTask {
                     val engine=requireNotNull(tts)
                     val temp=withContext(Dispatchers.IO){files.temporaryVoice()}
@@ -300,7 +300,7 @@ fun StudioScreen(project: Project) {
     Parameter("Zoom",zoom,1f..4f,editable,String.format(Locale.US,"%.1f×",zoom)){zoom=it}
     Timeline(slots,extraInfo,settings,project.durationSeconds,zoom,selectedClip,editable,{selectedClip=it},{id,delta->moveClip(id,delta)})
     Text("Mantén presionado y arrastra horizontalmente un clip. Toca para seleccionarlo. Desplaza la vista con el zoom.")
-    if(settings!=saved) Text("Cambios en cola de guardado",color=MaterialTheme.colorScheme.primary)
+    if(settings!=saved) Text("Cambios autoguardados en cola; usa Guardar para confirmar escritura",color=MaterialTheme.colorScheme.primary)
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         OutlinedButton(enabled=editable && undo.isNotEmpty(),onClick={redo=redo+settings; settings=undo.last(); undo=undo.dropLast(1); settingStore.queue(settings)}) {Text("Deshacer")}
         OutlinedButton(enabled=editable && redo.isNotEmpty(),onClick={undo=undo+settings; settings=redo.last(); redo=redo.dropLast(1); settingStore.queue(settings)}) {Text("Rehacer")}
@@ -429,7 +429,7 @@ fun StudioScreen(project: Project) {
     Option("Ducking automático",settings.ducking,editable){change(settings.copy(ducking=it))}
     Option("Mejorar voz (pasaaltos + compresión)",settings.enhance,editable){change(settings.copy(enhance=it))}
     Option("Exportar duración objetivo exacta",settings.exactDuration,editable){change(settings.copy(exactDuration=it))}
-    Text("La duración exacta recorta o rellena con silencio; no acelera la voz. Los ajustes se guardan automáticamente tras una breve pausa; también puedes guardarlos manualmente.")
+    Text("La duración exacta recorta o rellena con silencio; no acelera la voz. Los ajustes se encolan automáticamente; el guardado manual confirma la escritura.")
     Button(enabled=(!busy && (slots.isNotEmpty() || settings.extras.isNotEmpty())) || playing,onClick={
         if(playing) stopPlayback() else runTask {
             val snapshot=settings
