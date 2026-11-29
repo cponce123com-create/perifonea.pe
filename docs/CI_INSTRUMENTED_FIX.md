@@ -1,0 +1,3 @@
+# CI 23 — seguimiento de pruebas Android
+
+La ejecución 46265020852 compiló el APK, pasó pruebas unitarias y lint; publicó artefacto 15311399370. El emulador Android 15 ejecutó 8 pruebas, con 7 aprobadas y una fallida (HomeNavigationTest.demoPopulatesCommercialBrief, no encontró el texto del negocio). Corrección: resetear desplazamiento al cambiar pestaña, usar identificadores semánticos y desplazar el botón antes de pulsar; comprobar valores editables de negocio, oferta, guion y botón de guardar habilitado. No se elimina ni omite la prueba. La causa exacta de la ausencia del nodo no está demostrada; el cambio aborda desplazamiento y localización. Pendiente nueva ejecución.

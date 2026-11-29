@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import pe.perifonea.model.Project
@@ -58,7 +59,9 @@ private fun Perifonea(store: ProjectStore) {
     }) { padding ->
         Row(Modifier.fillMaxSize().padding(padding)){
         if(wide)NavigationRail{tabs.forEach{item->NavigationRailItem(selected=selected(item),onClick={open(item)},icon={Text(symbol(item))},label={Text(item)})}}
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(if(wide)28.dp else 16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)){
+        val pageScroll=rememberScrollState()
+        LaunchedEffect(tab){pageScroll.scrollTo(0)}
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(pageScroll).padding(if(wide)28.dp else 16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)){
             Text("PERIFONEA.PE", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
             Text("Haz que tu negocio se escuche", style = MaterialTheme.typography.titleMedium)
             if (loaded.isFailure) Text("No se pudo leer el almacenamiento. Guardado deshabilitado para proteger tus datos.", color = MaterialTheme.colorScheme.error)
@@ -82,7 +85,7 @@ private fun Perifonea(store: ProjectStore) {
                             }}
                         }
                     }
-                    OutlinedButton(onClick={activeId=null;clientId=null;name="Marcianos Gómez";offer="Marcianos gourmet de fruta a S/ 2.50";contact="";slogan="¡Un sabor de otro planeta!";seconds=30;style=SpotStyle.TROPICAL.name;script=SpotWriter.draft(SpotBrief(name,offer,seconds,SpotStyle.TROPICAL,slogan=slogan));tab="Crear"},modifier=Modifier.fillMaxWidth()){Text("Probar ejemplo de spot")}
+                    OutlinedButton(onClick={activeId=null;clientId=null;name="Marcianos Gómez";offer="Marcianos gourmet de fruta a S/ 2.50";contact="";slogan="¡Un sabor de otro planeta!";seconds=30;style=SpotStyle.TROPICAL.name;script=SpotWriter.draft(SpotBrief(name,offer,seconds,SpotStyle.TROPICAL,slogan=slogan));tab="Crear"},modifier=Modifier.fillMaxWidth().testTag("demo_spot")){Text("Probar ejemplo de spot")}
                     Text("Crea un guion comercial y guárdalo como proyecto. Funciona sin internet.")
 
                     OutlinedButton(onClick = { tab = "Proyectos" }, modifier = Modifier.fillMaxWidth()) { Text("Mis proyectos (${projects.size})") }
@@ -91,8 +94,8 @@ private fun Perifonea(store: ProjectStore) {
                 }
                 "Crear" -> {
                     Text(if(activeId == null) "Nuevo spot" else "Editar proyecto", style = MaterialTheme.typography.headlineSmall)
-                    OutlinedTextField(value = name,onValueChange = { name = it },label = { Text("Negocio") },modifier = Modifier.fillMaxWidth(),singleLine = true)
-                    OutlinedTextField(value = offer,onValueChange = { offer = it.take(10000) },label = { Text("Producto o promoción") },modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = name,onValueChange = { name = it },label = { Text("Negocio") },modifier = Modifier.fillMaxWidth().testTag("brief_business"),singleLine = true)
+                    OutlinedTextField(value = offer,onValueChange = { offer = it.take(10000) },label = { Text("Producto o promoción") },modifier = Modifier.fillMaxWidth().testTag("brief_offer"))
                     OutlinedTextField(contact,{contact=it.take(2000)},label={Text("Contacto o llamada a la acción (opcional)")},modifier=Modifier.fillMaxWidth())
                     OutlinedTextField(slogan,{slogan=it.take(2000)},label={Text("Eslogan (opcional)")},modifier=Modifier.fillMaxWidth())
                     Text("Estilo publicitario")
@@ -104,7 +107,7 @@ private fun Perifonea(store: ProjectStore) {
                         FilterChip(selected = seconds == n,onClick = { seconds = n },label = { Text("${n}s") })
                     } }
                     Button(enabled = name.isNotBlank() && offer.isNotBlank(), onClick = { script = SpotWriter.draft(SpotBrief(name,offer,seconds,SpotStyle.valueOf(style),contact,slogan)); notice = "Borrador por plantilla; ajusta la duración al grabar." },modifier = Modifier.fillMaxWidth()) { Text("Generar borrador") }
-                    OutlinedTextField(value = script,onValueChange = { script = it },label = { Text("Guion editable") },modifier = Modifier.fillMaxWidth(),minLines = 4)
+                    OutlinedTextField(value = script,onValueChange = { script = it },label = { Text("Guion editable") },modifier = Modifier.fillMaxWidth().testTag("brief_script"),minLines = 4)
                     if(script.isNotBlank()){
                         val estimate=SpotWriter.estimateSeconds(pe.perifonea.spot.SpanishSpeech.normalize(script)).toInt()
                         Text("Duración estimada: $estimate s · depende de la voz y sus pausas")
@@ -114,7 +117,7 @@ private fun Perifonea(store: ProjectStore) {
                         val p = Project(id,name.trim(),script,seconds,offer=offer.trim(),contact=contact.trim(),slogan=slogan.trim(),style=style,clientId=clientId)
                         val next = listOf(p) + projects.filterNot { it.id == id }
                         if (store.save(next)) { projects = next; activeId = id; tab = "Estudio"; notice = "Proyecto guardado" } else notice = "No se pudo guardar"
-                    },modifier = Modifier.fillMaxWidth()) { Text("Guardar proyecto") }
+                    },modifier = Modifier.fillMaxWidth().testTag("brief_save")) { Text("Guardar proyecto") }
                 }
                 "Más" -> {
                     Text("Herramientas",style=MaterialTheme.typography.headlineSmall)
