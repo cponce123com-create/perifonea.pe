@@ -1,0 +1,3 @@
+# Android CI — corrección de infraestructura
+
+Ejecución 22, job 141352098884: `android-actions/setup-android@v3` termina con `Warning: Failed to find package 'tools'` y código 1. No se ejecutó Gradle. Referencia upstream: https://github.com/android-actions/setup-android/issues/537 . Se cambia ambos trabajos a v4 con `packages: platform-tools` y se conserva la versión de cmdline-tools que ya llegó a ejecutar sdkmanager en la ejecución fallida. Se conserva Java 17, Gradle 8.9 y SDK 35. Se separan compilación, pruebas y lint para diagnóstico. Ninguna validación se omite; el artefacto APK solo se publica si las etapas requeridas pasan. Pendiente resultado de nueva ejecución.
