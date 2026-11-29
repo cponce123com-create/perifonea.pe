@@ -1,6 +1,6 @@
-# Perifonea.pe — 0.8.0
+# Perifonea.pe — 0.9.0
 Estudio Android nativo Kotlin/Compose, offline.
-- Guiones por plantilla y proyectos persistentes.
+- Seis estilos de guion, contacto y eslogan opcionales, ejemplo Marcianos Gómez, estimación de lectura y búsqueda de proyectos. Normalización de soles y teléfonos etiquetados para TTS. Teleprompter con velocidad y tamaño ajustables.
 - Grabación, importación WAV PCM16 mono/estéreo, forma de onda y exportación WAV 48 kHz.
 - Estudio de tres pistas con hasta 29 clips adicionales (32 en total): posición por control y arrastre, recorte no destructivo, volumen, panorama, mute/solo, fundidos, representación temporal y deshacer/rehacer de ajustes (40 estados, no de archivos). Guardado automático de ajustes por proyecto.
 - Ducking por envolvente, filtro pasaaltos de voz y compresión estática 3:1, protección de pico; sin medición LUFS ni limitador true peak. Duración objetivo opcional por recorte/silencio (no estiramiento).
@@ -11,5 +11,6 @@ Estudio Android nativo Kotlin/Compose, offline.
 - Importación WAV y audio de MP3/AAC/M4A/otros contenedores o videos locales que soporte MediaExtractor/MediaCodec. Mono/estéreo PCM16, hasta 120 s y 100 MB. Exportación WAV y AAC-LC/M4A (96–192 kbps).
 - Fonoteca buscable, favoritos, nueve recursos originales, importación de hasta 100 archivos propios y uso directo en estudio. Media3 para previsualización y perifoneo.
 - Perifoneo: cola persistente de archivos locales, intervalos 0–60 s, repetición, orden y volumen; servicio multimedia Media3 con reproducción en segundo plano y pantalla apagada, notificación y controles. Sin alarmas por hora ni reinicio automático. Clientes: perfiles locales, búsqueda, edición, eliminación y creación de spot.
+- Asistente de spot completo: TTS local, ajuste de velocidad limitado, fondo musical y dos efectos, cuatro clips no destructivos, duración ampliada si la voz no cabe. No es IA generativa ni time stretching profesional.
 - JDK17, SDK35, Gradle8.9: gradle :app:assembleDebug :app:lintDebug :core:model:test :core:audio:test :feature:spot:test. CI produce APK debug si pasa. Wrapper pendiente.
 - Fuentes externas y evaluación: docs/OPEN_SOURCE.md. Media3 ExoPlayer y Session 1.5.1 incorporados; otras dependencias siguen en evaluación.

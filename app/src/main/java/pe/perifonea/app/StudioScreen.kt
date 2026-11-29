@@ -23,6 +23,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pe.perifonea.model.Project
+import pe.perifonea.spot.SpanishSpeech
+import pe.perifonea.audio.WaveSource
+import kotlinx.coroutines.withTimeout
+import kotlin.math.ceil
 import pe.perifonea.audio.TrackEdit
 import pe.perifonea.audio.ClipOperations
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -187,10 +191,17 @@ fun StudioScreen(project: Project) {
         }
         return
     }
+    var teleprompter by remember{mutableStateOf(false)}
+    var autoSpot by remember{mutableStateOf(false)}
+    var autoStyle by rememberSaveable{mutableStateOf(BedStyle.BRIGHT.name)}
+    if(teleprompter){
+        TeleprompterDialog(project.script){teleprompter=false}
+    }
     Text("Estudio de audio",style=MaterialTheme.typography.headlineSmall)
     Text(project.title,style=MaterialTheme.typography.titleLarge)
     Text("Objetivo: ${project.durationSeconds} s · WAV 48 kHz · 3 pistas")
     if(project.script.isNotBlank()) Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { Text("Guion de locución",style=MaterialTheme.typography.titleMedium); Text(project.script) } }
+    OutlinedButton(enabled=project.script.isNotBlank(),onClick={teleprompter=true},modifier=Modifier.fillMaxWidth()){Text("Abrir teleprompter")}
     Button(onClick = {
         if(recording) running.set(false)
         else if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED) startRecord()
@@ -203,6 +214,49 @@ fun StudioScreen(project: Project) {
         if(voiceStatus.isNotBlank()) Text(voiceStatus)
         val selected=voices.firstOrNull{it.name==selectedVoice}
         if(selected!=null){
+            Button(enabled=!busy && !playing && loaded.isSuccess && project.script.isNotBlank() && settings.extras.size<=25,onClick={autoSpot=true},modifier=Modifier.fillMaxWidth()){Text("Crear spot completo automáticamente")}
+            if(autoSpot)AlertDialog(onDismissRequest={autoSpot=false},title={Text("Producción automática")},text={
+                Column(verticalArrangement=Arrangement.spacedBy(5.dp)){
+                    Text("Añade una locución, música y dos efectos editables. No borra tus audios. Si ya existen otras pistas pueden superponerse.")
+                    BedStyle.entries.forEach{style->FilterChip(selected=autoStyle==style.name,onClick={autoStyle=style.name},label={Text(style.label)})}
+                }
+            },confirmButton={TextButton(onClick={
+                autoSpot=false
+                runTask{
+                    val engine=requireNotNull(tts)
+                    val temp=withContext(Dispatchers.IO){files.temporaryVoice()}
+                    try{
+                        val text=SpanishSpeech.normalize(project.script)
+                        var rate=speechRate
+                        val target=project.durationSeconds.coerceIn(5,120)
+                        val speechBudget=(target-3).coerceAtLeast(2)
+                        withTimeout(60000){engine.generate(text,selected,rate,speechPitch,temp)}
+                        fun measure():Float=WaveSource(temp).use{it.frames.toFloat()/it.rate}
+                        var length=withContext(Dispatchers.IO){measure()}
+                        if(length>speechBudget && rate<1.5f){
+                            rate=(rate*length/speechBudget).coerceIn(.65f,1.5f)
+                            withTimeout(60000){engine.generate(text,selected,rate,speechPitch,temp)}
+                            length=withContext(Dispatchers.IO){measure()}
+                        }
+                        val duration=maxOf(target,ceil(length+3).toInt()).coerceAtMost(120)
+                        require(length+3<=120){"Locución demasiado larga; acorta el guion"}
+                        val snapshot=settings
+                        val added=withContext(Dispatchers.IO){
+                            val narration=files.addNarration(temp)
+                            val bed=files.addBed(BedStyle.valueOf(autoStyle),duration)
+                            val intro=files.addEffect(OriginalSound.CHIME)
+                            val outro=files.addEffect(OriginalSound.JINGLE)
+                            listOf(narration.copy(edit=narration.edit.copy(offsetSeconds=.6f)),
+                                bed.copy(edit=bed.edit.copy(gain=.55f,fadeIn=.15f,fadeOut=.4f)),
+                                intro.copy(edit=intro.edit.copy(gain=.35f)),
+                                outro.copy(edit=outro.edit.copy(gain=.35f,offsetSeconds=(duration-OriginalSound.JINGLE.seconds).coerceAtLeast(0f))))
+                        }
+                        extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(added)}
+                        change(snapshot.copy(extras=snapshot.extras+added,ducking=true,enhance=true,exactDuration=false))
+                        message="Spot generado · $duration s de acompañamiento"+if(duration>target)" · supera el objetivo para no cortar la voz" else ""
+                    }finally{temp.delete()}
+                }
+            }){Text("Crear")}},dismissButton={TextButton(onClick={autoSpot=false}){Text("Cancelar")}})
             Text("${selected.locale.displayName} · ${selected.name}")
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 OutlinedButton(enabled=!busy && voices.size>1,onClick={val i=voices.indexOf(selected);selectedVoice=voices[(i+voices.size-1)%voices.size].name}){Text("Anterior")}
@@ -215,7 +269,7 @@ fun StudioScreen(project: Project) {
                     val engine=requireNotNull(tts)
                     val temp=withContext(Dispatchers.IO){files.temporaryVoice()}
                     try{
-                        engine.generate(project.script,selected,speechRate,speechPitch,temp)
+                        withTimeout(60000){engine.generate(SpanishSpeech.normalize(project.script),selected,speechRate,speechPitch,temp)}
                         withContext(Dispatchers.IO){files.installVoice(temp)}
                         slots=withContext(Dispatchers.IO){files.inspect()}
                         message="Locución sintetizada y guardada"
