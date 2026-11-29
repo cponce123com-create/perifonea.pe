@@ -53,6 +53,7 @@ class StudioFiles(private val context: Context, projectId: String) {
     fun addImported(slot:StudioSlot,uri:Uri):ExtraClip=addAsset(slot,"Audio importado"){temp->copyImport(uri,temp)}
     fun addLibrary(slot:StudioSlot,item:LibraryItem,source:File):ExtraClip=addAsset(slot,item.title){temp->source.copyTo(temp,overwrite=true)}
     fun addEffect(kind:OriginalSound):ExtraClip=addAsset(StudioSlot.EFFECT,kind.label){temp->temp.outputStream().buffered().use{OriginalSounds.render(kind,it)}}
+    fun transformClip(clip:ExtraClip,speed:Float,pitch:Float):ExtraClip=addAsset(clip.slot,clip.label+" · procesado"){temp->SonicTransform.render(asset(clip.assetId),temp,speed,pitch)}
     fun addNarration(source:File):ExtraClip=addAsset(StudioSlot.VOICE,"Locución sintetizada"){temp->source.copyTo(temp,overwrite=true)}
     fun addBed(style:BedStyle,seconds:Int):ExtraClip=addAsset(StudioSlot.MUSIC,style.label){temp->temp.outputStream().buffered().use{SpotBed.render(style,seconds,it)}}
     fun copyPrimary(slot:StudioSlot):ExtraClip=addAsset(slot,slot.title+" · copia"){temp->file(slot).copyTo(temp,overwrite=true)}

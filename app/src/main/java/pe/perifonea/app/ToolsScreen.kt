@@ -25,6 +25,8 @@ import java.util.Locale
     var metrics by remember{mutableStateOf<AudioMetrics?>(null)}
     var preset by rememberSaveable{mutableStateOf(MasterPreset.ORIGINAL.name)}
     var trim by rememberSaveable{mutableStateOf(false)}
+    var speed by rememberSaveable{mutableFloatStateOf(1f)}
+    var pitch by rememberSaveable{mutableFloatStateOf(0f)}
     var busy by remember{mutableStateOf(false)}
     var message by remember{mutableStateOf("")}
     fun task(action:suspend()->Unit){if(busy)return;busy=true;scope.launch{try{action()}catch(e:CancellationException){throw e}catch(e:Exception){message=e.localizedMessage?:"Error de audio"}finally{busy=false}}}
@@ -40,15 +42,18 @@ import java.util.Locale
     fun export(uri:Uri,aac:Boolean){
         task{
             val path=requireNotNull(source)
-            val style=MasterPreset.valueOf(preset);val remove=trim
+            val style=MasterPreset.valueOf(preset);val remove=trim;val rate=speed;val semitones=pitch
             withContext(Dispatchers.IO){
                 val wav=File.createTempFile("tool_output",".wav",context.cacheDir)
                 val encoded=if(aac)File.createTempFile("tool_output",".m4a",context.cacheDir)else wav
+                val transformed=File.createTempFile("tool_transform",".wav",context.cacheDir)
                 try{
-                    wav.outputStream().buffered().use{AudioTools.convert(File(path),it,style,remove)}
+                    if(rate!=1f||semitones!=0f){SonicTransform.render(File(path),transformed,rate,semitones)}
+                    val input=if(rate!=1f||semitones!=0f)transformed else File(path)
+                    wav.outputStream().buffered().use{AudioTools.convert(input,it,style,remove)}
                     if(aac)AacExport.encode(wav,encoded)
                     requireNotNull(context.contentResolver.openOutputStream(uri,"wt")).use{out->encoded.inputStream().use{it.copyTo(out)}}
-                }finally{wav.delete();encoded.delete()}
+                }finally{wav.delete();encoded.delete();transformed.delete()}
             }
             message=if(aac)"M4A guardado"else "WAV guardado"
         }
@@ -64,6 +69,11 @@ import java.util.Locale
         MasterPreset.entries.forEach{p->FilterChip(selected=preset==p.name,onClick={preset=p.name},enabled=!busy,label={Text(p.label)})}
     }
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Recortar silencio inicial/final");Switch(checked=trim,onCheckedChange={trim=it},enabled=!busy)}
+    Text(String.format(Locale.US,"Velocidad %.2f× (conserva tono)",speed))
+    Slider(speed,{speed=it},enabled=!busy,valueRange=.75f..1.5f)
+    Text(String.format(Locale.US,"Tono %+.0f semitonos",pitch))
+    Slider(pitch,{pitch=it},enabled=!busy,valueRange=-6f..6f,steps=11)
+    OutlinedButton(enabled=!busy,onClick={speed=1f;pitch=0f}){Text("Restablecer velocidad y tono")}
     Button(enabled=!busy&&metrics!=null,onClick={wavPicker.launch("Perifonea-convertido.wav")},modifier=Modifier.fillMaxWidth()){Text("Guardar WAV")}
     Button(enabled=!busy&&metrics!=null,onClick={aacPicker.launch("Perifonea-convertido.m4a")},modifier=Modifier.fillMaxWidth()){Text("Guardar M4A")}
     OutlinedButton(enabled=!busy&&source!=null,onClick={source?.let{File(it).delete()};source=null;metrics=null;message=""}){Text("Limpiar archivo")}

@@ -1,0 +1,2 @@
+# Sonic
+Se reutiliza la implementación de AndroidX Media3 SonicAudioProcessor (Apache 2.0) mediante su API, sin copiar código. https://developer.android.com/reference/androidx/media3/common/audio/SonicAudioProcessor . PCM16 estéreo 48kHz, archivos temporales acotados, drenaje EOS, sin modificar fuente. No garantiza calidad de vocoder o ajuste exacto de duración. La copia procesada conserva recorte relativo y posición, por lo que puede superponerse. Pendiente ejecutar pruebas Android y comparar tono/duración/artefactos.

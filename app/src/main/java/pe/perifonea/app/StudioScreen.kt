@@ -348,6 +348,8 @@ fun StudioScreen(project: Project) {
                 Text(formatSeconds(t.offsetSeconds)+" · "+(if(info==null)"Fuente no disponible" else formatSeconds((info.seconds*(t.trimEnd-t.trimStart)).toFloat())))
                 TextButton(onClick={selectedClip=if(selectedClip==clip.id)"" else clip.id}){Text(if(selectedClip==clip.id)"Cerrar edición" else "Editar clip")}
                 if(selectedClip==clip.id){
+                    var clipSpeed by rememberSaveable{mutableFloatStateOf(1f)}
+                    var clipPitch by rememberSaveable{mutableFloatStateOf(0f)}
                     Parameter("Posición",t.offsetSeconds,0f..120f,editable,formatSeconds(t.offsetSeconds)){editExtra(clip.id,t.copy(offsetSeconds=it))}
                     Parameter("Volumen",t.gain,0f..1f,editable,"${(t.gain*100).toInt()}%"){editExtra(clip.id,t.copy(gain=it))}
                     Parameter("Recorte inicial",t.trimStart,0f..(t.trimEnd-.01f).coerceAtLeast(.001f),editable,"${(t.trimStart*100).toInt()}%"){editExtra(clip.id,t.copy(trimStart=it.coerceAtMost(t.trimEnd-.01f).coerceAtLeast(0f)))}
@@ -359,6 +361,16 @@ fun StudioScreen(project: Project) {
                         FilterChip(selected=t.muted,onClick={editExtra(clip.id,t.copy(muted=!t.muted))},enabled=editable,label={Text("Mute")})
                         FilterChip(selected=t.solo,onClick={editExtra(clip.id,t.copy(solo=!t.solo))},enabled=editable,label={Text("Solo")})
                     }
+                    Parameter("Velocidad de copia",clipSpeed,.75f..1.5f,editable,String.format(Locale.US,"%.2f×",clipSpeed)){clipSpeed=it}
+                    Parameter("Tono de copia",clipPitch,-6f..6f,editable,String.format(Locale.US,"%+.1f semitonos",clipPitch)){clipPitch=it}
+                    OutlinedButton(enabled=editable && info!=null && settings.extras.size<29 && (clipSpeed!=1f||clipPitch!=0f),onClick={
+                        runTask{
+                            val processed=withContext(Dispatchers.IO){files.transformClip(clip,clipSpeed,clipPitch)}
+                            extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(listOf(processed))}
+                            append(processed.copy(edit=t.copy(solo=false)))
+                            message="Copia procesada añadida; el original se conserva. Ajusta las posiciones para evitar solapamiento."
+                        }
+                    }){Text("Crear copia con velocidad y tono")}
                     OutlinedButton(enabled=editable && settings.extras.size<29,onClick={append(clip.copy(id=UUID.randomUUID().toString(),label=clip.label+" · copia",edit=t.copy(solo=false)))}){Text("Duplicar")}
                     OutlinedButton(enabled=editable && info!=null && settings.extras.size<29,onClick={
                         val result=runCatching{ClipOperations.split(t,requireNotNull(info).seconds.toFloat())}
