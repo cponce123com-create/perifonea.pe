@@ -92,7 +92,7 @@ object WaveMix {
             layers.forEach { l -> val source=WaveSource(l.file); opened.add(OpenLayer(l,source)) }
             val frames=options.targetFrames ?: opened.maxOf { it.layer.startFrame+it.length }
             val analysis=Processor(opened,options)
-            var peak=0f; var first=0
+            val meter=AudioMeter(); var first=0
             while(first<frames) {
                 val n=minOf(4096,frames-first)
                 meter.push(analysis.raw(first,n))
