@@ -41,7 +41,7 @@ class MediaIntegrationTest{
         val archive=ProjectArchive(context);val zip=File.createTempFile("backup",".zip",context.cacheDir)
         var restored:Project?=null
         try{tone(File(dir,"VOICE.wav"),48000)
-            val settings=StudioSettings(ducking=true,voiceFx=VoiceFx(midDb=3f))
+            val settings=StudioSettings(ducking=true,voiceFx=VoiceFx(midDb=3f),markers=listOf(1.25f,4.5f))
             assertTrue(StudioSettingsStore(context,original.id).write(settings))
             archive.export(original,Uri.fromFile(zip));val copy=archive.restore(Uri.fromFile(zip));restored=copy
             assertNotEquals(original.id,copy.id);assertEquals(original.offer,copy.offer);assertEquals(original.style,copy.style)

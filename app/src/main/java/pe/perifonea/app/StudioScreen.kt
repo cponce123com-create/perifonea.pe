@@ -148,11 +148,11 @@ fun ColumnScope.StudioScreen(project: Project,onBusyChanged:(Boolean)->Unit={}) 
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     var cursor by rememberSaveable{mutableFloatStateOf(0f)}
     var snapGrid by rememberSaveable{mutableFloatStateOf(.1f)}
-    var markers by rememberSaveable{mutableStateOf(arrayListOf<Float>())}
     var extraInfo by remember { mutableStateOf<Map<String,SlotInfo>>(emptyMap()) }
     val settingStore=remember(project.id) { StudioSettingsStore(context.applicationContext,project.id) }
     val loaded=remember(settingStore) { runCatching { settingStore.read() } }
     var settings by remember { mutableStateOf(loaded.getOrDefault(StudioSettings())) }
+    val markers=settings.markers
     var saved by remember { mutableStateOf(settings) }
     var undo by remember { mutableStateOf<List<StudioSettings>>(emptyList()) }
     var redo by remember { mutableStateOf<List<StudioSettings>>(emptyList()) }
@@ -294,8 +294,10 @@ fun ColumnScope.StudioScreen(project: Project,onBusyChanged:(Boolean)->Unit={}) 
     val compactTabs: @Composable ()->Unit = {
         pages.forEach{page->Tab(selected=studioPage==page,enabled=!busy,onClick={if(page!="Editar")stopPlayback();studioPage=page},modifier=Modifier.testTag("studio_"+page),text={Text(if(page=="Música y FX")"Música" else page,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelMedium)})}
     }
-    if(LocalConfiguration.current.screenWidthDp>=400 && LocalDensity.current.fontScale<=1.1f)TabRow(selectedTabIndex=tabIndex,tabs=compactTabs)
-    else ScrollableTabRow(selectedTabIndex=tabIndex,edgePadding=0.dp,tabs=compactTabs)
+    BoxWithConstraints(Modifier.fillMaxWidth()){
+        if(maxWidth>=400.dp && LocalDensity.current.fontScale<=1.1f)TabRow(selectedTabIndex=tabIndex,tabs=compactTabs)
+        else ScrollableTabRow(selectedTabIndex=tabIndex,edgePadding=0.dp,tabs=compactTabs)
+    }
     if(loaded.isFailure) Text("Ajustes dañados: edición deshabilitada para preservar los datos.",color=MaterialTheme.colorScheme.error)
     if(busy&&!recording)LinearProgressIndicator(Modifier.fillMaxWidth())
     if(message.isNotBlank())Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(message,Modifier.weight(1f),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.primary,maxLines=3,overflow=TextOverflow.Ellipsis);TextButton(onClick={message=""}){Text("Cerrar")}}
@@ -333,7 +335,7 @@ fun ColumnScope.StudioScreen(project: Project,onBusyChanged:(Boolean)->Unit={}) 
                 }
             },modifier=Modifier.weight(1f)){Text(if(playing && !paused)"Pausa" else if(playing)"Seguir" else "Escuchar",style=MaterialTheme.typography.labelMedium)}
             OutlinedButton(enabled=playing,onClick={stopPlayback()},modifier=Modifier.weight(1f)){Text("Detener",style=MaterialTheme.typography.labelMedium)}
-            FilterChip(selected=loopPreview,onClick={loopPreview=!loopPreview;player?.isLooping=loopPreview},label={Text("Bucle",style=MaterialTheme.typography.labelMedium)})
+            FilterChip(selected=loopPreview,enabled=!busy,onClick={loopPreview=!loopPreview;player?.isLooping=loopPreview},label={Text("Bucle",style=MaterialTheme.typography.labelMedium)})
         }
     }}
     TextButton(onClick={timelineTools=!timelineTools},modifier=Modifier.fillMaxWidth()){Text(if(timelineTools)"Ocultar ajustes de línea de tiempo" else "Zoom, imán y marcadores")}
@@ -346,14 +348,14 @@ fun ColumnScope.StudioScreen(project: Project,onBusyChanged:(Boolean)->Unit={}) 
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         OutlinedButton(enabled=editable,onClick={cursor=(cursor-.1f).coerceAtLeast(0f)}){Text("−0.1 s")}
         OutlinedButton(enabled=editable,onClick={cursor=(cursor+.1f).coerceAtMost(240f)}){Text("+0.1 s")}
-        TextButton(enabled=editable&&markers.size<20,onClick={markers=ArrayList((markers+cursor).distinct().sorted())}){Text("Marcar")}
+        TextButton(enabled=editable&&markers.size<20,onClick={change(settings.copy(markers=(markers+cursor).distinct().sorted()))}){Text("Marcar")}
     }
     if(markers.isNotEmpty())Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
         markers.forEach{m->FilterChip(selected=cursor==m,onClick={cursor=m},label={Text(formatSeconds(m))})}
-        TextButton(onClick={markers=arrayListOf()}){Text("Limpiar")}
+        TextButton(enabled=editable,onClick={change(settings.copy(markers=emptyList()))}){Text("Limpiar")}
     }
 
-    Text("Toca para seleccionar · mantén pulsado para mover.",style=MaterialTheme.typography.bodySmall)
+    Text("Toca para seleccionar · mantén pulsado para mover. Los marcadores se guardan con el proyecto.",style=MaterialTheme.typography.bodySmall)
     }
     if(settings!=saved) Text("Cambios en cola de guardado",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -366,7 +368,7 @@ fun ColumnScope.StudioScreen(project: Project,onBusyChanged:(Boolean)->Unit={}) 
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         StudioSlot.entries.forEach{slot->
             val count=(if(slots[slot]!=null)1 else 0)+settings.extras.count{it.slot==slot}
-            FilterChip(selected=trackFilter==slot.name,onClick={trackFilter=slot.name},label={Text(slot.title+" · "+count)})
+            FilterChip(selected=trackFilter==slot.name,onClick={trackFilter=slot.name;selectedClip="";expandedPrimary=""},label={Text(slot.title+" · "+count)})
         }
     }
     StudioSlot.entries.filter{it.name==trackFilter}.forEach { slot ->

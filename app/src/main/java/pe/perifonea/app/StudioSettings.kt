@@ -11,8 +11,8 @@ data class ExtraClip(val id:String,val assetId:String,val slot:StudioSlot,val la
     init { require(id.matches(Regex("[a-f0-9-]{36}")) && assetId.matches(Regex("[a-f0-9-]{36}")) && label.isNotBlank()) }
 }
 data class StudioSettings(val tracks: Map<StudioSlot,TrackEdit> = StudioSlot.entries.associateWith { TrackEdit(gain=it.defaultGain) },
-    val ducking:Boolean=false,val enhance:Boolean=false,val exactDuration:Boolean=false,val extras:List<ExtraClip> = emptyList(),val preset:MasterPreset=MasterPreset.ORIGINAL,val noiseGate:Boolean=false,val voiceFx:VoiceFx=VoiceFx(),val intersampleProtection:Boolean=false,val loudnessTarget:Float?=null) {
-    init { require(extras.size<=29 && extras.map{it.id}.distinct().size==extras.size);require(loudnessTarget==null||loudnessTarget in -24f..-12f) }
+    val ducking:Boolean=false,val enhance:Boolean=false,val exactDuration:Boolean=false,val extras:List<ExtraClip> = emptyList(),val preset:MasterPreset=MasterPreset.ORIGINAL,val noiseGate:Boolean=false,val voiceFx:VoiceFx=VoiceFx(),val intersampleProtection:Boolean=false,val loudnessTarget:Float?=null,val markers:List<Float> = emptyList()) {
+    init { require(extras.size<=29 && extras.map{it.id}.distinct().size==extras.size);require(loudnessTarget==null||loudnessTarget in -24f..-12f);require(markers.size<=20&&markers.all{it.isFinite()&&it in 0f..240f}&&markers.distinct()==markers) }
 }
 class StudioSettingsStore(context:Context,private val projectId:String){
     private val prefs=context.getSharedPreferences("studio_settings_v1",Context.MODE_PRIVATE)
@@ -37,7 +37,7 @@ class StudioSettingsStore(context:Context,private val projectId:String){
             val row=rows.getJSONObject(i);val slot=StudioSlot.valueOf(row.getString("slot"))
             ExtraClip(row.getString("id"),row.getString("asset"),slot,row.getString("label"),decode(row.getJSONObject("edit"),slot.defaultGain))
         }
-        return StudioSettings(tracks,root.optBoolean("duck"),root.optBoolean("enhance"),root.optBoolean("exact"),extras,MasterPreset.valueOf(root.optString("preset","ORIGINAL")),root.optBoolean("gate"),VoiceFx(root.optDouble("eqLow",0.0).toFloat(),root.optDouble("eqMid",0.0).toFloat(),root.optDouble("eqHigh",0.0).toFloat(),root.optDouble("echo",0.0).toFloat(),root.optDouble("deEss",0.0).toFloat()),root.optBoolean("intersample"),if(root.has("lufsTarget")&&!root.isNull("lufsTarget"))root.getDouble("lufsTarget").toFloat()else null)
+        return StudioSettings(tracks,root.optBoolean("duck"),root.optBoolean("enhance"),root.optBoolean("exact"),extras,MasterPreset.valueOf(root.optString("preset","ORIGINAL")),root.optBoolean("gate"),VoiceFx(root.optDouble("eqLow",0.0).toFloat(),root.optDouble("eqMid",0.0).toFloat(),root.optDouble("eqHigh",0.0).toFloat(),root.optDouble("echo",0.0).toFloat(),root.optDouble("deEss",0.0).toFloat()),root.optBoolean("intersample"),if(root.has("lufsTarget")&&!root.isNull("lufsTarget"))root.getDouble("lufsTarget").toFloat()else null,root.optJSONArray("markers")?.let{a->require(a.length()<=20);(0 until a.length()).map{a.getDouble(it).toFloat()}}?:emptyList())
     }
     fun serialize(s:StudioSettings):String{
         val root=JSONObject().put("duck",s.ducking).put("enhance",s.enhance).put("exact",s.exactDuration).put("preset",s.preset.name).put("gate",s.noiseGate).put("eqLow",s.voiceFx.lowDb.toDouble()).put("eqMid",s.voiceFx.midDb.toDouble()).put("eqHigh",s.voiceFx.highDb.toDouble()).put("echo",s.voiceFx.echo.toDouble()).put("deEss",s.voiceFx.deEss.toDouble()).put("intersample",s.intersampleProtection).put("lufsTarget",s.loudnessTarget?.toDouble()?:JSONObject.NULL)
@@ -45,6 +45,7 @@ class StudioSettingsStore(context:Context,private val projectId:String){
         val rows=JSONArray()
         s.extras.forEach{c->rows.put(JSONObject().put("id",c.id).put("asset",c.assetId).put("slot",c.slot.name).put("label",c.label).put("edit",encode(c.edit)))}
         root.put("extras",rows)
+        val markers=JSONArray();s.markers.forEach{markers.put(it.toDouble())};root.put("markers",markers)
         return root.toString()
     }
     fun queue(s:StudioSettings){prefs.edit().putString(projectId,serialize(s)).apply()}

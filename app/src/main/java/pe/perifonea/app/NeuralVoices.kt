@@ -9,6 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import pe.perifonea.audio.WavWriter
@@ -27,6 +29,7 @@ enum class NeuralVoice(val label:String,val accent:String,val model:String,val b
     val url get()="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/"+folder+".tar.bz2"
 }
 class NeuralVoices(context:Context){
+    companion object{private val voiceLock=Mutex()}
     private val root=File(context.filesDir,"neural_voices_v1").apply{mkdirs()}
     private fun dir(v:NeuralVoice)=File(root,v.folder)
     private fun valid(v:NeuralVoice,d:File):Boolean=
@@ -34,10 +37,12 @@ class NeuralVoices(context:Context){
         File(d,"tokens.txt").let{it.isFile&&it.length()>0} &&
         File(d,"espeak-ng-data").isDirectory
     fun installed(v:NeuralVoice)=valid(v,dir(v)) && File(dir(v),".verified").let{it.isFile&&runCatching{it.readText()==v.sha}.getOrDefault(false)}
-    fun remove(v:NeuralVoice){check(dir(v).deleteRecursively()){"No se pudo eliminar la voz"}}
-    suspend fun install(v:NeuralVoice,progress:suspend(Float,String)->Unit)=withContext(Dispatchers.IO){
-        if(installed(v))return@withContext
-        require(root.usableSpace>v.bytes+250_000_000L){"Espacio insuficiente; libera al menos 350 MB"}
+    suspend fun remove(v:NeuralVoice)=withContext(Dispatchers.IO){voiceLock.withLock{check(dir(v).deleteRecursively()){"No se pudo eliminar la voz"}}}
+    suspend fun install(v:NeuralVoice,progress:suspend(Float,String)->Unit)=withContext(Dispatchers.IO){voiceLock.withLock{
+        if(installed(v))return@withLock
+        val old=System.currentTimeMillis()-86400000L
+        root.listFiles()?.filter{it.isDirectory&&it.name.startsWith("install-")&&it.lastModified()<old}?.forEach{it.deleteRecursively()}
+        require(root.usableSpace>v.bytes+366_000_000L){"Espacio insuficiente para descargar y descomprimir. Libera al menos 500 MB."}
         val job=currentCoroutineContext()
         val stage=kotlin.io.path.createTempDirectory(root.toPath(),"install-").toFile()
         val archive=File(stage,"voice.tar.bz2")
@@ -69,7 +74,7 @@ class NeuralVoices(context:Context){
                     }
                 }}
                 val hash=digest.digest().joinToString(""){"%02x".format(it.toInt() and 255)}
-                check(total==v.bytes&&hash==v.sha){"Descarga incompleta o no coincide con la firma SHA-256"}
+                check(total==v.bytes&&hash==v.sha){"Descarga incompleta o no coincide con el hash SHA-256"}
             }finally{connection?.disconnect()}
             progress(1f,"Verificando e instalando "+v.label)
             val dest=File(stage,"unpacked").apply{mkdirs()}
@@ -102,8 +107,8 @@ class NeuralVoices(context:Context){
             if(target.exists())check(target.deleteRecursively())
             check(model.renameTo(target)){"No se pudo finalizar instalación"}
         }finally{stage.deleteRecursively()}
-    }
-    suspend fun generate(v:NeuralVoice,text:String,speed:Float,pitch:Float,target:File)=withContext(Dispatchers.IO){
+    }}
+    suspend fun generate(v:NeuralVoice,text:String,speed:Float,pitch:Float,target:File)=withContext(Dispatchers.IO){voiceLock.withLock{
         require(installed(v)){"Descarga primero la voz"}
         require(text.isNotBlank()&&text.length<=2000){"Guion vacío o demasiado largo (máximo 2000 caracteres)"}
         val d=dir(v)
@@ -132,5 +137,5 @@ class NeuralVoices(context:Context){
                 }finally{if(raw!=target)raw.delete()}
             }finally{engine.release()}
         }catch(e:LinkageError){throw IllegalStateException("Motor neuronal incompatible con este dispositivo",e)}
-    }
+    }}
 }

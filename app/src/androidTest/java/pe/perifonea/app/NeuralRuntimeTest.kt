@@ -41,6 +41,6 @@ class NeuralRuntimeTest{
                 assertTrue("Generated WAV must have audible content",source.outputFrames>24000)
                 assertTrue(source.peaks().max()>.01f)
             }
-        }finally{wav.delete();if(!alreadyInstalled&&store.installed(voice))store.remove(voice)}
+        }finally{wav.delete();if(!alreadyInstalled&&store.installed(voice))runBlocking{store.remove(voice)}}
     }
 }
