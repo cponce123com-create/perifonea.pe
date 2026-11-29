@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val store = ProjectStore(applicationContext)
-        setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFFF875C), background = Color(0xFF10131D), surface = Color(0xFF1B202D))) { Perifonea(store) } }
+        setContent { MaterialTheme(colorScheme = darkColorScheme(primary=Color(0xFFFFA47B),onPrimary=Color(0xFF30160D),primaryContainer=Color(0xFF3D261E),onPrimaryContainer=Color(0xFFFFDBC9),secondary=Color(0xFF80D3C7),secondaryContainer=Color(0xFF253D40),onSecondaryContainer=Color(0xFFB7F1E8),tertiary=Color(0xFFB7B4F4),background=Color(0xFF0E1218),surface=Color(0xFF151B24),surfaceVariant=Color(0xFF27303C),surfaceContainer=Color(0xFF1D2530),surfaceContainerHigh=Color(0xFF242D39),outline=Color(0xFF657080))) { Perifonea(store) } }
     }
 }
 
@@ -62,8 +62,7 @@ private fun Perifonea(store: ProjectStore) {
         val pageScroll=rememberScrollState()
         LaunchedEffect(tab){pageScroll.scrollTo(0)}
         Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(pageScroll).padding(if(wide)28.dp else 16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)){
-            Text("PERIFONEA.PE", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-            Text("Haz que tu negocio se escuche", style = MaterialTheme.typography.titleMedium)
+            if(tab=="Inicio"){Text("PERIFONEA.PE",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary);Text("Tu estudio de publicidad",style=MaterialTheme.typography.bodyMedium)}
             if (loaded.isFailure) Text("No se pudo leer el almacenamiento. Guardado deshabilitado para proteger tus datos.", color = MaterialTheme.colorScheme.error)
             when(tab) {
                 "Inicio" -> {
@@ -86,11 +85,7 @@ private fun Perifonea(store: ProjectStore) {
                         }
                     }
                     OutlinedButton(onClick={activeId=null;clientId=null;name="Marcianos Gómez";offer="Marcianos gourmet de fruta a S/ 2.50";contact="";slogan="¡Un sabor de otro planeta!";seconds=30;style=SpotStyle.TROPICAL.name;script=SpotWriter.draft(SpotBrief(name,offer,seconds,SpotStyle.TROPICAL,slogan=slogan));tab="Crear"},modifier=Modifier.fillMaxWidth().testTag("demo_spot")){Text("Probar ejemplo de spot")}
-                    Text("Crea un guion comercial y guárdalo como proyecto. Funciona sin internet.")
-
                     OutlinedButton(onClick = { tab = "Proyectos" }, modifier = Modifier.fillMaxWidth()) { Text("Mis proyectos (${projects.size})") }
-                    Text("Graba, importa WAV y mezcla voz, música y efectos en Estudio.")
-                    OutlinedButton(onClick={tab="Pads"},modifier=Modifier.fillMaxWidth()){Text("Cartuchera radial")}
                 }
                 "Crear" -> {
                     Text(if(activeId == null) "Nuevo spot" else "Editar proyecto", style = MaterialTheme.typography.headlineSmall)

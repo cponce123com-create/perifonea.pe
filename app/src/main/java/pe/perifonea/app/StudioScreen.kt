@@ -56,6 +56,7 @@ import kotlinx.coroutines.delay
 import pe.perifonea.audio.OriginalSound
 import pe.perifonea.audio.BedStyle
 import android.speech.tts.Voice
+import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -64,6 +65,7 @@ import androidx.compose.ui.geometry.Size
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudioScreen(project: Project) {
     val context = LocalContext.current
@@ -89,10 +91,24 @@ fun StudioScreen(project: Project) {
     var speechRate by rememberSaveable { mutableFloatStateOf(1f) }
     var speechPitch by rememberSaveable { mutableFloatStateOf(1f) }
     var tts by remember { mutableStateOf<LocalTts?>(null) }
-    DisposableEffect(context) {
+    var voiceRevision by remember{mutableIntStateOf(0)}
+    var allVoices by remember{mutableStateOf<List<Voice>>(emptyList())}
+    var voicePicker by remember{mutableStateOf(false)}
+    val voicePrefs=remember{context.getSharedPreferences("voice_choice_v1",0)}
+    val voiceSettingsLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){voiceRevision++}
+    fun manageVoices(install:Boolean){
+        val intent=if(install)Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).apply{tts?.enginePackage()?.let{setPackage(it)}}else Intent("com.android.settings.TTS_SETTINGS")
+        try{voiceSettingsLauncher.launch(intent)}catch(e:Exception){
+            try{voiceSettingsLauncher.launch(Intent("com.android.settings.TTS_SETTINGS"))}
+            catch(e:Exception){message="Abre los ajustes de texto a voz de Android e instala las voces."}
+        }
+    }
+    DisposableEffect(context,voiceRevision) {
+        voices=emptyList();allVoices=emptyList();voiceStatus="Buscando voces offline…"
         val engine=LocalTts(context){list,status->
-            voices=list;voiceStatus=status
-            if(list.none{it.name==selectedVoice}) selectedVoice=list.firstOrNull()?.name.orEmpty()
+            allVoices=list;voices=list.filter{isInstalledVoice(it)};voiceStatus=status
+            val preferred=voicePrefs.getString("name",null)
+            if(voices.none{it.name==selectedVoice})selectedVoice=voices.firstOrNull{it.name==preferred}?.name?:voices.firstOrNull()?.name.orEmpty()
         }
         tts=engine
         onDispose { tts=null;engine.close() }
@@ -100,6 +116,9 @@ fun StudioScreen(project: Project) {
     var pending by rememberSaveable { mutableStateOf(StudioSlot.VOICE.name) }
     var addMode by rememberSaveable { mutableStateOf(false) }
     var selectedClip by rememberSaveable { mutableStateOf("") }
+    var studioPage by rememberSaveable{mutableStateOf("Editar")}
+    var trackFilter by rememberSaveable{mutableStateOf(StudioSlot.VOICE.name)}
+    var expandedPrimary by rememberSaveable{mutableStateOf("")}
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     var cursor by rememberSaveable{mutableFloatStateOf(0f)}
     var snapGrid by rememberSaveable{mutableFloatStateOf(.1f)}
@@ -209,7 +228,7 @@ fun StudioScreen(project: Project) {
     }
     DisposableEffect(activity) {
         val observer = LifecycleEventObserver { _,event ->
-            if(event == Lifecycle.Event.ON_STOP) { capture.stop(); stopPlayback() }
+            if(event == Lifecycle.Event.ON_STOP) { capture.stop(); stopPlayback(); tts?.stop() }
         }
         activity?.lifecycle?.addObserver(observer)
         onDispose { activity?.lifecycle?.removeObserver(observer); capture.stop(); stopPlayback() }
@@ -238,11 +257,44 @@ fun StudioScreen(project: Project) {
     if(teleprompter){
         TeleprompterDialog(project.script){teleprompter=false}
     }
-    Text("Estudio de audio",style=MaterialTheme.typography.headlineSmall)
+    val editable = !busy && !playing && loaded.isSuccess
+    val hasAudio=slots.isNotEmpty()||settings.extras.isNotEmpty()
     Text(project.title,style=MaterialTheme.typography.titleLarge)
-    Text("Objetivo: ${project.durationSeconds} s · WAV 48 kHz · 3 pistas")
+    Text("${project.durationSeconds} s · 48 kHz · ${slots.size+settings.extras.size} clips",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    val pages=listOf("Editar","Voz","Música y FX","Mezcla","Exportar")
+    ScrollableTabRow(selectedTabIndex=pages.indexOf(studioPage).coerceAtLeast(0),edgePadding=0.dp){
+        pages.forEach{page->Tab(selected=studioPage==page,enabled=!busy,onClick={studioPage=page},text={Text(page,maxLines=1)})}
+    }
+    if(loaded.isFailure) Text("Ajustes dañados: edición deshabilitada para preservar los datos.",color=MaterialTheme.colorScheme.error)
+    if(busy&&!recording)LinearProgressIndicator(Modifier.fillMaxWidth())
+    if(message.isNotBlank())Text(message,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.primary)
+    if(studioPage=="Editar"){
+    if(!hasAudio)Button(enabled=!busy,onClick={studioPage="Voz"},modifier=Modifier.fillMaxWidth()){Text("Crear locución o spot completo")}
+    Text("Línea de tiempo",style=MaterialTheme.typography.titleMedium)
+    Parameter("Zoom",zoom,1f..4f,editable,String.format(Locale.US,"%.1f×",zoom)){zoom=it}
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        listOf(0f,.1f,.25f,1f).forEach{g->FilterChip(selected=snapGrid==g,onClick={snapGrid=g},enabled=editable,label={Text(if(g==0f)"Libre" else "Imán ${g}s")})}
+    }
+    Text("Cursor: "+formatSeconds(cursor))
+    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        OutlinedButton(enabled=editable,onClick={cursor=(cursor-.1f).coerceAtLeast(0f)}){Text("−0.1 s")}
+        OutlinedButton(enabled=editable,onClick={cursor=(cursor+.1f).coerceAtMost(240f)}){Text("+0.1 s")}
+        TextButton(enabled=editable&&markers.size<20,onClick={markers=ArrayList((markers+cursor).distinct().sorted())}){Text("Marcar")}
+    }
+    if(markers.isNotEmpty())Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+        markers.forEach{m->FilterChip(selected=cursor==m,onClick={cursor=m},label={Text(formatSeconds(m))})}
+        TextButton(onClick={markers=arrayListOf()}){Text("Limpiar")}
+    }
+    Timeline(slots,extraInfo,settings,project.durationSeconds,zoom,selectedClip,editable,cursor,markers,{id->selectedClip=id;trackFilter=(settings.extras.firstOrNull{it.id==id}?.slot?.name?:id);if(StudioSlot.entries.any{it.name==id})expandedPrimary=id},{cursor=it.coerceIn(0f,240f)},{id,delta->moveClip(id,delta)})
+    Text("Toca para seleccionar · mantén pulsado para mover.",style=MaterialTheme.typography.bodySmall)
+    if(settings!=saved) Text("Cambios autoguardados en cola; usa Guardar para confirmar escritura",color=MaterialTheme.colorScheme.primary)
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(enabled=editable && undo.isNotEmpty(),onClick={redo=redo+settings; settings=undo.last(); undo=undo.dropLast(1); settingStore.queue(settings)}) {Text("Deshacer")}
+        OutlinedButton(enabled=editable && redo.isNotEmpty(),onClick={undo=undo+settings; settings=redo.last(); redo=redo.dropLast(1); settingStore.queue(settings)}) {Text("Rehacer")}
+    }
+    Button(enabled=editable,onClick={saveSettings()},modifier=Modifier.fillMaxWidth()){Text("Guardar ajustes del estudio")}
     Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-        Text("Transporte",style=MaterialTheme.typography.titleLarge)
+        Text("Reproducción",style=MaterialTheme.typography.labelLarge)
         Text(String.format(Locale.US,"%.2f / %.2f s",playPosition/1000f,playDuration/1000f))
         Slider(value=playPosition.toFloat().coerceIn(0f,playDuration.coerceAtLeast(1).toFloat()),onValueChange={v->playPosition=v.toInt();runCatching{player?.seekTo(playPosition)}},valueRange=0f..playDuration.coerceAtLeast(1).toFloat(),enabled=playing)
         Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
@@ -273,144 +325,27 @@ fun StudioScreen(project: Project) {
         }
     }}
 
-    if(project.script.isNotBlank()) Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { Text("Guion de locución",style=MaterialTheme.typography.titleMedium); Text(project.script) } }
-    OutlinedButton(enabled=project.script.isNotBlank(),onClick={teleprompter=true},modifier=Modifier.fillMaxWidth()){Text("Abrir teleprompter")}
-    Button(onClick = {
-        if(recording) capture.stop()
-        else if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED) startRecord()
-        else permission.launch(Manifest.permission.RECORD_AUDIO)
-    },enabled = (!busy && loaded.isSuccess && settings.extras.size<29) || recording,modifier=Modifier.fillMaxWidth()) { Text(if(recording) "Detener y guardar toma" else "Grabar nueva toma de voz") }
-    if(recording){
-        Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text(if(capturePaused)"Grabación en pausa" else "Grabando",color=MaterialTheme.colorScheme.primary)
-            Text(String.format(Locale.US,"%.1f s / 120 s",captureMeter.seconds))
-            LinearProgressIndicator(progress={captureMeter.peak.coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth(),color=if(captureMeter.peak>.95f)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-            Text("Pico: "+if(captureMeter.peak>0f)String.format(Locale.US,"%.1f dBFS",20*kotlin.math.log10(captureMeter.peak))else "Silencio")
-            if(captureMeter.clipped>0)Text("Saturación detectada: reduce el nivel del micrófono.",color=MaterialTheme.colorScheme.error)
-            OutlinedButton(enabled=capture.running.get(),onClick={capturePaused=!capturePaused;capture.paused.set(capturePaused)}){Text(if(capturePaused)"Continuar toma"else "Pausar toma")}
-        }}
-    }
-    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        Text("Locutor offline",style=MaterialTheme.typography.titleLarge)
-        Text("Voces españolas instaladas en Android. Calidad y acento dependen del motor.")
-        if(voiceStatus.isNotBlank()) Text(voiceStatus)
-        OutlinedButton(enabled=!busy,onClick={dictionaryOpen=true}){Text("Diccionario de pronunciación")}
-        if(dictionaryOpen)PronunciationDialog(pronunciation){dictionaryOpen=false}
-        OutlinedButton(enabled=!busy,onClick={
-            try{context.startActivity(Intent("com.android.settings.TTS_SETTINGS"))}
-            catch(e:Exception){runCatching{context.startActivity(Intent(Settings.ACTION_SETTINGS))}.onFailure{message="Abre los ajustes de texto a voz de Android"}}
-        },modifier=Modifier.fillMaxWidth()){Text("Configurar motores y voces Android")}
-        val selected=voices.firstOrNull{it.name==selectedVoice}
-        if(selected!=null){
-            Button(enabled=!busy && !playing && loaded.isSuccess && project.script.isNotBlank() && settings.extras.size<=25,onClick={autoSpot=true},modifier=Modifier.fillMaxWidth()){Text("Crear spot completo automáticamente")}
-            if(autoSpot)AlertDialog(onDismissRequest={autoSpot=false},title={Text("Producción automática")},text={
-                Column(verticalArrangement=Arrangement.spacedBy(5.dp)){
-                    Text("Añade una locución, música y dos efectos editables. No borra tus audios. Si ya existen otras pistas pueden superponerse.")
-                    BedStyle.entries.forEach{style->FilterChip(selected=autoStyle==style.name,onClick={autoStyle=style.name},label={Text(style.label)})}
-                }
-            },confirmButton={TextButton(onClick={
-                autoSpot=false
-                runTask{
-                    val engine=requireNotNull(tts)
-                    val temp=withContext(Dispatchers.IO){files.temporaryVoice()}
-                    try{
-                        val text=pronunciation.apply(SpanishSpeech.normalize(project.script))
-                        var rate=speechRate
-                        val target=project.durationSeconds.coerceIn(5,120)
-                        val speechBudget=(target-3).coerceAtLeast(2)
-                        withTimeout(60000){engine.generate(text,selected,rate,speechPitch,temp)}
-                        fun measure():Float=WaveSource(temp).use{it.frames.toFloat()/it.rate}
-                        var length=withContext(Dispatchers.IO){measure()}
-                        if(length>speechBudget && rate<1.5f){
-                            rate=(rate*length/speechBudget).coerceIn(.65f,1.5f)
-                            withTimeout(60000){engine.generate(text,selected,rate,speechPitch,temp)}
-                            length=withContext(Dispatchers.IO){measure()}
-                        }
-                        val duration=maxOf(target,ceil(length+3).toInt()).coerceAtMost(120)
-                        require(length+3<=120){"Locución demasiado larga; acorta el guion"}
-                        val snapshot=settings
-                        val added=withContext(Dispatchers.IO){
-                            val narration=files.addNarration(temp)
-                            val bed=files.addBed(BedStyle.valueOf(autoStyle),duration)
-                            val intro=files.addEffect(OriginalSound.CHIME)
-                            val outro=files.addEffect(OriginalSound.JINGLE)
-                            listOf(narration.copy(edit=narration.edit.copy(offsetSeconds=.6f)),
-                                bed.copy(edit=bed.edit.copy(gain=.55f,fadeIn=.15f,fadeOut=.4f)),
-                                intro.copy(edit=intro.edit.copy(gain=.35f)),
-                                outro.copy(edit=outro.edit.copy(gain=.35f,offsetSeconds=(duration-OriginalSound.JINGLE.seconds).coerceAtLeast(0f))))
-                        }
-                        extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(added)}
-                        change(snapshot.copy(extras=snapshot.extras+added,ducking=true,enhance=true,exactDuration=false))
-                        message="Spot generado · $duration s de acompañamiento"+if(duration>target)" · supera el objetivo para no cortar la voz" else ""
-                    }finally{temp.delete()}
-                }
-            }){Text("Crear")}},dismissButton={TextButton(onClick={autoSpot=false}){Text("Cancelar")}})
-            Text("${selected.locale.displayName} · ${selected.name}")
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                OutlinedButton(enabled=!busy && voices.size>1,onClick={val i=voices.indexOf(selected);selectedVoice=voices[(i+voices.size-1)%voices.size].name}){Text("Anterior")}
-                OutlinedButton(enabled=!busy && voices.size>1,onClick={val i=voices.indexOf(selected);selectedVoice=voices[(i+1)%voices.size].name}){Text("Siguiente")}
-            }
-            Parameter("Velocidad",speechRate,.65f..1.5f,!busy,String.format(Locale.US,"%.2f×",speechRate)){speechRate=it}
-            Parameter("Tono",speechPitch,.75f..1.3f,!busy,String.format(Locale.US,"%.2f×",speechPitch)){speechPitch=it}
-            Button(enabled=!busy && loaded.isSuccess && project.script.isNotBlank(),onClick={
-                runTask {
-                    val engine=requireNotNull(tts)
-                    val temp=withContext(Dispatchers.IO){files.temporaryVoice()}
-                    try{
-                        withTimeout(60000){engine.generate(pronunciation.apply(SpanishSpeech.normalize(project.script)),selected,speechRate,speechPitch,temp)}
-                        withContext(Dispatchers.IO){files.installVoice(temp)}
-                        slots=withContext(Dispatchers.IO){files.inspect()}
-                        message="Locución sintetizada y guardada"
-                    }finally{temp.delete()}
-                }
-            },modifier=Modifier.fillMaxWidth()){Text("Generar locución (reemplaza anterior)")}
-        }
-    } }
-    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-        Text("Efectos originales",style=MaterialTheme.typography.titleLarge)
-        Text("Sonidos sintetizados localmente. Cada selección añade un clip independiente.")
-        OriginalSound.entries.forEach{kind->
-            OutlinedButton(enabled=!busy && !playing && loaded.isSuccess && settings.extras.size<29,onClick={
-                runTask{
-                    val clip=withContext(Dispatchers.IO){files.addEffect(kind)}
-                    extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(listOf(clip))}
-                    append(clip);message="Efecto agregado: "+kind.label
-                }
-            },modifier=Modifier.fillMaxWidth()){Text(kind.label)}
-        }
-    }}
-
-    if(loaded.isFailure) Text("Ajustes dañados: edición deshabilitada para preservar los datos.",color=MaterialTheme.colorScheme.error)
-    val editable = !busy && !playing && loaded.isSuccess
-    Text("Línea de tiempo",style=MaterialTheme.typography.titleLarge)
-    Parameter("Zoom",zoom,1f..4f,editable,String.format(Locale.US,"%.1f×",zoom)){zoom=it}
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-        listOf(0f,.1f,.25f,1f).forEach{g->FilterChip(selected=snapGrid==g,onClick={snapGrid=g},enabled=editable,label={Text(if(g==0f)"Libre" else "Imán ${g}s")})}
+        StudioSlot.entries.forEach{slot->
+            val count=(if(slots[slot]!=null)1 else 0)+settings.extras.count{it.slot==slot}
+            FilterChip(selected=trackFilter==slot.name,onClick={trackFilter=slot.name},label={Text(slot.title+" · "+count)})
+        }
     }
-    Text("Cursor: "+formatSeconds(cursor))
-    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-        OutlinedButton(enabled=editable,onClick={cursor=(cursor-.1f).coerceAtLeast(0f)}){Text("−0.1 s")}
-        OutlinedButton(enabled=editable,onClick={cursor=(cursor+.1f).coerceAtMost(240f)}){Text("+0.1 s")}
-        TextButton(enabled=editable&&markers.size<20,onClick={markers=ArrayList((markers+cursor).distinct().sorted())}){Text("Marcar")}
-    }
-    if(markers.isNotEmpty())Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-        markers.forEach{m->FilterChip(selected=cursor==m,onClick={cursor=m},label={Text(formatSeconds(m))})}
-        TextButton(onClick={markers=arrayListOf()}){Text("Limpiar")}
-    }
-    Timeline(slots,extraInfo,settings,project.durationSeconds,zoom,selectedClip,editable,cursor,markers,{selectedClip=it},{cursor=it.coerceIn(0f,240f)},{id,delta->moveClip(id,delta)})
-    Text("Toca para situar el cursor y seleccionar. Mantén presionado para mover clips. Marcadores temporales de esta sesión.")
-    if(settings!=saved) Text("Cambios autoguardados en cola; usa Guardar para confirmar escritura",color=MaterialTheme.colorScheme.primary)
-    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(enabled=editable && undo.isNotEmpty(),onClick={redo=redo+settings; settings=undo.last(); undo=undo.dropLast(1); settingStore.queue(settings)}) {Text("Deshacer")}
-        OutlinedButton(enabled=editable && redo.isNotEmpty(),onClick={undo=undo+settings; settings=redo.last(); redo=redo.dropLast(1); settingStore.queue(settings)}) {Text("Rehacer")}
-    }
-    Button(enabled=editable,onClick={saveSettings()},modifier=Modifier.fillMaxWidth()){Text("Guardar ajustes del estudio")}
-    StudioSlot.entries.forEach { slot ->
+    StudioSlot.entries.filter{it.name==trackFilter}.forEach { slot ->
         val info=slots[slot]
         val t=settings.tracks.getValue(slot)
         Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            val additional=settings.extras.count{it.slot==slot}
+            val count=additional+(if(info!=null)1 else 0)
             Text(slot.title,style=MaterialTheme.typography.titleMedium)
-            Text(if(info==null) "Sin audio" else String.format(Locale.US,"%.1f segundos · fuente original",info.seconds))
+            Text(if(count==0)"Pista vacía" else "$count clips",style=MaterialTheme.typography.bodySmall)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                OutlinedButton(enabled=editable && settings.extras.size<29,onClick={addMode=true;pending=slot.name;importer.launch(arrayOf("audio/*","video/*","application/octet-stream"))},modifier=Modifier.weight(1f)){Text("Importar")}
+                OutlinedButton(enabled=editable && settings.extras.size<29,onClick={librarySlot=slot.name},modifier=Modifier.weight(1f)){Text("Fonoteca")}
+            }
+            if(info!=null){
+            TextButton(onClick={expandedPrimary=if(expandedPrimary==slot.name)"" else slot.name}){Text(if(expandedPrimary==slot.name)"Ocultar audio principal" else "Editar audio principal")}
+            if(expandedPrimary==slot.name){
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 FilterChip(selected=t.muted,onClick={edit(slot,t.copy(muted=!t.muted))},enabled=editable,label={Text("Mute")})
                 FilterChip(selected=t.solo,onClick={edit(slot,t.copy(solo=!t.solo))},enabled=editable,label={Text("Solo")})
@@ -425,8 +360,6 @@ fun StudioScreen(project: Project) {
             Parameter("Fundido salida",t.fadeOut,0f..10f,editable,formatSeconds(t.fadeOut)){edit(slot,t.copy(fadeOut=it))}
             Parameter("Panorámica",t.pan,-1f..1f,editable,"${(t.pan*100).toInt()}"){edit(slot,t.copy(pan=it))}
             OutlinedButton(enabled=editable,onClick={edit(slot,TrackEdit(gain=slot.defaultGain))}){Text("Restablecer ajustes")}
-            OutlinedButton(enabled=editable && settings.extras.size<29,onClick={addMode=true;pending=slot.name;importer.launch(arrayOf("audio/*","video/*","application/octet-stream"))}){Text("Añadir otro audio")}
-            OutlinedButton(enabled=editable && settings.extras.size<29,onClick={librarySlot=slot.name}){Text("Añadir desde fonoteca")}
             if(info!=null) OutlinedButton(enabled=editable && settings.extras.size<29 && cursor>t.offsetSeconds && cursor<TimelinePrecision.end(t,info.seconds.toFloat()),onClick={
                 runTask{
                     val (left,right)=ClipOperations.splitAt(t,info.seconds.toFloat(),cursor)
@@ -444,11 +377,12 @@ fun StudioScreen(project: Project) {
                     append(copy.copy(edit=t.copy(solo=false)))
                 }
             }){Text("Duplicar clip principal")}
-            OutlinedButton(enabled=editable,onClick={addMode=false;pending=slot.name; importer.launch(arrayOf("audio/*","video/*","application/octet-stream"))}){Text(if(info==null) "Importar audio" else "Reemplazar audio")}
+            OutlinedButton(enabled=editable,onClick={addMode=false;pending=slot.name; importer.launch(arrayOf("audio/*","video/*","application/octet-stream"))}){Text("Reemplazar audio principal")}
+            }}
         } }
     }
-    Text("Clips adicionales (${settings.extras.size}/29)",style=MaterialTheme.typography.titleLarge)
-    settings.extras.forEach{clip->
+    Text("Clips de la pista",style=MaterialTheme.typography.titleMedium)
+    settings.extras.filter{it.slot.name==trackFilter}.forEach{clip->
         key(clip.id){
             val info=extraInfo[clip.assetId]
             val t=clip.edit
@@ -497,13 +431,122 @@ fun StudioScreen(project: Project) {
             }}
         }
     }
+    }
+    if(studioPage=="Voz"){
+    if(project.script.isNotBlank()) Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { Text("Guion de locución",style=MaterialTheme.typography.titleMedium); Text(project.script) } }
+    OutlinedButton(enabled=project.script.isNotBlank(),onClick={teleprompter=true},modifier=Modifier.fillMaxWidth()){Text("Abrir teleprompter")}
+    Button(onClick = {
+        if(recording) capture.stop()
+        else if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED) startRecord()
+        else permission.launch(Manifest.permission.RECORD_AUDIO)
+    },enabled = (!busy && loaded.isSuccess && settings.extras.size<29) || recording,modifier=Modifier.fillMaxWidth()) { Text(if(recording) "Detener y guardar toma" else "Grabar nueva toma de voz") }
+    if(recording){
+        Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text(if(capturePaused)"Grabación en pausa" else "Grabando",color=MaterialTheme.colorScheme.primary)
+            Text(String.format(Locale.US,"%.1f s / 120 s",captureMeter.seconds))
+            LinearProgressIndicator(progress={captureMeter.peak.coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth(),color=if(captureMeter.peak>.95f)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+            Text("Pico: "+if(captureMeter.peak>0f)String.format(Locale.US,"%.1f dBFS",20*kotlin.math.log10(captureMeter.peak))else "Silencio")
+            if(captureMeter.clipped>0)Text("Saturación detectada: reduce el nivel del micrófono.",color=MaterialTheme.colorScheme.error)
+            OutlinedButton(enabled=capture.running.get(),onClick={capturePaused=!capturePaused;capture.paused.set(capturePaused)}){Text(if(capturePaused)"Continuar toma"else "Pausar toma")}
+        }}
+    }
+    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        Text("Locutor offline",style=MaterialTheme.typography.titleLarge)
+        Text("${voices.size} voces offline disponibles",style=MaterialTheme.typography.bodySmall)
+        if(voiceStatus.isNotBlank()) Text(voiceStatus)
+        OutlinedButton(enabled=!busy,onClick={dictionaryOpen=true}){Text("Diccionario de pronunciación")}
+        if(dictionaryOpen)PronunciationDialog(pronunciation){dictionaryOpen=false}
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            OutlinedButton(enabled=!busy,onClick={voicePicker=true},modifier=Modifier.weight(1f)){Text("Elegir voz")}
+            OutlinedButton(enabled=!busy,onClick={manageVoices(true)},modifier=Modifier.weight(1f)){Text("Descargar voces")}
+        }
+        TextButton(enabled=!busy,onClick={manageVoices(false)}){Text("Cambiar motor de voz")}
+        TextButton(enabled=!busy,onClick={voiceRevision++}){Text("Actualizar catálogo")}
+        if(voicePicker)VoicePickerDialog(allVoices,selectedVoice,{v->selectedVoice=v.name;voicePrefs.edit().putString("name",v.name).apply();voicePicker=false},{voicePicker=false;manageVoices(true)},{voicePicker=false})
+        TextButton(enabled=!busy,onClick={
+            runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/HayaiApp/HayaiTTS/releases")))}.onFailure{message="No se pudo abrir el catálogo externo"}
+        }){Text("Más voces neuronales (motor externo)")}
+        val selected=voices.firstOrNull{it.name==selectedVoice}
+        if(selected!=null){
+            Button(enabled=!busy && !playing && loaded.isSuccess && project.script.isNotBlank() && settings.extras.size<=25,onClick={autoSpot=true},modifier=Modifier.fillMaxWidth()){Text("Crear spot completo automáticamente")}
+            if(autoSpot)AlertDialog(onDismissRequest={autoSpot=false},title={Text("Producción automática")},text={
+                Column(verticalArrangement=Arrangement.spacedBy(5.dp)){
+                    Text("Añade una locución, música y dos efectos editables. No borra tus audios. Si ya existen otras pistas pueden superponerse.")
+                    BedStyle.entries.forEach{style->FilterChip(selected=autoStyle==style.name,onClick={autoStyle=style.name},label={Text(style.label)})}
+                }
+            },confirmButton={TextButton(onClick={
+                autoSpot=false
+                runTask{
+                    val engine=requireNotNull(tts)
+                    val temp=withContext(Dispatchers.IO){files.temporaryVoice()}
+                    try{
+                        val text=pronunciation.apply(SpanishSpeech.normalize(project.script))
+                        var rate=speechRate
+                        val target=project.durationSeconds.coerceIn(5,120)
+                        val speechBudget=(target-3).coerceAtLeast(2)
+                        withTimeout(60000){engine.generate(text,selected,rate,speechPitch,temp)}
+                        fun measure():Float=WaveSource(temp).use{it.frames.toFloat()/it.rate}
+                        var length=withContext(Dispatchers.IO){measure()}
+                        if(length>speechBudget && rate<1.5f){
+                            rate=(rate*length/speechBudget).coerceIn(.65f,1.5f)
+                            withTimeout(60000){engine.generate(text,selected,rate,speechPitch,temp)}
+                            length=withContext(Dispatchers.IO){measure()}
+                        }
+                        val duration=maxOf(target,ceil(length+3).toInt()).coerceAtMost(120)
+                        require(length+3<=120){"Locución demasiado larga; acorta el guion"}
+                        val snapshot=settings
+                        val added=withContext(Dispatchers.IO){
+                            val narration=files.addNarration(temp)
+                            val bed=files.addBed(BedStyle.valueOf(autoStyle),duration)
+                            val intro=files.addEffect(OriginalSound.CHIME)
+                            val outro=files.addEffect(OriginalSound.JINGLE)
+                            listOf(narration.copy(edit=narration.edit.copy(offsetSeconds=.6f)),
+                                bed.copy(edit=bed.edit.copy(gain=.55f,fadeIn=.15f,fadeOut=.4f)),
+                                intro.copy(edit=intro.edit.copy(gain=.35f)),
+                                outro.copy(edit=outro.edit.copy(gain=.35f,offsetSeconds=(duration-OriginalSound.JINGLE.seconds).coerceAtLeast(0f))))
+                        }
+                        extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(added)}
+                        change(snapshot.copy(extras=snapshot.extras+added,ducking=true,enhance=true,exactDuration=false))
+                        studioPage="Editar";trackFilter=StudioSlot.VOICE.name;message="Spot generado · $duration s de acompañamiento"+if(duration>target)" · supera el objetivo para no cortar la voz" else ""
+                    }finally{temp.delete()}
+                }
+            }){Text("Crear")}},dismissButton={TextButton(onClick={autoSpot=false}){Text("Cancelar")}})
+            Text(voiceLabel(selected),style=MaterialTheme.typography.titleMedium)
+            Text(selected.name,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(enabled=!busy,onClick={
+                runTask{
+                    val attributes=AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+                    val request=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attributes).setOnAudioFocusChangeListener{state->if(state<0)tts?.stop()}.build()
+                    check(audioManager.requestAudioFocus(request)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){"No se obtuvo foco de audio"}
+                    try{withTimeout(20000){requireNotNull(tts).preview("Hola. Así suena tu próximo anuncio con Perifonea.",selected,speechRate,speechPitch)}}finally{audioManager.abandonAudioFocusRequest(request)}
+                }
+            },modifier=Modifier.fillMaxWidth()){Text("Escuchar muestra")}
+            Parameter("Velocidad",speechRate,.65f..1.5f,!busy,String.format(Locale.US,"%.2f×",speechRate)){speechRate=it}
+            Parameter("Tono",speechPitch,.75f..1.3f,!busy,String.format(Locale.US,"%.2f×",speechPitch)){speechPitch=it}
+            Button(enabled=!busy && loaded.isSuccess && project.script.isNotBlank() && settings.extras.size<29,onClick={
+                runTask {
+                    val engine=requireNotNull(tts)
+                    val temp=withContext(Dispatchers.IO){files.temporaryVoice()}
+                    try{
+                        withTimeout(60000){engine.generate(pronunciation.apply(SpanishSpeech.normalize(project.script)),selected,speechRate,speechPitch,temp)}
+                        val clip=withContext(Dispatchers.IO){files.addNarration(temp)}
+                        extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(listOf(clip))}
+                        append(clip);trackFilter=StudioSlot.VOICE.name;studioPage="Editar"
+                        message="Locución añadida como clip independiente"
+                    }finally{temp.delete()}
+                }
+            },modifier=Modifier.fillMaxWidth()){Text("Añadir locución")}
+        }
+    } }
+    }
+    if(studioPage=="Música y FX"){
     Text("Asistente de producción",style=MaterialTheme.typography.titleLarge)
     var bedStyle by rememberSaveable{mutableStateOf(BedStyle.BRIGHT.name)}
     var arrangeConfirm by remember{mutableStateOf(false)}
     Text("Añade fondo instrumental original, entrada y cierre. Conserva todos los clips existentes y activa ducking.")
-    BedStyle.entries.forEach{style->
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){BedStyle.entries.forEach{style->
         FilterChip(selected=bedStyle==style.name,onClick={bedStyle=style.name},enabled=editable,label={Text(style.label)})
-    }
+    }}
     Button(enabled=editable && settings.extras.size<=26 && (slots[StudioSlot.VOICE]!=null || settings.extras.any{it.slot==StudioSlot.VOICE}),onClick={arrangeConfirm=true},modifier=Modifier.fillMaxWidth()){Text("Preparar acompañamiento del spot")}
     if(arrangeConfirm) AlertDialog(onDismissRequest={arrangeConfirm=false},title={Text("Añadir acompañamiento")},text={Text("Se añadirán tres clips al proyecto. Si ya tienes música o efectos, pueden superponerse; puedes quitar los clips anteriores. La duración de voz no se modifica.")},confirmButton={TextButton(onClick={
         arrangeConfirm=false
@@ -523,6 +566,22 @@ fun StudioScreen(project: Project) {
             message="Acompañamiento añadido. Revisa el final de la locución y guarda los ajustes."
         }
     }){Text("Añadir")}},dismissButton={TextButton(onClick={arrangeConfirm=false}){Text("Cancelar")}})
+    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+        Text("Efectos originales",style=MaterialTheme.typography.titleLarge)
+        Text("Sonidos sintetizados localmente. Cada selección añade un clip independiente.")
+        OriginalSound.entries.chunked(2).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){row.forEach{kind->
+            OutlinedButton(enabled=!busy && !playing && loaded.isSuccess && settings.extras.size<29,onClick={
+                runTask{
+                    val clip=withContext(Dispatchers.IO){files.addEffect(kind)}
+                    extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(listOf(clip))}
+                    append(clip);message="Efecto agregado: "+kind.label
+                }
+            },modifier=Modifier.weight(1f)){Text(kind.label,style=MaterialTheme.typography.labelMedium)}
+        }}}
+    }}
+
+    }
+    if(studioPage=="Mezcla"){
     Text("Procesamiento y masterización",style=MaterialTheme.typography.titleLarge)
     Text("Perfil de salida · RMS o LUFS estimado")
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
@@ -568,6 +627,8 @@ fun StudioScreen(project: Project) {
     }
     Option("Ducking automático",settings.ducking,editable){change(settings.copy(ducking=it))}
     Option("Mejorar voz (pasaaltos + compresión)",settings.enhance,editable){change(settings.copy(enhance=it))}
+    }
+    if(studioPage=="Exportar"){
     Option("Exportar duración objetivo exacta",settings.exactDuration,editable){change(settings.copy(exactDuration=it))}
     Text("La duración exacta recorta o rellena con silencio; no acelera la voz. Los ajustes se encolan automáticamente; el guardado manual confirma la escritura.")
     Button(enabled=!busy && loaded.isSuccess && (slots.isNotEmpty() || settings.extras.isNotEmpty()),onClick={ exporter.launch("Perifonea-spot.wav") },modifier=Modifier.fillMaxWidth()){ Text("Exportar mezcla WAV") }
@@ -584,12 +645,10 @@ fun StudioScreen(project: Project) {
         listOf(96000,128000,160000,192000).forEach{b->FilterChip(selected=aacBitrate==b,onClick={aacBitrate=b},enabled=!busy,label={Text("${b/1000} kbps")})}
     }
     Button(enabled=!busy && loaded.isSuccess && (slots.isNotEmpty() || settings.extras.isNotEmpty()),onClick={aacExporter.launch("Perifonea-spot.m4a")},modifier=Modifier.fillMaxWidth()){Text("Exportar AAC / M4A")}
-    if(busy && !recording) LinearProgressIndicator(Modifier.fillMaxWidth())
-    if(message.isNotBlank()) Text(message)
+    }
 }
-
 @Composable private fun Parameter(label:String,value:Float,range:ClosedFloatingPointRange<Float>,enabled:Boolean,display:String,onChange:(Float)->Unit) {
-    Text("$label · $display")
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(label,style=MaterialTheme.typography.labelMedium,modifier=Modifier.weight(1f));Text(display,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)}
     Slider(value=value.coerceIn(range.start,range.endInclusive),onValueChange=onChange,valueRange=range,enabled=enabled)
 }
 private fun formatSeconds(v:Float)=String.format(Locale.US,"%.2f s",v)

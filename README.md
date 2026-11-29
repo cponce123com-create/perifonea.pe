@@ -1,4 +1,4 @@
-# Perifonea.pe — 0.18.1
+# Perifonea.pe — 0.19.0
 Estudio Android nativo Kotlin/Compose, offline.
 - Seis estilos de guion, contacto y eslogan opcionales, ejemplo Marcianos Gómez, estimación de lectura y búsqueda de proyectos. Normalización de soles y teléfonos etiquetados para TTS. Teleprompter con velocidad y tamaño ajustables.
 - Grabación, importación WAV PCM16 mono/estéreo, forma de onda y exportación WAV 48 kHz.
@@ -30,3 +30,4 @@ Editor: cursor, división de clips principales y adicionales, imán configurable
 Masterización: objetivo LUFS opcional con prioridad de techo de pico, estimación cúbica 4x entre muestras (no true peak certificado). Perifoneo: 1–10 ciclos finitos o repetición indefinida, deduplicación de archivos.
 Grabación de tomas independientes no destructivas, pausa y continuación, medición de pico y saturación, tiempo capturado y foco exclusivo transitorio. Sin monitorización directa ni prueba física todavía.
 Auditoría del lote: [docs/AUDIT_0181.md](docs/AUDIT_0181.md). Pruebas instrumentadas de stems y FileProvider agregadas; ejecución Android pendiente.
+Estudio dividido en Editar/Voz/Música y FX/Mezcla/Exportar, inspector por pista, conteo real de clips, síntesis no destructiva, catálogo de voces locales con búsqueda, escucha y solicitud de instalación de datos al motor Android. Motor neuronal externo opcional; los modelos no se empaquetan ni descargan directamente por Perifonea.

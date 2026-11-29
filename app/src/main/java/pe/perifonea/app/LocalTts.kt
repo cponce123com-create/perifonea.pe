@@ -21,20 +21,24 @@ class LocalTts(context:Context,onReady:(List<Voice>,String)->Unit):AutoCloseable
             if(!closed){
                 if(status==TextToSpeech.SUCCESS){
                     val voices=runCatching{available()}.getOrDefault(emptyList())
-                    onReady(voices,if(voices.isEmpty())"Instala una voz española offline en los ajustes de texto a voz de Android." else "")
+                    onReady(voices,if(voices.none{isInstalledVoice(it)})"Instala una voz española offline en los ajustes de texto a voz de Android." else "")
                 }else onReady(emptyList(),"Motor de voz no disponible.")
             }
         }
     }
     private fun available():List<Voice> = tts.voices.orEmpty().filter{
-        it.locale.language=="es" && !it.isNetworkConnectionRequired && !it.features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+        it.locale.language=="es" && !it.isNetworkConnectionRequired
     }.sortedWith(compareBy<Voice> { if(it.locale.country=="PE") 0 else if(it.locale.country in listOf("MX","US","AR","CO","CL","419")) 1 else 2 }.thenByDescending{it.quality}.thenBy{it.name})
-    suspend fun generate(text:String,voice:Voice,rate:Float,pitch:Float,target:File):Unit = suspendCancellableCoroutine{continuation->
+    fun enginePackage():String?=runCatching{tts.defaultEngine}.getOrNull()
+    fun stop(){if(!closed)tts.stop()}
+    suspend fun generate(text:String,voice:Voice,rate:Float,pitch:Float,target:File)=synthesize(text,voice,rate,pitch){id->tts.synthesizeToFile(text,android.os.Bundle(),target,id)}
+    suspend fun preview(text:String,voice:Voice,rate:Float,pitch:Float)=synthesize(text,voice,rate,pitch){id->tts.speak(text,TextToSpeech.QUEUE_FLUSH,android.os.Bundle(),id)}
+    private suspend fun synthesize(text:String,voice:Voice,rate:Float,pitch:Float,start:(String)->Int):Unit = suspendCancellableCoroutine{continuation->
         val done=AtomicBoolean(false)
         val id=UUID.randomUUID().toString()
         fun fail(message:String){if(done.compareAndSet(false,true))continuation.resumeWithException(IllegalStateException(message))}
         if(closed || text.isBlank() || text.length>TextToSpeech.getMaxSpeechInputLength()){fail("Guion vacío o demasiado largo para el motor de voz.");return@suspendCancellableCoroutine}
-        if(voice.isNetworkConnectionRequired || tts.setVoice(voice)!=TextToSpeech.SUCCESS || tts.setSpeechRate(rate)!=TextToSpeech.SUCCESS || tts.setPitch(pitch)!=TextToSpeech.SUCCESS){fail("Voz o ajustes no disponibles.");return@suspendCancellableCoroutine}
+        if(!isInstalledVoice(voice) || tts.setVoice(voice)!=TextToSpeech.SUCCESS || tts.setSpeechRate(rate)!=TextToSpeech.SUCCESS || tts.setPitch(pitch)!=TextToSpeech.SUCCESS){fail("Voz o ajustes no disponibles.");return@suspendCancellableCoroutine}
         tts.setOnUtteranceProgressListener(object:UtteranceProgressListener(){
             override fun onStart(utteranceId:String?){}
             override fun onDone(utteranceId:String?){if(utteranceId==id && done.compareAndSet(false,true))continuation.resume(Unit)}
@@ -44,7 +48,7 @@ class LocalTts(context:Context,onReady:(List<Voice>,String)->Unit):AutoCloseable
             override fun onStop(utteranceId:String?,interrupted:Boolean){if(utteranceId==id)fail("Locución interrumpida.")}
         })
         continuation.invokeOnCancellation{done.set(true);handler.post{if(!closed)tts.stop()}}
-        if(tts.synthesizeToFile(text,android.os.Bundle(),target,id)!=TextToSpeech.SUCCESS)fail("No se pudo iniciar la locución.")
+        if(start(id)!=TextToSpeech.SUCCESS)fail("No se pudo iniciar la locución.")
     }
     override fun close(){closed=true;tts.stop();tts.shutdown()}
 }
