@@ -51,6 +51,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.testTag
 import java.util.UUID
 import kotlinx.coroutines.delay
 import pe.perifonea.audio.OriginalSound
@@ -67,7 +69,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StudioScreen(project: Project) {
+fun ColumnScope.StudioScreen(project: Project) {
     val context = LocalContext.current
     val activity = context as? ComponentActivity
     val files = remember(project.id) { StudioFiles(context.applicationContext,project.id) }
@@ -238,6 +240,7 @@ fun StudioScreen(project: Project) {
     }
 
     if(librarySlot!=null){
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
         val slot=StudioSlot.valueOf(requireNotNull(librarySlot))
         OutlinedButton(onClick={librarySlot=null}){Text("Volver al estudio")}
         LibraryScreen{item->
@@ -248,6 +251,7 @@ fun StudioScreen(project: Project) {
                 extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(listOf(clip))}
                 append(clip);message="Añadido desde fonoteca"
             }
+        }
         }
         return
     }
@@ -263,14 +267,18 @@ fun StudioScreen(project: Project) {
     Text("${project.durationSeconds} s · 48 kHz · ${slots.size+settings.extras.size} clips",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
     val pages=listOf("Editar","Voz","Música y FX","Mezcla","Exportar")
     ScrollableTabRow(selectedTabIndex=pages.indexOf(studioPage).coerceAtLeast(0),edgePadding=0.dp){
-        pages.forEach{page->Tab(selected=studioPage==page,enabled=!busy,onClick={studioPage=page},text={Text(page,maxLines=1)})}
+        pages.forEach{page->Tab(selected=studioPage==page,enabled=!busy,onClick={if(page!="Editar")stopPlayback();studioPage=page},modifier=Modifier.testTag("studio_"+page),text={Text(page,maxLines=1)})}
     }
     if(loaded.isFailure) Text("Ajustes dañados: edición deshabilitada para preservar los datos.",color=MaterialTheme.colorScheme.error)
     if(busy&&!recording)LinearProgressIndicator(Modifier.fillMaxWidth())
     if(message.isNotBlank())Text(message,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.primary)
+    val sectionScroll=rememberScrollState()
+    LaunchedEffect(studioPage){sectionScroll.scrollTo(0)}
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(sectionScroll),verticalArrangement=Arrangement.spacedBy(8.dp)){
     if(studioPage=="Editar"){
     if(!hasAudio)Button(enabled=!busy,onClick={studioPage="Voz"},modifier=Modifier.fillMaxWidth()){Text("Crear locución o spot completo")}
     Text("Línea de tiempo",style=MaterialTheme.typography.titleMedium)
+    Timeline(slots,extraInfo,settings,project.durationSeconds,zoom,selectedClip,editable,cursor,markers,{id->selectedClip=id;trackFilter=(settings.extras.firstOrNull{it.id==id}?.slot?.name?:id);if(StudioSlot.entries.any{it.name==id})expandedPrimary=id},{cursor=it.coerceIn(0f,240f)},{id,delta->moveClip(id,delta)})
     Parameter("Zoom",zoom,1f..4f,editable,String.format(Locale.US,"%.1f×",zoom)){zoom=it}
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         listOf(0f,.1f,.25f,1f).forEach{g->FilterChip(selected=snapGrid==g,onClick={snapGrid=g},enabled=editable,label={Text(if(g==0f)"Libre" else "Imán ${g}s")})}
@@ -285,14 +293,14 @@ fun StudioScreen(project: Project) {
         markers.forEach{m->FilterChip(selected=cursor==m,onClick={cursor=m},label={Text(formatSeconds(m))})}
         TextButton(onClick={markers=arrayListOf()}){Text("Limpiar")}
     }
-    Timeline(slots,extraInfo,settings,project.durationSeconds,zoom,selectedClip,editable,cursor,markers,{id->selectedClip=id;trackFilter=(settings.extras.firstOrNull{it.id==id}?.slot?.name?:id);if(StudioSlot.entries.any{it.name==id})expandedPrimary=id},{cursor=it.coerceIn(0f,240f)},{id,delta->moveClip(id,delta)})
+
     Text("Toca para seleccionar · mantén pulsado para mover.",style=MaterialTheme.typography.bodySmall)
-    if(settings!=saved) Text("Cambios autoguardados en cola; usa Guardar para confirmar escritura",color=MaterialTheme.colorScheme.primary)
+    if(settings!=saved) Text("Cambios en cola de guardado",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         OutlinedButton(enabled=editable && undo.isNotEmpty(),onClick={redo=redo+settings; settings=undo.last(); undo=undo.dropLast(1); settingStore.queue(settings)}) {Text("Deshacer")}
         OutlinedButton(enabled=editable && redo.isNotEmpty(),onClick={undo=undo+settings; settings=redo.last(); redo=redo.dropLast(1); settingStore.queue(settings)}) {Text("Rehacer")}
     }
-    Button(enabled=editable,onClick={saveSettings()},modifier=Modifier.fillMaxWidth()){Text("Guardar ajustes del estudio")}
+    TextButton(enabled=editable,onClick={saveSettings()}){Text("Guardar ajustes")}
     Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
         Text("Reproducción",style=MaterialTheme.typography.labelLarge)
         Text(String.format(Locale.US,"%.2f / %.2f s",playPosition/1000f,playDuration/1000f))
@@ -458,7 +466,7 @@ fun StudioScreen(project: Project) {
         if(dictionaryOpen)PronunciationDialog(pronunciation){dictionaryOpen=false}
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
             OutlinedButton(enabled=!busy,onClick={voicePicker=true},modifier=Modifier.weight(1f)){Text("Elegir voz")}
-            OutlinedButton(enabled=!busy,onClick={manageVoices(true)},modifier=Modifier.weight(1f)){Text("Descargar voces")}
+            OutlinedButton(enabled=!busy,onClick={manageVoices(true)},modifier=Modifier.weight(1f)){Text("Descargar voces",style=MaterialTheme.typography.labelMedium)}
         }
         TextButton(enabled=!busy,onClick={manageVoices(false)}){Text("Cambiar motor de voz")}
         TextButton(enabled=!busy,onClick={voiceRevision++}){Text("Actualizar catálogo")}
@@ -645,6 +653,7 @@ fun StudioScreen(project: Project) {
         listOf(96000,128000,160000,192000).forEach{b->FilterChip(selected=aacBitrate==b,onClick={aacBitrate=b},enabled=!busy,label={Text("${b/1000} kbps")})}
     }
     Button(enabled=!busy && loaded.isSuccess && (slots.isNotEmpty() || settings.extras.isNotEmpty()),onClick={aacExporter.launch("Perifonea-spot.m4a")},modifier=Modifier.fillMaxWidth()){Text("Exportar AAC / M4A")}
+    }
     }
 }
 @Composable private fun Parameter(label:String,value:Float,range:ClosedFloatingPointRange<Float>,enabled:Boolean,display:String,onChange:(Float)->Unit) {

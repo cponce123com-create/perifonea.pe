@@ -61,7 +61,8 @@ private fun Perifonea(store: ProjectStore) {
         if(wide)NavigationRail{tabs.forEach{item->NavigationRailItem(selected=selected(item),onClick={open(item)},icon={Text(symbol(item))},label={Text(item)})}}
         val pageScroll=rememberScrollState()
         LaunchedEffect(tab){pageScroll.scrollTo(0)}
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(pageScroll).padding(if(wide)28.dp else 16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)){
+        val studioActive=tab=="Estudio" && projects.any{it.id==activeId}
+        Column(Modifier.weight(1f).fillMaxHeight().then(if(studioActive)Modifier else Modifier.verticalScroll(pageScroll)).padding(if(wide)24.dp else 12.dp), verticalArrangement=Arrangement.spacedBy(10.dp)){
             if(tab=="Inicio"){Text("PERIFONEA.PE",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary);Text("Tu estudio de publicidad",style=MaterialTheme.typography.bodyMedium)}
             if (loaded.isFailure) Text("No se pudo leer el almacenamiento. Guardado deshabilitado para proteger tus datos.", color = MaterialTheme.colorScheme.error)
             when(tab) {
