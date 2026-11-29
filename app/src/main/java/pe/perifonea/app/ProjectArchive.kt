@@ -34,10 +34,18 @@ class ProjectArchive(private val context:Context){
         val settings=store.read()
         val meta=JSONObject().put("schema",1).put("title",project.title).put("script",project.script).put("seconds",project.durationSeconds).put("settings",JSONObject(store.serialize(settings)))
         val items=primaryNames.filter{File(source,it).isFile}+settings.extras.map{"assets/"+it.assetId+".wav"}.distinct()
+        // Validate before opening the user destination.
+        val bytes=meta.toString().toByteArray(Charsets.UTF_8)
+        require(bytes.size<=META_LIMIT)
+        var expectedBytes=bytes.size.toLong()
+        for(name in items){
+            val f=File(source,name);require(f.isFile){"Falta un audio del proyecto"}
+            require(f.length()<=AUDIO_LIMIT);WaveSource(f).use{}
+            expectedBytes+=f.length();require(expectedBytes<=TOTAL_LIMIT){"Respaldo demasiado grande"}
+        }
         var total=0L
         requireNotNull(context.contentResolver.openOutputStream(uri,"wt")).use{out->
             ZipOutputStream(out.buffered()).use{zip->
-                val bytes=meta.toString().toByteArray(Charsets.UTF_8);require(bytes.size<=META_LIMIT)
                 zip.putNextEntry(ZipEntry("project.json"));zip.write(bytes);zip.closeEntry();total+=bytes.size
                 for(name in items){
                     val f=File(source,name);require(f.isFile){"Falta un audio del proyecto"}

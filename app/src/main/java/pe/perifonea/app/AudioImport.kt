@@ -23,8 +23,11 @@ object AudioImport {
                     while(true){val n=input.read(buffer);if(n<0)break;total+=n;require(total<=100_000_000){"Archivo superior a 100 MB"};out.write(buffer,0,n)}
                 }
             }
-            if(runCatching{WaveSource(source).use{}}.isSuccess) source.copyTo(target,overwrite=true)
-            else decode(source,target)
+            if(runCatching{WaveSource(source).use{}}.isSuccess){
+                WaveSource(source).use{w->
+                    target.outputStream().buffered().use{out->WavWriter.write(out,48000,w.outputFrames){first,n->w.block(first,n)}}
+                }
+            }else decode(source,target)
             WaveSource(target).use{}
         } finally {source.delete()}
     }

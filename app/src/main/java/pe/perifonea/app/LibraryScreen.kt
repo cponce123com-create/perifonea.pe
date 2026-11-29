@@ -24,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.activity.ComponentActivity
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable fun LibraryScreen(onChoose:((LibraryItem)->Unit)?=null){
     val context=LocalContext.current
     val library=remember{AudioLibrary(context)}

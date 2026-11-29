@@ -1,4 +1,4 @@
-# Perifonea.pe — 0.12.0
+# Perifonea.pe — 0.12.1
 Estudio Android nativo Kotlin/Compose, offline.
 - Seis estilos de guion, contacto y eslogan opcionales, ejemplo Marcianos Gómez, estimación de lectura y búsqueda de proyectos. Normalización de soles y teléfonos etiquetados para TTS. Teleprompter con velocidad y tamaño ajustables.
 - Grabación, importación WAV PCM16 mono/estéreo, forma de onda y exportación WAV 48 kHz.
@@ -17,3 +17,6 @@ Estudio Android nativo Kotlin/Compose, offline.
 - SonicAudioProcessor de Media3: velocidad 0.75–1.5× y tono ±6 semitonos independientes, conversor y copias de clips adicionales. Render offline por bloques, fuente intacta, límite 120 s de resultado. Pendiente QA acústico y Android.
 - JDK17, SDK35, Gradle8.9: gradle :app:assembleDebug :app:lintDebug :core:model:test :core:audio:test :feature:spot:test. CI produce APK debug si pasa. Wrapper pendiente.
 - Fuentes externas y evaluación: docs/OPEN_SOURCE.md. Media3 ExoPlayer y Session 1.5.1 incorporados; otras dependencias siguen en evaluación.
+
+## Auditoría
+Ver [docs/AUDIT_0121.md](docs/AUDIT_0121.md). No declarar listo para producción ni APK disponible sin CI verde y pruebas físicas.

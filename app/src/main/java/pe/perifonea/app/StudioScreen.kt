@@ -123,7 +123,7 @@ fun StudioScreen(project: Project) {
         runTask { if(withContext(Dispatchers.IO){settingStore.write(snapshot)}){saved=snapshot;message="Ajustes guardados"}else message="No se pudieron guardar los ajustes" }
     }
     fun startRecord() {
-        if(busy) return
+        if(busy || loaded.isFailure) return
         recording = true; running.set(true)
         runTask {
             withContext(Dispatchers.IO) { files.record(running) }
@@ -132,7 +132,7 @@ fun StudioScreen(project: Project) {
         }
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if(granted) startRecord() else message = "Permite el micrófono para grabar."
+        if(granted && loaded.isSuccess) startRecord() else message = "Permite el micrófono para grabar."
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if(uri != null) runTask {
@@ -442,7 +442,7 @@ fun StudioScreen(project: Project) {
     Option("Mejorar voz (pasaaltos + compresión)",settings.enhance,editable){change(settings.copy(enhance=it))}
     Option("Exportar duración objetivo exacta",settings.exactDuration,editable){change(settings.copy(exactDuration=it))}
     Text("La duración exacta recorta o rellena con silencio; no acelera la voz. Los ajustes se encolan automáticamente; el guardado manual confirma la escritura.")
-    Button(enabled=(!busy && (slots.isNotEmpty() || settings.extras.isNotEmpty())) || playing,onClick={
+    Button(enabled=(!busy && loaded.isSuccess && (slots.isNotEmpty() || settings.extras.isNotEmpty())) || playing,onClick={
         if(playing) stopPlayback() else runTask {
             val snapshot=settings
             val f=withContext(Dispatchers.IO){ files.mix(snapshot,project.durationSeconds) }

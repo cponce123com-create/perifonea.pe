@@ -12,6 +12,8 @@ class SpotWriterTest{
     @Test fun normalizesPeruvianMoneyAndTaggedPhones(){
         assertEquals("2 soles con 50 céntimos",SpanishSpeech.normalize("S/ 2.50"))
         assertEquals("un sol",SpanishSpeech.normalize("S/1.00"))
+        assertEquals("2 soles con 50 céntimos.",SpanishSpeech.normalize("S/ 2.5."))
+        assertEquals("S/ 1,250.00",SpanishSpeech.normalize("S/ 1,250.00"))
         assertEquals("WhatsApp: nueve uno cero, dos dos tres, cuatro uno dos",SpanishSpeech.normalize("WhatsApp: 910 223 412"))
     }
     @Test fun estimateAndStyles(){

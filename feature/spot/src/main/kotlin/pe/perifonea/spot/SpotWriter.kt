@@ -27,12 +27,12 @@ object SpotWriter{
 }
 /** Conservative text normalization for Peru. Only explicit currency and tagged phone numbers. */
 object SpanishSpeech{
-    private val money=Regex("S/\\s*(\\d{1,6})(?:[.,](\\d{2}))?",RegexOption.IGNORE_CASE)
+    private val money=Regex("S/\\s*(\\d{1,6})(?:[.,](\\d{1,2}))?(?![\\d]|[.,]\\d)",RegexOption.IGNORE_CASE)
     private val phone=Regex("(WhatsApp|teléfono|celular)\\s*[: ]\\s*(\\d{3})[ -]?(\\d{3})[ -]?(\\d{3})(?!\\d)",RegexOption.IGNORE_CASE)
     private val digits=listOf("cero","uno","dos","tres","cuatro","cinco","seis","siete","ocho","nueve")
     fun normalize(text:String):String{
         val currency=money.replace(text){m->
-            val whole=m.groupValues[1].toInt();val cents=m.groupValues[2].toIntOrNull()?:0
+            val whole=m.groupValues[1].toInt();val cents=m.groupValues[2].padEnd(2,'0').toIntOrNull()?:0
             val base=if(whole==1)"un sol" else "$whole soles"
             if(cents==0)base else base+" con "+(if(cents==1)"un céntimo" else "$cents céntimos")
         }

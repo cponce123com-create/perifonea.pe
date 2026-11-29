@@ -29,6 +29,7 @@ import pe.perifonea.audio.WavWriter
 import java.io.File
 
 private data class Announcement(val uri:String,val title:String)
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable fun BroadcastScreen(){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
