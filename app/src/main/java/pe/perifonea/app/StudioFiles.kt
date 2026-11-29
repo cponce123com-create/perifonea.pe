@@ -7,6 +7,8 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.net.Uri
 import pe.perifonea.audio.WaveSource
+import pe.perifonea.audio.LayerRole
+import pe.perifonea.audio.MixOptions
 import pe.perifonea.audio.WaveLayer
 import pe.perifonea.audio.WaveMix
 import pe.perifonea.audio.WavWriter
@@ -83,17 +85,24 @@ class StudioFiles(private val context: Context, projectId: String) {
             } finally { raw.delete() }
         } finally { running.set(false); recorder.release() }
     }
-    fun mix(gains: Map<StudioSlot,Float>): File {
-        val layers = StudioSlot.entries.filter { file(it).isFile }.map { WaveLayer(file(it),gains[it] ?: it.defaultGain) }
-        val target = File(dir,"preview.wav")
-        val temp = File.createTempFile("mix",".wav",dir)
+    fun mix(settings: StudioSettings, targetSeconds: Int): File {
+        val present=StudioSlot.entries.filter { file(it).isFile }
+        val solo=present.any { settings.tracks.getValue(it).solo && !settings.tracks.getValue(it).muted }
+        val layers=present.map { slot ->
+            val t=settings.tracks.getValue(slot)
+            val gain=if(t.muted || (solo && !t.solo)) 0f else t.gain
+            WaveLayer(file(slot),gain,(t.offsetSeconds*48000).toInt(),t.trimStart,t.trimEnd,t.fadeIn,t.fadeOut,t.pan,LayerRole.valueOf(slot.name))
+        }
+        val target=File(dir,"preview.wav")
+        val temp=File.createTempFile("mix",".wav",dir)
         try {
-            temp.outputStream().buffered().use { WaveMix.render(layers,it) }
+            val options=MixOptions(settings.ducking,settings.enhance,if(settings.exactDuration) targetSeconds.coerceIn(1,240)*48000 else null)
+            temp.outputStream().buffered().use { WaveMix.render(layers,it,options) }
             replace(temp,target); return target
         } finally { temp.delete() }
     }
-    fun export(gains: Map<StudioSlot,Float>,uri: Uri) {
-        val rendered = mix(gains)
+    fun export(settings: StudioSettings,targetSeconds: Int,uri: Uri) {
+        val rendered=mix(settings,targetSeconds)
         requireNotNull(context.contentResolver.openOutputStream(uri,"wt")) { "No se pudo abrir el destino" }.use { out ->
             rendered.inputStream().use { it.copyTo(out) }
         }

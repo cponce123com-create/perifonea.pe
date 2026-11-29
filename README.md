@@ -1,15 +1,9 @@
-# Perifonea.pe
-Estudio de publicidad móvil Android nativo, Kotlin y Compose, sin servidor obligatorio.
-
-## 0.2.0 — audio inicial
-- Proyectos de guion persistentes y borradores por plantilla (sin IA).
-- Estudio por proyecto: grabación PCM 48 kHz, importación WAV PCM16 mono/estéreo 8–96 kHz, formas de onda reales, tres pistas de voz/música/efectos, volumen, escucha y exportación WAV vía selector Android.
-- Mezcla por bloques a 48 kHz estéreo, interpolación lineal, reducción global de pico si supera 0.98. No es masterización ni ducking.
-- Archivos de pista privados persistentes. Volúmenes conservados durante la navegación/configuración cuando Compose restaura estado, no guardados en disco. Máximo 120 segundos por pista. Las pistas comienzan en cero; el render conserva su duración real, no fuerza duración objetivo.
-- Pendientes: MP3/AAC import/export, timeline editable, múltiples clips, offsets UI, ganancia persistente, Room, recuperación avanzada, TTS, efectos, pruebas de dispositivo.
-
-## Compilar
-JDK 17, SDK 35, Gradle 8.9: `gradle :app:assembleDebug :app:lintDebug :core:model:test :core:audio:test :feature:spot:test`.
-GitHub Actions publica APK debug si las pruebas pasan. Wrapper aún pendiente.
-Min SDK 26, application ID pe.perifonea.app.
-Permiso micrófono solo al grabar; sin Internet. Importación y exportación mediante SAF. No incorpora música comercial.
+# Perifonea.pe — 0.3.0
+Estudio Android nativo Kotlin/Compose, offline.
+- Guiones por plantilla y proyectos persistentes.
+- Grabación, importación WAV PCM16 mono/estéreo, forma de onda y exportación WAV 48 kHz.
+- Estudio de tres pistas fijas: posición por control, recorte no destructivo, volumen, panorama, mute/solo, fundidos, representación temporal y deshacer/rehacer de ajustes (40 estados, no de archivos). Guardado manual de ajustes por proyecto.
+- Ducking por envolvente, filtro pasaaltos de voz y compresión estática 3:1, protección de pico; sin medición LUFS ni limitador true peak. Duración objetivo opcional por recorte/silencio (no estiramiento).
+- Limitaciones: un clip por pista, sin drag directo, sin borrar/dividir clips, sin reproducción en tiempo real durante edición, sin MP3/AAC, TTS o IA todavía. Máximo 120 segundos por fuente; duración del render hasta 240 segundos. 
+- JDK17, SDK35, Gradle8.9: gradle :app:assembleDebug :app:lintDebug :core:model:test :core:audio:test :feature:spot:test. CI produce APK debug si pasa. Wrapper pendiente.
+- Fuentes externas y evaluación: docs/OPEN_SOURCE.md. No se incorporan dependencias open source nuevas aún.

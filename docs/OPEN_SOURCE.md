@@ -1,0 +1,5 @@
+# Estrategia open source
+Evaluación inicial de licencias publicadas: Resound (Apache-2.0, Kotlin/Compose, referencia de editor; FFmpeg depende de su build), Afterfade DSP (Apache-2.0, DSP Kotlin), Kempo (Apache-2.0, time stretch/pitch Kotlin), AndroidX Media3 (Apache-2.0, reproductor).
+URLs: https://github.com/MikereDD/Resound ; https://github.com/874wokiite/afterfade-dsp ; https://github.com/numq/kempo ; https://github.com/androidx/media .
+0.3.0: código nuevo propio, no se vendorizó código de esos proyectos ni se añadieron sus dependencias. Pendiente probar artefactos y compatibilidad Kotlin/Gradle, evaluar commits fijados, licencias transitivas y NOTICE antes de integración.
+Prioridades: Media3 para sesiones/reproducción y formatos; Kempo para duración sin cambio de tono; Afterfade para filtros y análisis; Sherpa-ONNX opcional para TTS local tras validar modelo español y licencia. Audacity, Mixxx, Rivendell: referencias funcionales, no copiar código GPL sin decisión de licencia. No usar FFmpegKit retirado.

@@ -23,6 +23,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pe.perifonea.model.Project
+import pe.perifonea.audio.TrackEdit
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Size
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -39,11 +45,17 @@ fun StudioScreen(project: Project) {
     var playing by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var pending by rememberSaveable { mutableStateOf(StudioSlot.VOICE.name) }
-    var voice by rememberSaveable { mutableFloatStateOf(1f) }
-    var music by rememberSaveable { mutableFloatStateOf(.25f) }
-    var effect by rememberSaveable { mutableFloatStateOf(.55f) }
+    val settingStore=remember(project.id) { StudioSettingsStore(context.applicationContext,project.id) }
+    val loaded=remember(settingStore) { runCatching { settingStore.read() } }
+    var settings by remember { mutableStateOf(loaded.getOrDefault(StudioSettings())) }
+    var undo by remember { mutableStateOf<List<StudioSettings>>(emptyList()) }
+    var redo by remember { mutableStateOf<List<StudioSettings>>(emptyList()) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
-    fun gains() = mapOf(StudioSlot.VOICE to voice,StudioSlot.MUSIC to music,StudioSlot.EFFECT to effect)
+    fun change(next: StudioSettings) {
+        if(!loaded.isSuccess || settings==next) return
+        undo=(undo+settings).takeLast(40); redo=emptyList(); settings=next
+    }
+    fun edit(slot: StudioSlot,t: TrackEdit) = change(settings.copy(tracks=settings.tracks+(slot to t)))
     fun stopPlayback() { val p = player; player = null; playing = false; runCatching { p?.release() } }
     fun runTask(action: suspend () -> Unit) {
         if(busy) return
@@ -53,6 +65,10 @@ fun StudioScreen(project: Project) {
             catch(e: Exception) { message = e.localizedMessage ?: "Error de audio" }
             finally { busy = false; recording = false; running.set(false) }
         }
+    }
+    fun saveSettings() {
+        val snapshot=settings
+        runTask { message=if(withContext(Dispatchers.IO){settingStore.write(snapshot)}) "Ajustes guardados" else "No se pudieron guardar los ajustes" }
     }
     fun startRecord() {
         if(busy) return
@@ -76,8 +92,8 @@ fun StudioScreen(project: Project) {
     }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri ->
         if(uri != null) runTask {
-            val levels = gains()
-            withContext(Dispatchers.IO) { files.export(levels,uri) }
+            val snapshot = settings
+            withContext(Dispatchers.IO) { files.export(snapshot,project.durationSeconds,uri) }
             message = "WAV exportado"
         }
     }
@@ -101,27 +117,47 @@ fun StudioScreen(project: Project) {
         else permission.launch(Manifest.permission.RECORD_AUDIO)
     },enabled = !busy || recording,modifier=Modifier.fillMaxWidth()) { Text(if(recording) "Detener grabación" else "Grabar locución (reemplaza anterior)") }
     if(recording) Text("Grabando · máximo 120 s. Mantén la aplicación abierta.")
+    if(loaded.isFailure) Text("Ajustes dañados: edición deshabilitada para preservar los datos.",color=MaterialTheme.colorScheme.error)
+    val editable = !busy && !playing && loaded.isSuccess
+    Text("Línea de tiempo",style=MaterialTheme.typography.titleLarge)
+    Timeline(slots,settings,project.durationSeconds)
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(enabled=editable && undo.isNotEmpty(),onClick={redo=redo+settings; settings=undo.last(); undo=undo.dropLast(1)}) {Text("Deshacer")}
+        OutlinedButton(enabled=editable && redo.isNotEmpty(),onClick={undo=undo+settings; settings=redo.last(); redo=redo.dropLast(1)}) {Text("Rehacer")}
+    }
+    Button(enabled=editable,onClick={saveSettings()},modifier=Modifier.fillMaxWidth()){Text("Guardar ajustes del estudio")}
     StudioSlot.entries.forEach { slot ->
-        val info = slots[slot]
-        val gain = when(slot) { StudioSlot.VOICE -> voice; StudioSlot.MUSIC -> music; StudioSlot.EFFECT -> effect }
-        val color = when(slot) { StudioSlot.VOICE -> MaterialTheme.colorScheme.primary; StudioSlot.MUSIC -> MaterialTheme.colorScheme.tertiary; StudioSlot.EFFECT -> MaterialTheme.colorScheme.secondary }
+        val info=slots[slot]
+        val t=settings.tracks.getValue(slot)
         Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
             Text(slot.title,style=MaterialTheme.typography.titleMedium)
-            Text(if(info == null) "Sin audio" else String.format(Locale.US,"%.1f segundos",info.seconds))
-            if(info != null) Canvas(Modifier.fillMaxWidth().height(42.dp)) {
-                val step = size.width/info.peaks.size
-                info.peaks.forEachIndexed { i, peak -> val x=(i+.5f)*step; val h=peak*size.height*.48f; drawLine(color,Offset(x,size.height/2-h),Offset(x,size.height/2+h),strokeWidth=2.dp.toPx()) }
+            Text(if(info==null) "Sin audio" else String.format(Locale.US,"%.1f segundos · fuente original",info.seconds))
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                FilterChip(selected=t.muted,onClick={edit(slot,t.copy(muted=!t.muted))},enabled=editable,label={Text("Mute")})
+                FilterChip(selected=t.solo,onClick={edit(slot,t.copy(solo=!t.solo))},enabled=editable,label={Text("Solo")})
             }
-            Text("Volumen: ${(gain*100).toInt()}%")
-            Slider(value=gain,onValueChange={ when(slot) { StudioSlot.VOICE -> voice=it; StudioSlot.MUSIC -> music=it; StudioSlot.EFFECT -> effect=it } },enabled=!busy,valueRange=0f..1f)
-            OutlinedButton(enabled=!busy,onClick={ pending=slot.name; importer.launch(arrayOf("audio/*","application/octet-stream")) }) { Text(if(info==null) "Importar WAV" else "Reemplazar WAV") }
+            Parameter("Volumen",t.gain,0f..1f,editable,"${(t.gain*100).toInt()}%"){edit(slot,t.copy(gain=it))}
+            Parameter("Posición",t.offsetSeconds,0f..120f,editable,formatSeconds(t.offsetSeconds)){edit(slot,t.copy(offsetSeconds=it))}
+            if(info!=null) {
+                Parameter("Recorte inicial",t.trimStart,0f..(t.trimEnd-.01f).coerceAtLeast(.001f),editable,formatSeconds((info.seconds*t.trimStart).toFloat())){edit(slot,t.copy(trimStart=it.coerceAtMost(t.trimEnd-.01f)))}
+                Parameter("Recorte final",t.trimEnd,(t.trimStart+.01f).coerceAtMost(.999f)..1f,editable,formatSeconds((info.seconds*t.trimEnd).toFloat())){edit(slot,t.copy(trimEnd=it.coerceAtLeast(t.trimStart+.01f)))}
+            }
+            Parameter("Fundido entrada",t.fadeIn,0f..10f,editable,formatSeconds(t.fadeIn)){edit(slot,t.copy(fadeIn=it))}
+            Parameter("Fundido salida",t.fadeOut,0f..10f,editable,formatSeconds(t.fadeOut)){edit(slot,t.copy(fadeOut=it))}
+            Parameter("Panorámica",t.pan,-1f..1f,editable,"${(t.pan*100).toInt()}"){edit(slot,t.copy(pan=it))}
+            OutlinedButton(enabled=editable,onClick={edit(slot,TrackEdit(gain=slot.defaultGain))}){Text("Restablecer ajustes")}
+            OutlinedButton(enabled=!busy,onClick={pending=slot.name; importer.launch(arrayOf("audio/*","application/octet-stream"))}){Text(if(info==null) "Importar WAV" else "Reemplazar WAV")}
         } }
     }
-    Text("PCM 16 bits, mono o estéreo, hasta 120 s por pista. Las tres pistas empiezan juntas. La mezcla conserva la duración real del audio.")
+    Text("Procesamiento",style=MaterialTheme.typography.titleLarge)
+    Option("Ducking automático",settings.ducking,editable){change(settings.copy(ducking=it))}
+    Option("Mejorar voz (pasaaltos + compresión)",settings.enhance,editable){change(settings.copy(enhance=it))}
+    Option("Exportar duración objetivo exacta",settings.exactDuration,editable){change(settings.copy(exactDuration=it))}
+    Text("La duración exacta recorta o rellena con silencio; no acelera la voz. Guarda los ajustes antes de cerrar el proyecto.")
     Button(enabled=(!busy && slots.isNotEmpty()) || playing,onClick={
         if(playing) stopPlayback() else runTask {
-            val levels=gains()
-            val f=withContext(Dispatchers.IO){ files.mix(levels) }
+            val snapshot=settings
+            val f=withContext(Dispatchers.IO){ files.mix(snapshot,project.durationSeconds) }
             if(activity != null && !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@runTask
             val p=requireNotNull(MediaPlayer.create(context,Uri.fromFile(f))) { "No se pudo reproducir la mezcla" }
             player=p
@@ -133,4 +169,39 @@ fun StudioScreen(project: Project) {
     Button(enabled=!busy && slots.isNotEmpty(),onClick={ exporter.launch("Perifonea-spot.wav") },modifier=Modifier.fillMaxWidth()){ Text("Exportar mezcla WAV") }
     if(busy && !recording) LinearProgressIndicator(Modifier.fillMaxWidth())
     if(message.isNotBlank()) Text(message)
+}
+
+@Composable private fun Parameter(label:String,value:Float,range:ClosedFloatingPointRange<Float>,enabled:Boolean,display:String,onChange:(Float)->Unit) {
+    Text("$label · $display")
+    Slider(value=value.coerceIn(range.start,range.endInclusive),onValueChange=onChange,valueRange=range,enabled=enabled)
+}
+private fun formatSeconds(v:Float)=String.format(Locale.US,"%.2f s",v)
+@Composable private fun Option(label:String,value:Boolean,enabled:Boolean,onChange:(Boolean)->Unit){
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+        Text(label,Modifier.weight(1f).padding(top=10.dp)); Switch(checked=value,onCheckedChange=onChange,enabled=enabled)
+    }
+}
+@Composable private fun Timeline(slots:Map<StudioSlot,SlotInfo>,settings:StudioSettings,target:Int){
+    val span=maxOf(target.toFloat(),slots.maxOfOrNull{(s,i)->val t=settings.tracks.getValue(s); t.offsetSeconds+i.seconds.toFloat()*(t.trimEnd-t.trimStart)}?:0f,1f)
+    val grid=MaterialTheme.colorScheme.outlineVariant
+    val colors=listOf(MaterialTheme.colorScheme.primary,MaterialTheme.colorScheme.tertiary,MaterialTheme.colorScheme.secondary)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("0 s");Text(formatSeconds(span/2));Text(formatSeconds(span))}
+    Canvas(Modifier.fillMaxWidth().height(118.dp)){
+        val row=size.height/3f
+        for(i in 0..8){val x=size.width*i/8;drawLine(grid,Offset(x,0f),Offset(x,size.height),strokeWidth=1.dp.toPx())}
+        StudioSlot.entries.forEachIndexed{index,slot->
+            val info=slots[slot]?:return@forEachIndexed
+            val t=settings.tracks.getValue(slot)
+            val x=size.width*t.offsetSeconds/span
+            val w=size.width*info.seconds.toFloat()*(t.trimEnd-t.trimStart)/span
+            val y=index*row
+            val color=colors[index].copy(alpha=if(t.muted) .25f else .9f)
+            drawRect(color.copy(alpha=.20f),Offset(x,y+2.dp.toPx()),Size(w.coerceAtLeast(0f),row-4.dp.toPx()))
+            val peaks=info.peaks
+            val from=(peaks.size*t.trimStart).toInt().coerceIn(0,peaks.lastIndex)
+            val to=(peaks.size*t.trimEnd).toInt().coerceIn(from+1,peaks.size)
+            for(i in from until to){val px=x+(i-from+.5f)*w/(to-from);val h=peaks[i]*row*.43f;drawLine(color,Offset(px,y+row/2-h),Offset(px,y+row/2+h),strokeWidth=1.5.dp.toPx())}
+        }
+    }
+    Text("Locución · Música · Efectos (de arriba abajo)",style=MaterialTheme.typography.bodySmall)
 }
