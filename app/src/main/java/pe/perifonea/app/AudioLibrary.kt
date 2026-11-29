@@ -43,6 +43,23 @@ class AudioLibrary(context:Context){
             return f
         }finally{temp.delete()}
     }
+    @Synchronized fun rename(item:LibraryItem,title:String,category:String){
+        require(!item.id.startsWith("fx_")&&!item.id.startsWith("bed_")&&title.isNotBlank())
+        require(category in listOf("Música","Efectos","Locución"))
+        val rows=JSONArray(prefs.getString("items","[]")?:"[]")
+        val row=(0 until rows.length()).map{rows.getJSONObject(it)}.firstOrNull{it.getString("id")==item.id}?:error("Recurso no encontrado")
+        row.put("title",title.trim().take(100)).put("category",category)
+        check(prefs.edit().putString("items",rows.toString()).commit()){"No se pudo actualizar"}
+    }
+    @Synchronized fun remove(item:LibraryItem){
+        require(!item.id.startsWith("fx_")&&!item.id.startsWith("bed_"))
+        val rows=JSONArray(prefs.getString("items","[]")?:"[]")
+        val next=JSONArray()
+        for(i in 0 until rows.length()){val row=rows.getJSONObject(i);if(row.getString("id")!=item.id)next.put(row)}
+        val favorites=prefs.getStringSet("favorites",emptySet()).orEmpty().toMutableSet().apply{remove(item.id)}
+        check(prefs.edit().putString("items",next.toString()).putStringSet("favorites",favorites).commit()){"No se pudo actualizar"}
+        File(dir,item.id+".wav").delete()
+    }
     @Synchronized fun add(uri:Uri,title:String,category:String):LibraryItem{
         val rows=JSONArray(prefs.getString("items","[]")?:"[]")
         require(rows.length()<100){"Límite inicial: 100 audios importados"}

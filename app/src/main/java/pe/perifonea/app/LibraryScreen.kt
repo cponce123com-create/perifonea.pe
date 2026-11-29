@@ -36,6 +36,10 @@ import androidx.activity.ComponentActivity
     var importCategory by rememberSaveable{mutableStateOf("Música")}
     var busy by remember{mutableStateOf(false)}
     var message by remember{mutableStateOf("")}
+    var editing by remember{mutableStateOf<LibraryItem?>(null)}
+    var deleting by remember{mutableStateOf<LibraryItem?>(null)}
+    var editName by remember{mutableStateOf("")}
+    var editCategory by remember{mutableStateOf("Efectos")}
     fun task(action:suspend()->Unit){if(busy)return;busy=true;scope.launch{try{action()}catch(e:CancellationException){throw e}catch(e:Exception){message=e.localizedMessage?:"Error de fonoteca"}finally{busy=false}}}
     DisposableEffect(player){
         val activity=context as? ComponentActivity
@@ -66,6 +70,7 @@ import androidx.activity.ComponentActivity
     OutlinedButton(onClick={player.stop()},modifier=Modifier.fillMaxWidth()){Text("Detener escucha")}
     val filtered=items.filter{(category=="Todos"||category=="Favoritos"&&it.favorite||category==it.category)&&it.title.contains(query.trim(),ignoreCase=true)}
     if(filtered.isEmpty()&&!busy)Text("No hay resultados")
+    Text("${filtered.size} de ${items.size} recursos")
     filtered.forEach{item->
         Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){
             Text(item.title,style=MaterialTheme.typography.titleMedium);Text(item.category)
@@ -77,9 +82,14 @@ import androidx.activity.ComponentActivity
                 }}){Text("Escuchar")}
                 TextButton(enabled=!busy,onClick={task{withContext(Dispatchers.IO){library.favorite(item)};items=withContext(Dispatchers.IO){library.list()}}}){Text(if(item.favorite)"★" else "☆")}
                 if(onChoose!=null)TextButton(enabled=!busy,onClick={player.stop();onChoose(item)}){Text("Añadir")}
+                else if(!item.id.startsWith("fx_")&&!item.id.startsWith("bed_"))TextButton(enabled=!busy,onClick={editing=item;editName=item.title;editCategory=item.category}){Text("Editar")}
             }
         }}
     }
+    editing?.let{item->AlertDialog(onDismissRequest={editing=null},title={Text("Editar recurso")},text={
+        Column{OutlinedTextField(editName,{editName=it},label={Text("Nombre")});listOf("Música","Efectos","Locución").forEach{c->FilterChip(selected=editCategory==c,onClick={editCategory=c},label={Text(c)})}}
+    },confirmButton={TextButton(enabled=editName.isNotBlank(),onClick={val title=editName;val cat=editCategory;editing=null;task{withContext(Dispatchers.IO){library.rename(item,title,cat)};items=withContext(Dispatchers.IO){library.list()}}}){Text("Guardar")}},dismissButton={TextButton(onClick={editing=null;deleting=item}){Text("Eliminar")}})}
+    deleting?.let{item->AlertDialog(onDismissRequest={deleting=null},title={Text("Quitar de fonoteca")},text={Text("No elimina copias ya incorporadas en proyectos.")},confirmButton={TextButton(onClick={deleting=null;player.stop();task{withContext(Dispatchers.IO){library.remove(item)};items=withContext(Dispatchers.IO){library.list()}}}){Text("Eliminar")}},dismissButton={TextButton(onClick={deleting=null}){Text("Cancelar")}})}
     if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
     if(message.isNotBlank())Text(message)
 }
