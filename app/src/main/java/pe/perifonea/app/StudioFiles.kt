@@ -163,7 +163,11 @@ class StudioFiles(private val context: Context, projectId: String) {
         }
         require(all.isNotEmpty())
         val frames=if(settings.exactDuration)targetSeconds.coerceIn(1,240)*48000 else all.maxOf{(_,source,t)->
-            WaveSource(source).use{w->(t.offsetSeconds*48000).toInt()+((t.trimEnd-t.trimStart)*w.outputFrames).toInt().coerceAtLeast(1)}
+            WaveSource(source).use{w->
+                val from=(w.outputFrames*t.trimStart).toInt().coerceIn(0,w.outputFrames-1)
+                val to=(w.outputFrames*t.trimEnd).toInt().coerceIn(from+1,w.outputFrames)
+                (t.offsetSeconds*48000).toInt()+to-from
+            }
         }.coerceAtMost(11520000)
         val temp=File.createTempFile("stems",".zip",dir)
         try{

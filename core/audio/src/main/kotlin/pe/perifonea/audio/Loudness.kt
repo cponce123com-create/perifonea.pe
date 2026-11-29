@@ -34,4 +34,4 @@ class LoudnessMeter{
         return if(gated.isEmpty())null else lufs(gated.average())
     }
 }
-data class DetailedMetrics(val signal:AudioMetrics,val integratedLufs:Double?)
+data class DetailedMetrics(val signal:AudioMetrics,val integratedLufs:Double?,val estimatedPeakDb:Double?=null)

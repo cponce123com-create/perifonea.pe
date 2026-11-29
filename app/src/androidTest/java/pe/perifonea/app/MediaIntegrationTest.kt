@@ -61,4 +61,33 @@ class MediaIntegrationTest{
             assertEquals("nau, KNOW, a más be",store.apply("NOW, KNOW, A+B"))
         }finally{store.write(old)}
     }
+    @Test fun alignedStemsContainThreeWaves(){
+        val id=UUID.randomUUID().toString()
+        val dir=File(context.filesDir,"studio/"+id).apply{mkdirs()}
+        val zip=File.createTempFile("stems",".zip",context.cacheDir)
+        val tmp=File.createTempFile("stem",".wav",context.cacheDir)
+        try{
+            tone(File(dir,"VOICE.wav"),48000)
+            val files=StudioFiles(context,id)
+            files.exportStems(StudioSettings(exactDuration=true),2,Uri.fromFile(zip))
+            java.util.zip.ZipFile(zip).use{z->
+                assertEquals(setOf("voice.wav","music.wav","effect.wav"),z.entries().asSequence().map{it.name}.toSet())
+                for(name in listOf("voice.wav","music.wav","effect.wav")){
+                    z.getInputStream(z.getEntry(name)).use{input->tmp.outputStream().use{input.copyTo(it)}}
+                    WaveSource(tmp).use{w->assertEquals(96000,w.outputFrames);if(name=="voice.wav")assertTrue(w.peaks().max()>.05f)else assertEquals(0f,w.peaks().max(),0f)}
+                }
+            }
+        }finally{dir.deleteRecursively();zip.delete();tmp.delete()}
+    }
+    @Test fun sharedProviderOnlyExposesSpotCache(){
+        val dir=File(context.cacheDir,"shared_spots").apply{mkdirs()}
+        val shared=File.createTempFile("shared",".m4a",dir)
+        val privateFile=File.createTempFile("private",".wav",context.filesDir)
+        try{
+            val authority=context.packageName+".files"
+            val uri=androidx.core.content.FileProvider.getUriForFile(context,authority,shared)
+            assertEquals("content",uri.scheme)
+            assertTrue(runCatching{androidx.core.content.FileProvider.getUriForFile(context,authority,privateFile)}.isFailure)
+        }finally{shared.delete();privateFile.delete()}
+    }
 }

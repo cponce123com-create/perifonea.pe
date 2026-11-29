@@ -40,6 +40,8 @@ import pe.perifonea.audio.AudioMetrics
 import pe.perifonea.audio.VoiceFx
 import pe.perifonea.audio.LoudnessMeter
 import pe.perifonea.audio.DetailedMetrics
+import pe.perifonea.audio.PeakEstimate
+import pe.perifonea.audio.amplitudeDb
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import pe.perifonea.audio.ClipOperations
@@ -285,7 +287,7 @@ fun StudioScreen(project: Project) {
             LinearProgressIndicator(progress={captureMeter.peak.coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth(),color=if(captureMeter.peak>.95f)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
             Text("Pico: "+if(captureMeter.peak>0f)String.format(Locale.US,"%.1f dBFS",20*kotlin.math.log10(captureMeter.peak))else "Silencio")
             if(captureMeter.clipped>0)Text("Saturación detectada: reduce el nivel del micrófono.",color=MaterialTheme.colorScheme.error)
-            OutlinedButton(onClick={capturePaused=!capturePaused;capture.paused.set(capturePaused)}){Text(if(capturePaused)"Continuar toma"else "Pausar toma")}
+            OutlinedButton(enabled=capture.running.get(),onClick={capturePaused=!capturePaused;capture.paused.set(capturePaused)}){Text(if(capturePaused)"Continuar toma"else "Pausar toma")}
         }}
     }
     Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -550,9 +552,9 @@ fun StudioScreen(project: Project) {
             metrics=withContext(Dispatchers.IO){
                 val job=currentCoroutineContext();val f=files.mix(snapshot,project.durationSeconds){job.ensureActive()}
                 WaveSource(f,240).use{w->
-                    val meter=AudioMeter();val loudness=LoudnessMeter();var first=0
-                    while(first<w.outputFrames){job.ensureActive();val n=minOf(4096,w.outputFrames-first);val x=w.block(first,n);meter.push(x);loudness.push(x);first+=n}
-                    DetailedMetrics(meter.result(),loudness.integrated())
+                    val meter=AudioMeter();val loudness=LoudnessMeter();val peak=PeakEstimate();var first=0
+                    while(first<w.outputFrames){job.ensureActive();val n=minOf(4096,w.outputFrames-first);val x=w.block(first,n);meter.push(x);loudness.push(x);peak.push(x);first+=n}
+                    DetailedMetrics(meter.result(),loudness.integrated(),amplitudeDb(peak.peak))
                 }
             }
             message="Análisis de mezcla terminado"
@@ -561,6 +563,7 @@ fun StudioScreen(project: Project) {
     metrics?.let{m->
         Text(String.format(Locale.US,"Pico: %.2f dBFS · RMS: %.2f dBFS",m.signal.peakDb,m.signal.rmsDb))
         Text("Muestras saturadas: "+m.signal.clippedSamples)
+        m.estimatedPeakDb?.let{Text(String.format(Locale.US,"Pico entre muestras estimado: %.2f dB",it))}
         Text(m.integratedLufs?.let{String.format(Locale.US,"Sonoridad integrada: %.1f LUFS (experimental)",it)}?:"Sonoridad no medible: silencio o duración inferior a 400 ms")
     }
     Option("Ducking automático",settings.ducking,editable){change(settings.copy(ducking=it))}
