@@ -1,8 +1,8 @@
 package pe.perifonea.app
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -12,91 +12,128 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.media3.common.AudioAttributes
-import androidx.media3.common.C
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.PlaybackException
-import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import pe.perifonea.audio.WavWriter
+import java.io.File
 
 private data class Announcement(val uri:String,val title:String)
 @Composable fun BroadcastScreen(){
     val context=LocalContext.current
+    val scope=rememberCoroutineScope()
     val prefs=remember{context.getSharedPreferences("broadcast_v1",0)}
-    val player=remember{ExoPlayer.Builder(context).build().apply{setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),true)}}
-    var queue by remember{mutableStateOf(runCatching{val a=JSONArray(prefs.getString("queue","[]")?:"[]");(0 until a.length()).map{val o=a.getJSONObject(it);Announcement(o.getString("uri"),o.getString("title"))}}.getOrDefault(emptyList()))}
-    var gap by rememberSaveable{mutableFloatStateOf(prefs.getFloat("gap",5f))}
+    val loaded=remember{runCatching{val a=JSONArray(prefs.getString("queue","[]")?:"[]");(0 until a.length()).map{val o=a.getJSONObject(it);Announcement(o.getString("uri"),o.getString("title"))}}}
+    var queue by remember{mutableStateOf(loaded.getOrDefault(emptyList()))}
+    var gap by rememberSaveable{mutableFloatStateOf(prefs.getFloat("gap",5f).coerceIn(0f,60f))}
     var volume by rememberSaveable{mutableFloatStateOf(.8f)}
-    var repeat by rememberSaveable{mutableStateOf(true)}
+    var repeat by rememberSaveable{mutableStateOf(prefs.getBoolean("repeat",true))}
+    var controller by remember{mutableStateOf<MediaController?>(null)}
     var active by remember{mutableStateOf(false)}
-    var waiting by remember{mutableStateOf(false)}
-    var index by remember{mutableIntStateOf(0)}
-    var countdown by remember{mutableIntStateOf(0)}
+    var playing by remember{mutableStateOf(false)}
+    var current by remember{mutableStateOf("")}
+    var progress by remember{mutableStateOf("")}
+    var busy by remember{mutableStateOf(false)}
     var message by remember{mutableStateOf("")}
-    fun persist(next:List<Announcement>){val rows=JSONArray();next.forEach{rows.put(JSONObject().put("uri",it.uri).put("title",it.title))};prefs.edit().putString("queue",rows.toString()).apply();queue=next}
-    fun stop(){active=false;waiting=false;countdown=0;player.stop()}
-    fun play(i:Int){
-        if(i !in queue.indices){stop();return}
-        index=i;waiting=false;player.setMediaItem(MediaItem.fromUri(Uri.parse(queue[i].uri)));player.prepare();player.play()
+    fun persist(next:List<Announcement>){if(loaded.isFailure)return;val rows=JSONArray();next.forEach{rows.put(JSONObject().put("uri",it.uri).put("title",it.title))};prefs.edit().putString("queue",rows.toString()).apply();queue=next}
+    fun refresh(p:Player){
+        active=p.mediaItemCount>0 && p.playbackState!=Player.STATE_ENDED && p.playbackState!=Player.STATE_IDLE
+        playing=p.isPlaying;current=p.mediaMetadata.title?.toString().orEmpty()
     }
-    DisposableEffect(player){
+    DisposableEffect(context){
+        val token=SessionToken(context,ComponentName(context,BroadcastService::class.java))
+        val future=MediaController.Builder(context,token).buildAsync()
+        var disposed=false
         val listener=object:Player.Listener{
-            override fun onPlaybackStateChanged(state:Int){if(state==Player.STATE_ENDED&&active)waiting=true}
-            override fun onPlayerError(error:PlaybackException){message="No se pudo reproducir: "+(error.message?:"audio");stop()}
+            override fun onEvents(player:Player,events:Player.Events){refresh(player)}
+            override fun onPlayerError(error:PlaybackException){message="Error de reproducción: "+(error.message?:"audio")}
         }
-        player.addListener(listener)
-        val activity=context as? ComponentActivity
-        val observer=LifecycleEventObserver{_,event->if(event==Lifecycle.Event.ON_STOP)stop()}
-        activity?.lifecycle?.addObserver(observer)
-        onDispose{activity?.lifecycle?.removeObserver(observer);player.removeListener(listener);player.release()}
+        future.addListener({
+            if(!disposed)runCatching{future.get()}.onSuccess{p->controller=p;p.addListener(listener);refresh(p);volume=p.volume}.onFailure{message="No se pudo conectar al servicio"}
+        },ContextCompat.getMainExecutor(context))
+        onDispose{disposed=true;controller?.removeListener(listener);MediaController.releaseFuture(future)}
     }
-    LaunchedEffect(waiting,active){
-        if(waiting&&active){
-            val next=index+1
-            if(next>=queue.size&&!repeat){stop();message="Lista completada";return@LaunchedEffect}
-            countdown=gap.toInt()
-            while(countdown>0&&active){delay(1000);countdown--}
-            if(active)play(if(next>=queue.size)0 else next)
+    LaunchedEffect(controller){
+        while(true){
+            val p=controller
+            if(p!=null && p.currentMediaItem?.mediaId?.startsWith("gap:")==true){progress="Próximo anuncio en "+((p.duration-p.currentPosition).coerceAtLeast(0)/1000+1)+" s"}else progress=""
+            delay(500)
         }
     }
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
-        if(!active){
-            val added=uris.take((50-queue.size).coerceAtLeast(0)).mapNotNull{uri->
-                runCatching{
-                    context.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    val name=context.contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use{if(it.moveToFirst())it.getString(0)else null}?: "Anuncio"
-                    Announcement(uri.toString(),name)
-                }.onFailure{message="No se pudo conservar acceso a un archivo"}.getOrNull()
-            }
+        if(!active && loaded.isSuccess){
+            val added=uris.take((50-queue.size).coerceAtLeast(0)).mapNotNull{uri->runCatching{
+                context.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                val name=context.contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use{if(it.moveToFirst())it.getString(0)else null}?:"Anuncio"
+                Announcement(uri.toString(),name)
+            }.onFailure{message="No se pudo conservar acceso a un archivo"}.getOrNull()}
             persist(queue+added)
         }
     }
+    fun start(){
+        val p=controller?:return
+        if(busy||queue.isEmpty())return
+        val snapshot=queue;val seconds=gap.toInt();val repeatQueue=repeat
+        busy=true
+        scope.launch{
+            try{
+                val silence=if(seconds==0)null else withContext(Dispatchers.IO){
+                    val dir=File(context.filesDir,"broadcast_gaps").apply{mkdirs()}
+                    val f=File(dir,"gap_$seconds.wav")
+                    if(!f.isFile){
+                        val tmp=File.createTempFile("gap",".wav",dir)
+                        try{tmp.outputStream().buffered().use{out->WavWriter.write(out,8000,seconds*8000){_,n->FloatArray(n*2)}};check(tmp.renameTo(f))}finally{tmp.delete()}
+                    }
+                    Uri.fromFile(f)
+                }
+                fun item(id:String,title:String,uri:Uri)=MediaItem.Builder().setMediaId(id).setUri(uri)
+                    .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
+                    .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist("Perifonea.pe").build()).build()
+                val items=buildList{
+                    snapshot.forEachIndexed{i,a->
+                        add(item("spot:$i",a.title,Uri.parse(a.uri)))
+                        if(silence!=null && (repeatQueue||i<snapshot.lastIndex))add(item("gap:$i","Intervalo",silence))
+                    }
+                }
+                p.setMediaItems(items);p.repeatMode=if(repeatQueue)Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+                p.volume=volume;p.prepare();p.play();message="Perifoneo iniciado"
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(e:Exception){message=e.localizedMessage?:"No se pudo iniciar"}
+            finally{busy=false}
+        }
+    }
+    val editable=!active&&!busy&&loaded.isSuccess
     Text("Modo perifoneo",style=MaterialTheme.typography.headlineSmall)
-    Text("Lista de anuncios locales · reproducción mientras la pantalla esté activa")
-    Button(enabled=!active&&queue.size<50,onClick={picker.launch(arrayOf("audio/*"))},modifier=Modifier.fillMaxWidth()){Text("Agregar anuncios")}
+    Text("Reproducción en segundo plano con controles multimedia del sistema.")
+    if(loaded.isFailure)Text("Lista dañada; edición deshabilitada.")
+    Button(enabled=editable&&queue.size<50,onClick={picker.launch(arrayOf("audio/*"))},modifier=Modifier.fillMaxWidth()){Text("Agregar anuncios")}
     Text("Intervalo: ${gap.toInt()} segundos")
-    Slider(gap,{gap=it;prefs.edit().putFloat("gap",it).apply()},enabled=!active,valueRange=0f..60f,steps=59)
+    Slider(gap,{gap=it;prefs.edit().putFloat("gap",it).apply()},enabled=editable,valueRange=0f..60f,steps=59)
     Text("Volumen ${(volume*100).toInt()}%")
-    Slider(volume,{volume=it;player.volume=it})
+    Slider(volume,{volume=it;controller?.volume=it})
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-        FilterChip(selected=repeat,onClick={repeat=!repeat},enabled=!active,label={Text("Repetir lista")})
-        Button(enabled=queue.isNotEmpty(),onClick={if(active)stop()else{active=true;player.volume=volume;play(0)}}){Text(if(active)"Detener" else "Iniciar")}
+        FilterChip(selected=repeat,onClick={repeat=!repeat;prefs.edit().putBoolean("repeat",repeat).apply()},enabled=editable,label={Text("Repetir")})
+        Button(enabled=controller!=null&&!busy&&(active||queue.isNotEmpty()),onClick={if(active){if(playing)controller?.pause()else controller?.play()}else start()}){Text(if(active){if(playing)"Pausar"else "Continuar"}else "Iniciar")}
+        OutlinedButton(enabled=controller!=null&&active,onClick={controller?.stop();controller?.clearMediaItems()}){Text("Detener")}
     }
-    if(active)Text(if(waiting)"Próximo anuncio en $countdown s" else "Reproduciendo: "+queue.getOrNull(index)?.title.orEmpty())
-    queue.forEachIndexed{i,item->
-        Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){
-            Text("${i+1}. ${item.title}")
-            Row{
-                TextButton(enabled=!active&&i>0,onClick={val next=queue.toMutableList();val x=next.removeAt(i);next.add(i-1,x);persist(next)}){Text("Subir")}
-                TextButton(enabled=!active&&i<queue.lastIndex,onClick={val next=queue.toMutableList();val x=next.removeAt(i);next.add(i+1,x);persist(next)}){Text("Bajar")}
-                TextButton(enabled=!active,onClick={persist(queue.filterIndexed{j,_->j!=i})}){Text("Quitar")}
-            }
-        }}
-    }
+    if(active){Text(if(progress.isNotBlank())progress else current);Text(if(playing)"En reproducción" else "En pausa o preparando")}
+    queue.forEachIndexed{i,a->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){
+        Text("${i+1}. ${a.title}")
+        Row{
+            TextButton(enabled=editable&&i>0,onClick={val next=queue.toMutableList();val x=next.removeAt(i);next.add(i-1,x);persist(next)}){Text("Subir")}
+            TextButton(enabled=editable&&i<queue.lastIndex,onClick={val next=queue.toMutableList();val x=next.removeAt(i);next.add(i+1,x);persist(next)}){Text("Bajar")}
+            TextButton(enabled=editable,onClick={persist(queue.filterIndexed{j,_->j!=i})}){Text("Quitar")}
+        }
+    }}}
+    if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
     if(message.isNotBlank())Text(message)
 }

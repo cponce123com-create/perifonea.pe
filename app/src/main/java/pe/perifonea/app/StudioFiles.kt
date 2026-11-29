@@ -137,4 +137,12 @@ class StudioFiles(private val context: Context, projectId: String) {
             rendered.inputStream().use { it.copyTo(out) }
         }
     }
+    fun exportAac(settings:StudioSettings,targetSeconds:Int,uri:Uri,bitrate:Int){
+        val rendered=mix(settings,targetSeconds)
+        val temp=File.createTempFile("export",".m4a",dir)
+        try{
+            AacExport.encode(rendered,temp,bitrate)
+            requireNotNull(context.contentResolver.openOutputStream(uri,"wt")){"No se pudo abrir destino"}.use{out->temp.inputStream().use{it.copyTo(out)}}
+        }finally{temp.delete()}
+    }
 }

@@ -1,0 +1,42 @@
+package pe.perifonea.app
+import android.app.PendingIntent
+import android.content.Intent
+import android.net.Uri
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import java.io.File
+
+@androidx.annotation.OptIn(UnstableApi::class)
+class BroadcastService:MediaSessionService(){
+    private var session:MediaSession?=null
+    override fun onCreate(){
+        super.onCreate()
+        val player=ExoPlayer.Builder(this).build().apply{
+            setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),true)
+            setWakeMode(C.WAKE_MODE_LOCAL)
+        }
+        val intent=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        session=MediaSession.Builder(this,player).setSessionActivity(intent).setCallback(object:MediaSession.Callback{
+            override fun onAddMediaItems(mediaSession:MediaSession,controller:MediaSession.ControllerInfo,mediaItems:MutableList<MediaItem>):ListenableFuture<MutableList<MediaItem>>{
+                return try{
+                    require(controller.packageName==packageName){"Control externo de cola no permitido"}
+                    val resolved=mediaItems.map{item->
+                        val uri=item.localConfiguration?.uri?:item.requestMetadata.mediaUri?:error("Sin audio")
+                        require(uri.scheme=="content" || uri.scheme=="file" && File(requireNotNull(uri.path)).canonicalPath.startsWith(File(filesDir,"broadcast_gaps").canonicalPath+File.separator)){"Origen no autorizado"}
+                        item.buildUpon().setUri(uri).build()
+                    }.toMutableList()
+                    Futures.immediateFuture(resolved)
+                }catch(e:Exception){Futures.immediateFailedFuture(e)}
+            }
+        }).build()
+    }
+    override fun onGetSession(controllerInfo:MediaSession.ControllerInfo):MediaSession?=session
+    override fun onDestroy(){session?.let{it.player.release();it.release()};session=null;super.onDestroy()}
+}

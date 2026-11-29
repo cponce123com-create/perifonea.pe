@@ -140,6 +140,14 @@ fun StudioScreen(project: Project) {
             message="Audio importado"
         }
     }
+    var aacBitrate by rememberSaveable{mutableIntStateOf(160000)}
+    val aacExporter=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")){uri->
+        if(uri!=null)runTask{
+            val snapshot=settings
+            withContext(Dispatchers.IO){files.exportAac(snapshot,project.durationSeconds,uri,aacBitrate)}
+            message="Audio M4A exportado"
+        }
+    }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri ->
         if(uri != null) runTask {
             val snapshot = settings
@@ -353,6 +361,11 @@ fun StudioScreen(project: Project) {
         }
     },modifier=Modifier.fillMaxWidth()) { Text(if(playing) "Detener reproducción" else "Escuchar mezcla") }
     Button(enabled=!busy && loaded.isSuccess && (slots.isNotEmpty() || settings.extras.isNotEmpty()),onClick={ exporter.launch("Perifonea-spot.wav") },modifier=Modifier.fillMaxWidth()){ Text("Exportar mezcla WAV") }
+    Text("Calidad AAC")
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        listOf(96000,128000,160000,192000).forEach{b->FilterChip(selected=aacBitrate==b,onClick={aacBitrate=b},enabled=!busy,label={Text("${b/1000} kbps")})}
+    }
+    Button(enabled=!busy && loaded.isSuccess && (slots.isNotEmpty() || settings.extras.isNotEmpty()),onClick={aacExporter.launch("Perifonea-spot.m4a")},modifier=Modifier.fillMaxWidth()){Text("Exportar AAC / M4A")}
     if(busy && !recording) LinearProgressIndicator(Modifier.fillMaxWidth())
     if(message.isNotBlank()) Text(message)
 }
