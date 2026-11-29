@@ -21,17 +21,19 @@ class NeuralRuntimeTest{
             assertTrue(v.url.startsWith("https://github.com/k2-fsa/sherpa-onnx/releases/"))
         }
     }
-    @Test fun downloadInstallAndSynthesizeAld(){
+    @Test fun downloadInstallAndSynthesizeAld()=verifyVoice(NeuralVoice.ALD)
+    @Test fun downloadInstallAndSynthesizeClaude()=verifyVoice(NeuralVoice.CLAUDE)
+    @Test fun downloadInstallAndSynthesizeDaniela()=verifyVoice(NeuralVoice.DANIELA)
+    private fun verifyVoice(voice:NeuralVoice){
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val store=NeuralVoices(context)
-        val voice=NeuralVoice.ALD
         val wav=File.createTempFile("neural_test",".wav",context.cacheDir)
         val alreadyInstalled=store.installed(voice)
         try{
             runBlocking{
                 withTimeout(420000){
                     store.install(voice){_,_->}
-                    assertTrue("Ald must be installed after verified download",store.installed(voice))
+                    assertTrue("Voice must be installed after verified download",store.installed(voice))
                     store.generate(voice,"Hola, bienvenidos a Perifonea.",1f,1f,wav)
                 }
             }

@@ -1,4 +1,4 @@
-# Perifonea.pe — 0.20.1
+# Perifonea.pe — 0.21.0
 Estudio Android nativo Kotlin/Compose, offline.
 - Seis estilos de guion, contacto y eslogan opcionales, ejemplo Marcianos Gómez, estimación de lectura y búsqueda de proyectos. Normalización de soles y teléfonos etiquetados para TTS. Teleprompter con velocidad y tamaño ajustables.
 - Grabación, importación WAV PCM16 mono/estéreo, forma de onda y exportación WAV 48 kHz.
@@ -34,3 +34,5 @@ Estudio dividido en Editar/Voz/Música y FX/Mezcla/Exportar, inspector por pista
 Voces latinas: catálogo de APK oficiales Sherpa-ONNX 2.0.2 con voces incluidas, selección de motor por aplicación y filtro español latino/genérico. No se integra ni redistribuye motor GPL dentro del APK Perifonea; el usuario descarga e instala el motor autónomo. Ver docs/LATIN_VOICES.md.
 Motor neuronal interno (Sherpa-ONNX 1.12.20) y modelos latinos descargables. Ejecuta `bash scripts/fetch-voice-runtime.sh` antes de compilar. Ver [documentación y avisos](docs/NEURAL_VOICES_020.md).
 Corrección JNI de síntesis: generación directa en Sherpa-ONNX, sin callback Kotlin incompatible. Ver docs/NEURAL_VOICES_020.md.
+
+0.21: estudio compacto con transporte junto a timeline, etiquetas de pistas, cursor de reproducción, ajustes de tiempo plegables, subpestañas de voz, tarjetas de descarga y navegación protegida durante tareas. Pruebas nuevas para geometría y tres modelos neuronales.

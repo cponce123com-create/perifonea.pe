@@ -2,6 +2,7 @@ package pe.perifonea.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -15,6 +16,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import pe.perifonea.model.Project
 import pe.perifonea.spot.SpotBrief
 import pe.perifonea.spot.SpotWriter
@@ -46,19 +49,22 @@ private fun Perifonea(store: ProjectStore) {
     var activeId by rememberSaveable { mutableStateOf<String?>(null) }
     var notice by rememberSaveable { mutableStateOf("") }
     var clientId by rememberSaveable{mutableStateOf<String?>(null)}
-    val wide=LocalConfiguration.current.screenWidthDp>=700
+    val configuration=LocalConfiguration.current
+    val wide=configuration.screenWidthDp>=700 || (configuration.screenHeightDp<480 && configuration.screenWidthDp>=480)
+    var studioBusy by remember{mutableStateOf(false)}
     val tabs=listOf("Inicio","Crear","Proyectos","Estudio","Más")
     val tools=listOf("Pads","Fonoteca","Perifoneo","Clientes","Audio","Respaldo")
     fun selected(item:String)=tab==item || item=="Más" && tab in tools
     fun symbol(item:String)=when(item){"Inicio"->"⌂";"Crear"->"+";"Estudio"->"♫";"Más"->"▦";else->"▤"}
-    fun open(item:String){tab=item;notice=""}
+    fun open(item:String){if(studioBusy)return;tab=item;notice=""}
+    BackHandler(enabled=studioBusy || tab!="Inicio"){if(!studioBusy)open(if(tab in tools)"Más" else "Inicio")}
     fun newProject(){activeId=null;clientId=null;name="";offer="";script="";contact="";slogan="";seconds=30;style=SpotStyle.COMMERCIAL.name;tab="Crear"}
     fun editProject(p:Project){activeId=p.id;clientId=p.clientId;name=p.title;offer=p.offer;script=p.script;seconds=p.durationSeconds;contact=p.contact;slogan=p.slogan;style=SpotStyle.entries.firstOrNull{it.name==p.style}?.name?:SpotStyle.COMMERCIAL.name;tab="Crear";notice=""}
     Scaffold(bottomBar = {
-        if(!wide)NavigationBar{tabs.forEach{item->NavigationBarItem(selected=selected(item),onClick={open(item)},icon={Text(symbol(item))},label={Text(item)})}}
+        if(!wide)NavigationBar{tabs.forEach{item->NavigationBarItem(selected=selected(item),enabled=!studioBusy,onClick={open(item)},icon={Text(symbol(item),fontSize=20.sp)},label={Text(item,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)})}}
     }) { padding ->
         Row(Modifier.fillMaxSize().padding(padding)){
-        if(wide)NavigationRail{tabs.forEach{item->NavigationRailItem(selected=selected(item),onClick={open(item)},icon={Text(symbol(item))},label={Text(item)})}}
+        if(wide)NavigationRail{tabs.forEach{item->NavigationRailItem(selected=selected(item),enabled=!studioBusy,onClick={open(item)},icon={Text(symbol(item),fontSize=20.sp)},label={Text(item,maxLines=1,style=MaterialTheme.typography.labelSmall)})}}
         val pageScroll=rememberScrollState()
         LaunchedEffect(tab){pageScroll.scrollTo(0)}
         val studioActive=tab=="Estudio" && projects.any{it.id==activeId}
@@ -99,7 +105,7 @@ private fun Perifonea(store: ProjectStore) {
                         SpotStyle.entries.forEach{s->FilterChip(selected=style==s.name,onClick={style=s.name},label={Text(s.label)})}
                     }
                     Text("Duración objetivo")
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(15,30,45,60).forEach { n ->
+                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(15,30,45,60).forEach { n ->
                         FilterChip(selected = seconds == n,onClick = { seconds = n },label = { Text("${n}s") })
                     } }
                     Button(enabled = name.isNotBlank() && offer.isNotBlank(), onClick = { script = SpotWriter.draft(SpotBrief(name,offer,seconds,SpotStyle.valueOf(style),contact,slogan)); notice = "Borrador por plantilla; ajusta la duración al grabar." },modifier = Modifier.fillMaxWidth()) { Text("Generar borrador") }
@@ -139,19 +145,30 @@ private fun Perifonea(store: ProjectStore) {
                         projects.forEach { p -> OutlinedButton(onClick = { activeId = p.id }) { Text(p.title) } }
                         Button(onClick = { newProject() }) { Text("Crear proyecto") }
                     } else {
-                        key(project.id) { StudioScreen(project) }
+                        key(project.id) { StudioScreen(project){studioBusy=it} }
                     }
                 }
                 "Proyectos" -> {
                     Text("Mis proyectos",style = MaterialTheme.typography.headlineSmall)
                     if(projects.isEmpty()) Text("Todavía no hay proyectos.")
                     OutlinedTextField(projectQuery,{projectQuery=it},label={Text("Buscar proyectos")},singleLine=true,modifier=Modifier.fillMaxWidth())
-                    projects.filter{it.title.contains(projectQuery,true)||it.script.contains(projectQuery,true)}.forEach { p -> Card(onClick = { editProject(p) },modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp)) { Text(p.title,style = MaterialTheme.typography.titleLarge); Text("${p.durationSeconds} segundos · Guion"); Text(p.script,maxLines = 2); TextButton(onClick = { activeId = p.id; tab = "Estudio"; notice = "" }) { Text("Abrir estudio") } }
-                    } }
+                    val matching=projects.filter{it.title.contains(projectQuery,true)||it.script.contains(projectQuery,true)}
+                    Text("${matching.size} proyectos",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    if(matching.isEmpty()&&projects.isNotEmpty())Text("No hay resultados para tu búsqueda.")
+                    matching.forEach { p -> Card(modifier=Modifier.fillMaxWidth()){
+                        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
+                            Text(p.title,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
+                            Text("Objetivo: ${p.durationSeconds} s",style=MaterialTheme.typography.labelMedium)
+                            Text(p.script,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)
+                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                                OutlinedButton(onClick={editProject(p)},modifier=Modifier.weight(1f)){Text("Editar guion")}
+                                Button(onClick={activeId=p.id;tab="Estudio";notice=""},modifier=Modifier.weight(1f)){Text("Estudio")}
+                            }
+                        }
+                    }} 
                 }
             }
-            if (notice.isNotEmpty()) Text(notice)
+            if (notice.isNotEmpty() && !studioActive) Text(notice,style=MaterialTheme.typography.bodySmall)
         }
         }
     }

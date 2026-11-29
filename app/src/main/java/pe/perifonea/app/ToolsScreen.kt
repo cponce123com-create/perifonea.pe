@@ -68,7 +68,7 @@ import java.util.Locale
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         MasterPreset.entries.forEach{p->FilterChip(selected=preset==p.name,onClick={preset=p.name},enabled=!busy,label={Text(p.label)})}
     }
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Recortar silencio inicial/final");Switch(checked=trim,onCheckedChange={trim=it},enabled=!busy)}
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Text("Recortar silencio inicial/final",Modifier.weight(1f).padding(end=8.dp));Switch(checked=trim,onCheckedChange={trim=it},enabled=!busy)}
     Text(String.format(Locale.US,"Velocidad %.2f× (conserva tono)",speed))
     Slider(speed,{speed=it},enabled=!busy,valueRange=.75f..1.5f)
     Text(String.format(Locale.US,"Tono %+.0f semitonos",pitch))

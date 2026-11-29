@@ -19,6 +19,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -70,7 +74,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ColumnScope.StudioScreen(project: Project) {
+fun ColumnScope.StudioScreen(project: Project,onBusyChanged:(Boolean)->Unit={}) {
     val context = LocalContext.current
     val activity = context as? ComponentActivity
     val files = remember(project.id) { StudioFiles(context.applicationContext,project.id) }
@@ -84,6 +88,9 @@ fun ColumnScope.StudioScreen(project: Project) {
     var captureMeter by remember{mutableStateOf(CaptureMeter())}
     var slots by remember { mutableStateOf<Map<StudioSlot,SlotInfo>>(emptyMap()) }
     var busy by remember { mutableStateOf(false) }
+    val busyCallback by rememberUpdatedState(onBusyChanged)
+    SideEffect{busyCallback(busy)}
+    DisposableEffect(Unit){onDispose{busyCallback(false)}}
     var recording by remember { mutableStateOf(false) }
     LaunchedEffect(recording){while(recording){captureMeter=capture.meter.get();delay(80)}}
     var playing by remember { mutableStateOf(false) }
@@ -133,6 +140,9 @@ fun ColumnScope.StudioScreen(project: Project) {
     var addMode by rememberSaveable { mutableStateOf(false) }
     var selectedClip by rememberSaveable { mutableStateOf("") }
     var studioPage by rememberSaveable{mutableStateOf("Editar")}
+    var timelineTools by rememberSaveable{mutableStateOf(false)}
+    var voicePage by rememberSaveable{mutableStateOf("Locutor")}
+    var androidOptions by rememberSaveable{mutableStateOf(false)}
     var trackFilter by rememberSaveable{mutableStateOf(StudioSlot.VOICE.name)}
     var expandedPrimary by rememberSaveable{mutableStateOf("")}
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
@@ -165,7 +175,7 @@ fun ColumnScope.StudioScreen(project: Project) {
     fun append(clip:ExtraClip) {
         require(settings.extras.size<29){"Máximo 29 clips adicionales"}
         change(settings.copy(extras=settings.extras+clip))
-        selectedClip=clip.id
+        selectedClip=clip.id;trackFilter=clip.slot.name
     }
     fun moveClip(id:String,delta:Float){
         val extra=settings.extras.firstOrNull{it.id==id}
@@ -277,49 +287,29 @@ fun ColumnScope.StudioScreen(project: Project) {
     }
     val editable = !busy && !playing && loaded.isSuccess
     val hasAudio=slots.isNotEmpty()||settings.extras.isNotEmpty()
-    Text(project.title,style=MaterialTheme.typography.titleLarge)
-    Text("${project.durationSeconds} s · 48 kHz · ${slots.size+settings.extras.size} clips",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(project.title,style=MaterialTheme.typography.titleMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
+    Text("Objetivo ${project.durationSeconds} s · ${slots.size+settings.extras.size} clips · 48 kHz",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
     val pages=listOf("Editar","Voz","Música y FX","Mezcla","Exportar")
-    ScrollableTabRow(selectedTabIndex=pages.indexOf(studioPage).coerceAtLeast(0),edgePadding=0.dp){
-        pages.forEach{page->Tab(selected=studioPage==page,enabled=!busy,onClick={if(page!="Editar")stopPlayback();studioPage=page},modifier=Modifier.testTag("studio_"+page),text={Text(page,maxLines=1)})}
+    val tabIndex=pages.indexOf(studioPage).coerceAtLeast(0)
+    val compactTabs: @Composable ()->Unit = {
+        pages.forEach{page->Tab(selected=studioPage==page,enabled=!busy,onClick={if(page!="Editar")stopPlayback();studioPage=page},modifier=Modifier.testTag("studio_"+page),text={Text(if(page=="Música y FX")"Música" else page,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelMedium)})}
     }
+    if(LocalConfiguration.current.screenWidthDp>=400 && LocalDensity.current.fontScale<=1.1f)TabRow(selectedTabIndex=tabIndex,tabs=compactTabs)
+    else ScrollableTabRow(selectedTabIndex=tabIndex,edgePadding=0.dp,tabs=compactTabs)
     if(loaded.isFailure) Text("Ajustes dañados: edición deshabilitada para preservar los datos.",color=MaterialTheme.colorScheme.error)
     if(busy&&!recording)LinearProgressIndicator(Modifier.fillMaxWidth())
-    if(message.isNotBlank())Text(message,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.primary)
+    if(message.isNotBlank())Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(message,Modifier.weight(1f),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.primary,maxLines=3,overflow=TextOverflow.Ellipsis);TextButton(onClick={message=""}){Text("Cerrar")}}
     val sectionScroll=rememberScrollState()
     LaunchedEffect(studioPage){sectionScroll.scrollTo(0)}
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(sectionScroll),verticalArrangement=Arrangement.spacedBy(8.dp)){
     if(studioPage=="Editar"){
     if(!hasAudio)Button(enabled=!busy,onClick={studioPage="Voz"},modifier=Modifier.fillMaxWidth()){Text("Crear locución o spot completo")}
     Text("Línea de tiempo",style=MaterialTheme.typography.titleMedium)
-    Timeline(slots,extraInfo,settings,project.durationSeconds,zoom,selectedClip,editable,cursor,markers,{id->selectedClip=id;trackFilter=(settings.extras.firstOrNull{it.id==id}?.slot?.name?:id);if(StudioSlot.entries.any{it.name==id})expandedPrimary=id},{cursor=it.coerceIn(0f,240f)},{id,delta->moveClip(id,delta)})
-    Parameter("Zoom",zoom,1f..4f,editable,String.format(Locale.US,"%.1f×",zoom)){zoom=it}
-    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-        listOf(0f,.1f,.25f,1f).forEach{g->FilterChip(selected=snapGrid==g,onClick={snapGrid=g},enabled=editable,label={Text(if(g==0f)"Libre" else "Imán ${g}s")})}
-    }
-    Text("Cursor: "+formatSeconds(cursor))
-    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-        OutlinedButton(enabled=editable,onClick={cursor=(cursor-.1f).coerceAtLeast(0f)}){Text("−0.1 s")}
-        OutlinedButton(enabled=editable,onClick={cursor=(cursor+.1f).coerceAtMost(240f)}){Text("+0.1 s")}
-        TextButton(enabled=editable&&markers.size<20,onClick={markers=ArrayList((markers+cursor).distinct().sorted())}){Text("Marcar")}
-    }
-    if(markers.isNotEmpty())Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-        markers.forEach{m->FilterChip(selected=cursor==m,onClick={cursor=m},label={Text(formatSeconds(m))})}
-        TextButton(onClick={markers=arrayListOf()}){Text("Limpiar")}
-    }
-
-    Text("Toca para seleccionar · mantén pulsado para mover.",style=MaterialTheme.typography.bodySmall)
-    if(settings!=saved) Text("Cambios en cola de guardado",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
-    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(enabled=editable && undo.isNotEmpty(),onClick={redo=redo+settings; settings=undo.last(); undo=undo.dropLast(1); settingStore.queue(settings)}) {Text("Deshacer")}
-        OutlinedButton(enabled=editable && redo.isNotEmpty(),onClick={undo=undo+settings; settings=redo.last(); redo=redo.dropLast(1); settingStore.queue(settings)}) {Text("Rehacer")}
-    }
-    TextButton(enabled=editable,onClick={saveSettings()}){Text("Guardar ajustes")}
-    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-        Text("Reproducción",style=MaterialTheme.typography.labelLarge)
-        Text(String.format(Locale.US,"%.2f / %.2f s",playPosition/1000f,playDuration/1000f))
-        Slider(value=playPosition.toFloat().coerceIn(0f,playDuration.coerceAtLeast(1).toFloat()),onValueChange={v->playPosition=v.toInt();runCatching{player?.seekTo(playPosition)}},valueRange=0f..playDuration.coerceAtLeast(1).toFloat(),enabled=playing)
-        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+    Timeline(slots,extraInfo,settings,project.durationSeconds,zoom,selectedClip,editable,if(playing)playPosition/1000f else cursor,markers,{id->selectedClip=id;trackFilter=(settings.extras.firstOrNull{it.id==id}?.slot?.name?:id);if(StudioSlot.entries.any{it.name==id})expandedPrimary=id},{cursor=it.coerceIn(0f,240f)},{id,delta->moveClip(id,delta)})
+    Card(Modifier.fillMaxWidth().testTag("studio_transport")){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+        Text(if(playing)String.format(Locale.US,"%.2f / %.2f s",playPosition/1000f,playDuration/1000f)else "Cursor · "+formatSeconds(cursor),style=MaterialTheme.typography.labelLarge)
+        if(playing)Slider(value=playPosition.toFloat().coerceIn(0f,playDuration.coerceAtLeast(1).toFloat()),onValueChange={v->playPosition=v.toInt();runCatching{player?.seekTo(playPosition)}},valueRange=0f..playDuration.coerceAtLeast(1).toFloat(),enabled=playing)
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically){
             Button(enabled=(!busy && loaded.isSuccess && (slots.isNotEmpty() || settings.extras.isNotEmpty())) || playing,onClick={
                 val current=player
                 if(current!=null){if(paused){current.start();paused=false}else{current.pause();paused=true}}
@@ -338,14 +328,40 @@ fun ColumnScope.StudioScreen(project: Project) {
                         player=p;p.isLooping=loopPreview;playDuration=p.duration
                         p.setOnCompletionListener{if(player===p)stopPlayback()}
                         p.setOnErrorListener{_,_,_->stopPlayback();message="Error al reproducir";true}
-                        if(cursor>0f)p.seekTo((cursor*1000).toInt().coerceIn(0,p.duration.coerceAtLeast(0)));p.start();playing=true;paused=false
+                        if(cursor>0f)p.seekTo((cursor*1000).toInt().coerceIn(0,p.duration.coerceAtLeast(0)));p.start();playPosition=p.currentPosition;playing=true;paused=false
                     }catch(e:Exception){stopPlayback();throw e}
                 }
-            }){Text(if(playing && !paused)"Pausar" else if(playing)"Continuar" else "Escuchar")}
-            OutlinedButton(enabled=playing,onClick={stopPlayback()}){Text("Detener")}
-            FilterChip(selected=loopPreview,onClick={loopPreview=!loopPreview;player?.isLooping=loopPreview},label={Text("Bucle")})
+            },modifier=Modifier.weight(1f)){Text(if(playing && !paused)"Pausa" else if(playing)"Seguir" else "Escuchar",style=MaterialTheme.typography.labelMedium)}
+            OutlinedButton(enabled=playing,onClick={stopPlayback()},modifier=Modifier.weight(1f)){Text("Detener",style=MaterialTheme.typography.labelMedium)}
+            FilterChip(selected=loopPreview,onClick={loopPreview=!loopPreview;player?.isLooping=loopPreview},label={Text("Bucle",style=MaterialTheme.typography.labelMedium)})
         }
     }}
+    TextButton(onClick={timelineTools=!timelineTools},modifier=Modifier.fillMaxWidth()){Text(if(timelineTools)"Ocultar ajustes de línea de tiempo" else "Zoom, imán y marcadores")}
+    if(timelineTools){
+    Parameter("Zoom",zoom,1f..4f,editable,String.format(Locale.US,"%.1f×",zoom)){zoom=it}
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        listOf(0f,.1f,.25f,1f).forEach{g->FilterChip(selected=snapGrid==g,onClick={snapGrid=g},enabled=editable,label={Text(if(g==0f)"Libre" else "Imán ${g}s")})}
+    }
+    Text("Cursor: "+formatSeconds(cursor))
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        OutlinedButton(enabled=editable,onClick={cursor=(cursor-.1f).coerceAtLeast(0f)}){Text("−0.1 s")}
+        OutlinedButton(enabled=editable,onClick={cursor=(cursor+.1f).coerceAtMost(240f)}){Text("+0.1 s")}
+        TextButton(enabled=editable&&markers.size<20,onClick={markers=ArrayList((markers+cursor).distinct().sorted())}){Text("Marcar")}
+    }
+    if(markers.isNotEmpty())Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+        markers.forEach{m->FilterChip(selected=cursor==m,onClick={cursor=m},label={Text(formatSeconds(m))})}
+        TextButton(onClick={markers=arrayListOf()}){Text("Limpiar")}
+    }
+
+    Text("Toca para seleccionar · mantén pulsado para mover.",style=MaterialTheme.typography.bodySmall)
+    }
+    if(settings!=saved) Text("Cambios en cola de guardado",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+        OutlinedButton(enabled=editable && undo.isNotEmpty(),onClick={redo=redo+settings; settings=undo.last(); undo=undo.dropLast(1); settingStore.queue(settings)},modifier=Modifier.weight(1f)) {Text("Deshacer",style=MaterialTheme.typography.labelMedium)}
+        OutlinedButton(enabled=editable && redo.isNotEmpty(),onClick={undo=undo+settings; settings=redo.last(); redo=redo.dropLast(1); settingStore.queue(settings)},modifier=Modifier.weight(1f)) {Text("Rehacer",style=MaterialTheme.typography.labelMedium)}
+    }
+    TextButton(enabled=editable,onClick={saveSettings()}){Text("Guardar ajustes")}
+
 
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         StudioSlot.entries.forEach{slot->
@@ -437,7 +453,7 @@ fun ColumnScope.StudioScreen(project: Project) {
                         }
                     }){Text("Crear copia con velocidad y tono")}
                     OutlinedButton(enabled=editable && settings.extras.size<29,onClick={append(clip.copy(id=UUID.randomUUID().toString(),label=clip.label+" · copia",edit=t.copy(solo=false)))}){Text("Duplicar")}
-                    OutlinedButton(enabled=editable && info!=null && settings.extras.size<29,onClick={
+                    OutlinedButton(enabled=editable && info!=null && settings.extras.size<29 && cursor>t.offsetSeconds && cursor<TimelinePrecision.end(t,info.seconds.toFloat()),onClick={
                         val result=runCatching{ClipOperations.splitAt(t,requireNotNull(info).seconds.toFloat(),cursor)}
                         result.onSuccess{(left,right)->
                             val second=clip.copy(id=UUID.randomUUID().toString(),edit=right,label=clip.label+" · B")
@@ -455,14 +471,20 @@ fun ColumnScope.StudioScreen(project: Project) {
     }
     }
     if(studioPage=="Voz"){
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
+        listOf("Locutor","Grabar","Catálogo").forEach{page->FilterChip(selected=voicePage==page,enabled=!busy,onClick={voicePage=page},modifier=Modifier.testTag("voice_"+page),label={Text(page)})}
+    }
+    if(voicePage=="Catálogo"){
     NeuralVoicePanel(installedNeural,selectedNeural,busy,neuralProgress,neuralStatus,{v->
         if(!busy){busy=true;neuralProgress=0f;neuralStatus="Conectando…";downloadJob=scope.launch{
-            try{neural.install(v){fraction,status->withContext(Dispatchers.Main){neuralProgress=fraction;neuralStatus=status}};installedNeural=NeuralVoice.entries.filter{neural.installed(it)}.toSet();selectNeural(v);message="Voz instalada: "+v.label}
+            try{neural.install(v){fraction,status->withContext(Dispatchers.Main){neuralProgress=fraction;neuralStatus=status}};installedNeural=NeuralVoice.entries.filter{neural.installed(it)}.toSet();selectNeural(v);message="Voz instalada: "+v.label;voicePage="Locutor"}
             catch(e:CancellationException){message="Descarga cancelada";throw e}catch(e:Exception){message=e.localizedMessage?:"No se pudo instalar la voz"}
             finally{neuralProgress=null;busy=false;downloadJob=null}
         }}
-    },{selectNeural(it)},{removeVoice=it},{downloadJob?.cancel()})
+    },{selectNeural(it);voicePage="Locutor"},{removeVoice=it},{downloadJob?.cancel()})
     removeVoice?.let{v->AlertDialog(onDismissRequest={removeVoice=null},title={Text("Eliminar voz "+v.label+"?")},text={Text("Tus locuciones y proyectos se conservan.")},confirmButton={TextButton(onClick={removeVoice=null;runTask{withContext(Dispatchers.IO){neural.remove(v)};installedNeural=NeuralVoice.entries.filter{neural.installed(it)}.toSet();if(neuralChoice==v.name)selectNeural(null)}}){Text("Eliminar")}},dismissButton={TextButton(onClick={removeVoice=null}){Text("Cancelar")}})}
+    }
+    if(voicePage=="Grabar"){
     if(project.script.isNotBlank()) Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { Text("Guion de locución",style=MaterialTheme.typography.titleMedium); Text(project.script) } }
     OutlinedButton(enabled=project.script.isNotBlank(),onClick={teleprompter=true},modifier=Modifier.fillMaxWidth()){Text("Abrir teleprompter")}
     Button(onClick = {
@@ -480,13 +502,17 @@ fun ColumnScope.StudioScreen(project: Project) {
             OutlinedButton(enabled=capture.running.get(),onClick={capturePaused=!capturePaused;capture.paused.set(capturePaused)}){Text(if(capturePaused)"Continuar toma"else "Pausar toma")}
         }}
     }
+    }
+    if(voicePage=="Locutor"){
     Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Text("Locutor offline",style=MaterialTheme.typography.titleLarge)
-        if(selectedNeural!=null)TextButton(enabled=!busy,onClick={selectNeural(null)}){Text("Usar voces de Android en su lugar")}
+        Text(selectedNeural?.let{"Voz neuronal: "+it.label+" · "+it.accent}?: "Voz del sistema Android",style=MaterialTheme.typography.bodyMedium)
+        OutlinedButton(enabled=!busy,onClick={voicePage="Catálogo"},modifier=Modifier.fillMaxWidth()){Text("Elegir o descargar voz neuronal")}
+        TextButton(enabled=!busy,onClick={androidOptions=!androidOptions}){Text(if(androidOptions)"Ocultar opciones Android" else "Opciones de voz Android")}
+        if(androidOptions){
+        if(selectedNeural!=null)TextButton(enabled=!busy,onClick={selectNeural(null)}){Text("Usar voces de Android")}
         Text("${voices.size} voces offline disponibles",style=MaterialTheme.typography.bodySmall)
         if(voiceStatus.isNotBlank()) Text(voiceStatus)
-        OutlinedButton(enabled=!busy,onClick={dictionaryOpen=true}){Text("Diccionario de pronunciación")}
-        if(dictionaryOpen)PronunciationDialog(pronunciation){dictionaryOpen=false}
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
             OutlinedButton(enabled=!busy,onClick={voicePicker=true},modifier=Modifier.weight(1f)){Text("Elegir voz")}
             OutlinedButton(enabled=!busy,onClick={manageVoices(true)},modifier=Modifier.weight(1f)){Text("Descargar voces",style=MaterialTheme.typography.labelMedium)}
@@ -501,6 +527,9 @@ fun ColumnScope.StudioScreen(project: Project) {
         if(voicePicker)VoicePickerDialog(allVoices,selectedVoice,{v->selectNeural(null);selectedVoice=v.name;voicePrefs.edit().putString("name:"+requestedEngine,v.name).apply();voicePicker=false},{voicePicker=false;manageVoices(true)},{voicePicker=false})
         Button(enabled=!busy,onClick={latinPacks=true},modifier=Modifier.fillMaxWidth()){Text("Voces neuronales latinas · APK completo")}
         if(latinPacks)LatinVoicePacksDialog({url->runCatching{LatinVoicePacks.open(context,url)}.onFailure{message="No se pudo abrir la descarga"}},{latinPacks=false})
+        }
+        TextButton(enabled=!busy,onClick={dictionaryOpen=true}){Text("Diccionario de pronunciación")}
+        if(dictionaryOpen)PronunciationDialog(pronunciation){dictionaryOpen=false}
         val selected=voices.firstOrNull{it.name==selectedVoice}
         suspend fun synthesizeVoice(text:String,rate:Float,temp:java.io.File){
             if(selectedNeural!=null)neural.generate(selectedNeural,text,rate,speechPitch,temp)
@@ -509,7 +538,7 @@ fun ColumnScope.StudioScreen(project: Project) {
         if(selectedNeural!=null||selected!=null){
             Button(enabled=!busy && !playing && loaded.isSuccess && project.script.isNotBlank() && settings.extras.size<=25,onClick={autoSpot=true},modifier=Modifier.fillMaxWidth()){Text("Crear spot completo automáticamente")}
             if(autoSpot)AlertDialog(onDismissRequest={autoSpot=false},title={Text("Producción automática")},text={
-                Column(verticalArrangement=Arrangement.spacedBy(5.dp)){
+                Column(Modifier.heightIn(max=340.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(5.dp)){
                     Text("Añade una locución, música y dos efectos editables. No borra tus audios. Si ya existen otras pistas pueden superponerse.")
                     BedStyle.entries.forEach{style->FilterChip(selected=autoStyle==style.name,onClick={autoStyle=style.name},label={Text(style.label)})}
                 }
@@ -585,6 +614,7 @@ fun ColumnScope.StudioScreen(project: Project) {
             },modifier=Modifier.fillMaxWidth()){Text("Añadir locución")}
         }
     } }
+    }
     }
     if(studioPage=="Música y FX"){
     Text("Asistente de producción",style=MaterialTheme.typography.titleLarge)
@@ -701,16 +731,16 @@ fun ColumnScope.StudioScreen(project: Project) {
 }
 private fun formatSeconds(v:Float)=String.format(Locale.US,"%.2f s",v)
 @Composable private fun Option(label:String,value:Boolean,enabled:Boolean,onChange:(Boolean)->Unit){
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-        Text(label,Modifier.weight(1f).padding(top=10.dp)); Switch(checked=value,onCheckedChange=onChange,enabled=enabled)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+        Text(label,Modifier.weight(1f).padding(end=8.dp),style=MaterialTheme.typography.bodyMedium); Switch(checked=value,onCheckedChange=onChange,enabled=enabled)
     }
 }
 private data class VisualClip(val id:String,val slot:StudioSlot,val info:SlotInfo,val edit:TrackEdit){
     val duration get()=info.seconds.toFloat()*(edit.trimEnd-edit.trimStart)
 }
 @Composable private fun Timeline(slots:Map<StudioSlot,SlotInfo>,extraInfo:Map<String,SlotInfo>,settings:StudioSettings,target:Int,zoom:Float,selected:String,enabled:Boolean,cursor:Float,markers:List<Float>,onSelect:(String)->Unit,onCursor:(Float)->Unit,onMove:(String,Float)->Unit){
-    val clips=StudioSlot.entries.mapNotNull{s->slots[s]?.let{VisualClip(s.name,s,it,settings.tracks.getValue(s))}}+
-        settings.extras.mapNotNull{c->extraInfo[c.assetId]?.let{VisualClip(c.id,c.slot,it,c.edit)}}
+    val clips=remember(slots,extraInfo,settings){StudioSlot.entries.mapNotNull{s->slots[s]?.let{VisualClip(s.name,s,it,settings.tracks.getValue(s))}}+
+        settings.extras.mapNotNull{c->extraInfo[c.assetId]?.let{VisualClip(c.id,c.slot,it,c.edit)}}}
     val span=maxOf(target.toFloat(),clips.maxOfOrNull{it.edit.offsetSeconds+it.duration}?:0f,1f)
     val grid=MaterialTheme.colorScheme.outlineVariant
     val colors=listOf(MaterialTheme.colorScheme.primary,MaterialTheme.colorScheme.tertiary,MaterialTheme.colorScheme.secondary)
@@ -726,11 +756,16 @@ private data class VisualClip(val id:String,val slot:StudioSlot,val info:SlotInf
         val time=at.x/width*currentSpan
         return currentClips.asReversed().firstOrNull{it.slot.ordinal==row && time>=it.edit.offsetSeconds && time<=it.edit.offsetSeconds+it.duration}
     }
-    BoxWithConstraints(Modifier.fillMaxWidth()){
+    Row(Modifier.fillMaxWidth().testTag("studio_timeline")){
+        Column(Modifier.width(58.dp)){
+            Box(Modifier.height(24.dp))
+            StudioSlot.entries.forEach{slot->Box(Modifier.fillMaxWidth().height(48.dp),contentAlignment=Alignment.CenterStart){Text(slot.title,style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis,color=colors[slot.ordinal])}}
+        }
+        BoxWithConstraints(Modifier.weight(1f)){
         val contentWidth=maxWidth*zoom
         Column(Modifier.horizontalScroll(rememberScrollState()).width(contentWidth)){
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("0 s");Text(formatSeconds(span/2));Text(formatSeconds(span))}
-            Canvas(Modifier.fillMaxWidth().height(150.dp)
+            Row(Modifier.fillMaxWidth().height(24.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("0 s",style=MaterialTheme.typography.labelSmall);Text(formatSeconds(span/2),style=MaterialTheme.typography.labelSmall);Text(formatSeconds(span),style=MaterialTheme.typography.labelSmall)}
+            Canvas(Modifier.fillMaxWidth().height(144.dp)
                 .pointerInput(enabled){
                     if(enabled)detectTapGestures{at->setCursor(at.x/size.width*currentSpan);hit(at,size.width.toFloat(),size.height.toFloat())?.let{select(it.id)}}
                 }
@@ -742,6 +777,7 @@ private data class VisualClip(val id:String,val slot:StudioSlot,val info:SlotInf
                     ){change,amount->if(dragging.isNotEmpty()){change.consume();dragSeconds+=amount.x/size.width*currentSpan}}
                 }){
                 val row=size.height/3f
+                for(i in 1..2){val y=row*i;drawLine(grid,Offset(0f,y),Offset(size.width,y),strokeWidth=1.dp.toPx())}
                 for(i in 0..8){val x=size.width*i/8;drawLine(grid,Offset(x,0f),Offset(x,size.height),strokeWidth=1.dp.toPx())}
                 for(c in clips){
                     val t=c.edit
@@ -750,6 +786,7 @@ private data class VisualClip(val id:String,val slot:StudioSlot,val info:SlotInf
                     val color=colors[c.slot.ordinal].copy(alpha=if(t.muted).25f else .9f)
                     drawRect(color.copy(alpha=.26f),Offset(x,y+2.dp.toPx()),Size(w.coerceAtLeast(1f),row-4.dp.toPx()))
                     val peaks=c.info.peaks
+                    if(peaks.isEmpty())continue
                     val from=(peaks.size*t.trimStart).toInt().coerceIn(0,peaks.lastIndex)
                     val to=(peaks.size*t.trimEnd).toInt().coerceIn(from+1,peaks.size)
                     for(i in from until to){val px=x+(i-from+.5f)*w/(to-from);val h=peaks[i]*row*.43f;drawLine(color,Offset(px,y+row/2-h),Offset(px,y+row/2+h),strokeWidth=1.5.dp.toPx())}
@@ -760,5 +797,5 @@ private data class VisualClip(val id:String,val slot:StudioSlot,val info:SlotInf
             }
         }
     }
-    Text("Locución · Música · Efectos (de arriba abajo)",style=MaterialTheme.typography.bodySmall)
+    }
 }
