@@ -147,4 +147,37 @@ class StudioFiles(private val context: Context, projectId: String) {
             requireNotNull(context.contentResolver.openOutputStream(uri,"wt")){"No se pudo abrir destino"}.use{out->temp.inputStream().use{it.copyTo(out)}}
         }finally{temp.delete()}
     }
+    /** Aligned dry stems: preserve clip edits, do not independently master or apply bus effects. */
+    fun exportStems(settings:StudioSettings,targetSeconds:Int,uri:Uri,checkpoint:()->Unit={}){
+        val all=StudioSlot.entries.flatMap{slot->
+            val primary=if(file(slot).isFile)listOf(Triple(slot,file(slot),settings.tracks.getValue(slot)))else emptyList()
+            primary+settings.extras.filter{it.slot==slot}.map{Triple(slot,asset(it.assetId),it.edit)}
+        }
+        require(all.isNotEmpty())
+        val frames=if(settings.exactDuration)targetSeconds.coerceIn(1,240)*48000 else all.maxOf{(_,source,t)->
+            WaveSource(source).use{w->(t.offsetSeconds*48000).toInt()+((t.trimEnd-t.trimStart)*w.outputFrames).toInt().coerceAtLeast(1)}
+        }.coerceAtMost(11520000)
+        val temp=File.createTempFile("stems",".zip",dir)
+        try{
+            java.util.zip.ZipOutputStream(temp.outputStream().buffered()).use{zip->
+                for(slot in StudioSlot.entries){
+                    checkpoint()
+                    val layers=all.filter{it.first==slot}.map{(_,source,t)->WaveLayer(source,if(t.muted)0f else t.gain,(t.offsetSeconds*48000).toInt(),t.trimStart,t.trimEnd,t.fadeIn,t.fadeOut,t.pan,LayerRole.valueOf(slot.name))}
+                    zip.putNextEntry(java.util.zip.ZipEntry(slot.name.lowercase()+".wav"))
+                    if(layers.isEmpty())WavWriter.write(zip,48000,frames){_,n->checkpoint();FloatArray(n*2)}
+                    else WaveMix.render(layers,zip,MixOptions(targetFrames=frames),checkpoint)
+                    zip.closeEntry()
+                }
+            }
+            requireNotNull(context.contentResolver.openOutputStream(uri,"wt")).use{out->temp.inputStream().use{it.copyTo(out)}}
+        }finally{temp.delete()}
+    }
+    fun shareAac(settings:StudioSettings,targetSeconds:Int,bitrate:Int,checkpoint:()->Unit={}):File{
+        val preview=mix(settings,targetSeconds,checkpoint)
+        val dir=File(context.cacheDir,"shared_spots").apply{mkdirs()}
+        val now=System.currentTimeMillis()
+        dir.listFiles()?.filter{it.isFile&&it.lastModified()<now-86400000L}?.forEach{it.delete()}
+        val target=File.createTempFile("Perifonea-",".m4a",dir)
+        try{AacExport.encode(preview,target,bitrate);return target}catch(e:Exception){target.delete();throw e}
+    }
 }

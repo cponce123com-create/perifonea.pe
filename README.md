@@ -1,4 +1,4 @@
-# Perifonea.pe — 0.15.1
+# Perifonea.pe — 0.16.0
 Estudio Android nativo Kotlin/Compose, offline.
 - Seis estilos de guion, contacto y eslogan opcionales, ejemplo Marcianos Gómez, estimación de lectura y búsqueda de proyectos. Normalización de soles y teléfonos etiquetados para TTS. Teleprompter con velocidad y tamaño ajustables.
 - Grabación, importación WAV PCM16 mono/estéreo, forma de onda y exportación WAV 48 kHz.
@@ -25,3 +25,5 @@ Estudio Android nativo Kotlin/Compose, offline.
 Ver [docs/AUDIT_0121.md](docs/AUDIT_0121.md). No declarar listo para producción ni APK disponible sin CI verde y pruebas físicas.
 
 Objetivo y evidencia de calidad por módulo: [docs/QUALITY_95.md](docs/QUALITY_95.md). CI incluye instrumentación en emulador; aún no se ha comprobado su ejecución.
+
+Editor: cursor, división de clips principales y adicionales, imán configurable, marcadores de sesión, reasignación de pista, compartir M4A por FileProvider y ZIP de tres stems alineados sin DSP global (protección de pico independiente).

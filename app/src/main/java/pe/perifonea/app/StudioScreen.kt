@@ -43,6 +43,7 @@ import pe.perifonea.audio.DetailedMetrics
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import pe.perifonea.audio.ClipOperations
+import pe.perifonea.audio.TimelinePrecision
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Color
@@ -95,6 +96,9 @@ fun StudioScreen(project: Project) {
     var addMode by rememberSaveable { mutableStateOf(false) }
     var selectedClip by rememberSaveable { mutableStateOf("") }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    var cursor by rememberSaveable{mutableFloatStateOf(0f)}
+    var snapGrid by rememberSaveable{mutableFloatStateOf(.1f)}
+    var markers by rememberSaveable{mutableStateOf(arrayListOf<Float>())}
     var extraInfo by remember { mutableStateOf<Map<String,SlotInfo>>(emptyMap()) }
     val settingStore=remember(project.id) { StudioSettingsStore(context.applicationContext,project.id) }
     val loaded=remember(settingStore) { runCatching { settingStore.read() } }
@@ -125,8 +129,8 @@ fun StudioScreen(project: Project) {
     }
     fun moveClip(id:String,delta:Float){
         val extra=settings.extras.firstOrNull{it.id==id}
-        if(extra!=null)editExtra(id,ClipOperations.move(extra.edit,delta))
-        else StudioSlot.entries.firstOrNull{it.name==id}?.let{edit(it,ClipOperations.move(settings.tracks.getValue(it),delta))}
+        if(extra!=null)editExtra(id,extra.edit.copy(offsetSeconds=TimelinePrecision.snap(extra.edit.offsetSeconds+delta,snapGrid)))
+        else StudioSlot.entries.firstOrNull{it.name==id}?.let{edit(it,settings.tracks.getValue(it).let{t->t.copy(offsetSeconds=TimelinePrecision.snap(t.offsetSeconds+delta,snapGrid))})}
     }
     fun stopPlayback() { val p=player;player=null;playing=false;paused=false;playPosition=0;playDuration=0;runCatching{p?.release()};focus?.let{audioManager.abandonAudioFocusRequest(it)};focus=null }
     fun runTask(action: suspend () -> Unit) {
@@ -175,6 +179,13 @@ fun StudioScreen(project: Project) {
             val snapshot=settings
             withContext(Dispatchers.IO){val job=currentCoroutineContext();files.exportAac(snapshot,project.durationSeconds,uri,aacBitrate){job.ensureActive()}}
             message="Audio M4A exportado"
+        }
+    }
+    val stemsExporter=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){uri->
+        if(uri!=null)runTask{
+            val snapshot=settings
+            withContext(Dispatchers.IO){val job=currentCoroutineContext();files.exportStems(snapshot,project.durationSeconds,uri){job.ensureActive()}}
+            message="Pistas separadas exportadas"
         }
     }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri ->
@@ -241,7 +252,7 @@ fun StudioScreen(project: Project) {
                         player=p;p.isLooping=loopPreview;playDuration=p.duration
                         p.setOnCompletionListener{if(player===p)stopPlayback()}
                         p.setOnErrorListener{_,_,_->stopPlayback();message="Error al reproducir";true}
-                        p.start();playing=true;paused=false
+                        if(cursor>0f)p.seekTo((cursor*1000).toInt().coerceIn(0,p.duration.coerceAtLeast(0)));p.start();playing=true;paused=false
                     }catch(e:Exception){stopPlayback();throw e}
                 }
             }){Text(if(playing && !paused)"Pausar" else if(playing)"Continuar" else "Escuchar")}
@@ -352,8 +363,21 @@ fun StudioScreen(project: Project) {
     val editable = !busy && !playing && loaded.isSuccess
     Text("Línea de tiempo",style=MaterialTheme.typography.titleLarge)
     Parameter("Zoom",zoom,1f..4f,editable,String.format(Locale.US,"%.1f×",zoom)){zoom=it}
-    Timeline(slots,extraInfo,settings,project.durationSeconds,zoom,selectedClip,editable,{selectedClip=it},{id,delta->moveClip(id,delta)})
-    Text("Mantén presionado y arrastra horizontalmente un clip. Toca para seleccionarlo. Desplaza la vista con el zoom.")
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        listOf(0f,.1f,.25f,1f).forEach{g->FilterChip(selected=snapGrid==g,onClick={snapGrid=g},enabled=editable,label={Text(if(g==0f)"Libre" else "Imán ${g}s")})}
+    }
+    Text("Cursor: "+formatSeconds(cursor))
+    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        OutlinedButton(enabled=editable,onClick={cursor=(cursor-.1f).coerceAtLeast(0f)}){Text("−0.1 s")}
+        OutlinedButton(enabled=editable,onClick={cursor=(cursor+.1f).coerceAtMost(240f)}){Text("+0.1 s")}
+        TextButton(enabled=editable&&markers.size<20,onClick={markers=ArrayList((markers+cursor).distinct().sorted())}){Text("Marcar")}
+    }
+    if(markers.isNotEmpty())Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+        markers.forEach{m->FilterChip(selected=cursor==m,onClick={cursor=m},label={Text(formatSeconds(m))})}
+        TextButton(onClick={markers=arrayListOf()}){Text("Limpiar")}
+    }
+    Timeline(slots,extraInfo,settings,project.durationSeconds,zoom,selectedClip,editable,cursor,markers,{selectedClip=it},{cursor=it.coerceIn(0f,240f)},{id,delta->moveClip(id,delta)})
+    Text("Toca para situar el cursor y seleccionar. Mantén presionado para mover clips. Marcadores temporales de esta sesión.")
     if(settings!=saved) Text("Cambios autoguardados en cola; usa Guardar para confirmar escritura",color=MaterialTheme.colorScheme.primary)
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         OutlinedButton(enabled=editable && undo.isNotEmpty(),onClick={redo=redo+settings; settings=undo.last(); undo=undo.dropLast(1); settingStore.queue(settings)}) {Text("Deshacer")}
@@ -382,6 +406,16 @@ fun StudioScreen(project: Project) {
             OutlinedButton(enabled=editable,onClick={edit(slot,TrackEdit(gain=slot.defaultGain))}){Text("Restablecer ajustes")}
             OutlinedButton(enabled=editable && settings.extras.size<29,onClick={addMode=true;pending=slot.name;importer.launch(arrayOf("audio/*","video/*","application/octet-stream"))}){Text("Añadir otro audio")}
             OutlinedButton(enabled=editable && settings.extras.size<29,onClick={librarySlot=slot.name}){Text("Añadir desde fonoteca")}
+            if(info!=null) OutlinedButton(enabled=editable && settings.extras.size<29 && cursor>t.offsetSeconds && cursor<TimelinePrecision.end(t,info.seconds.toFloat()),onClick={
+                runTask{
+                    val (left,right)=ClipOperations.splitAt(t,info.seconds.toFloat(),cursor)
+                    val copy=withContext(Dispatchers.IO){files.copyPrimary(slot)}
+                    extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(listOf(copy))}
+                    val second=copy.copy(edit=right)
+                    change(settings.copy(tracks=settings.tracks+(slot to left),extras=settings.extras+second))
+                    selectedClip=second.id;message="Clip dividido en el cursor"
+                }
+            }){Text("Dividir principal en cursor")}
             if(info!=null) OutlinedButton(enabled=editable && settings.extras.size<29,onClick={
                 runTask{
                     val copy=withContext(Dispatchers.IO){files.copyPrimary(slot)}
@@ -427,13 +461,16 @@ fun StudioScreen(project: Project) {
                     }){Text("Crear copia con velocidad y tono")}
                     OutlinedButton(enabled=editable && settings.extras.size<29,onClick={append(clip.copy(id=UUID.randomUUID().toString(),label=clip.label+" · copia",edit=t.copy(solo=false)))}){Text("Duplicar")}
                     OutlinedButton(enabled=editable && info!=null && settings.extras.size<29,onClick={
-                        val result=runCatching{ClipOperations.split(t,requireNotNull(info).seconds.toFloat())}
+                        val result=runCatching{ClipOperations.splitAt(t,requireNotNull(info).seconds.toFloat(),cursor)}
                         result.onSuccess{(left,right)->
                             val second=clip.copy(id=UUID.randomUUID().toString(),edit=right,label=clip.label+" · B")
                             change(settings.copy(extras=settings.extras.flatMap{if(it.id==clip.id)listOf(it.copy(edit=left),second)else listOf(it)}))
                             selectedClip=second.id
                         }.onFailure{message=it.message.orEmpty()}
-                    }){Text("Dividir por la mitad")}
+                    }){Text("Dividir en cursor")}
+                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                        StudioSlot.entries.forEach{destination->FilterChip(selected=clip.slot==destination,onClick={change(settings.copy(extras=settings.extras.map{if(it.id==clip.id)it.copy(slot=destination)else it}))},enabled=editable,label={Text(destination.title)})}
+                    }
                     TextButton(enabled=editable,onClick={change(settings.copy(extras=settings.extras.filterNot{it.id==clip.id}));selectedClip=""}){Text("Quitar clip (deshacer disponible)")}
                 }
             }}
@@ -506,6 +543,14 @@ fun StudioScreen(project: Project) {
     Option("Exportar duración objetivo exacta",settings.exactDuration,editable){change(settings.copy(exactDuration=it))}
     Text("La duración exacta recorta o rellena con silencio; no acelera la voz. Los ajustes se encolan automáticamente; el guardado manual confirma la escritura.")
     Button(enabled=!busy && loaded.isSuccess && (slots.isNotEmpty() || settings.extras.isNotEmpty()),onClick={ exporter.launch("Perifonea-spot.wav") },modifier=Modifier.fillMaxWidth()){ Text("Exportar mezcla WAV") }
+    OutlinedButton(enabled=editable&&(slots.isNotEmpty()||settings.extras.isNotEmpty()),onClick={stemsExporter.launch("Perifonea-pistas.zip")},modifier=Modifier.fillMaxWidth()){Text("Exportar pistas separadas ZIP")}
+    OutlinedButton(enabled=editable&&(slots.isNotEmpty()||settings.extras.isNotEmpty()),onClick={
+        runTask{
+            val snapshot=settings
+            val shared=withContext(Dispatchers.IO){val job=currentCoroutineContext();files.shareAac(snapshot,project.durationSeconds,aacBitrate){job.ensureActive()}}
+            AudioSharing.open(context,shared)
+        }
+    },modifier=Modifier.fillMaxWidth()){Text("Compartir spot M4A")}
     Text("Calidad AAC")
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         listOf(96000,128000,160000,192000).forEach{b->FilterChip(selected=aacBitrate==b,onClick={aacBitrate=b},enabled=!busy,label={Text("${b/1000} kbps")})}
@@ -528,7 +573,7 @@ private fun formatSeconds(v:Float)=String.format(Locale.US,"%.2f s",v)
 private data class VisualClip(val id:String,val slot:StudioSlot,val info:SlotInfo,val edit:TrackEdit){
     val duration get()=info.seconds.toFloat()*(edit.trimEnd-edit.trimStart)
 }
-@Composable private fun Timeline(slots:Map<StudioSlot,SlotInfo>,extraInfo:Map<String,SlotInfo>,settings:StudioSettings,target:Int,zoom:Float,selected:String,enabled:Boolean,onSelect:(String)->Unit,onMove:(String,Float)->Unit){
+@Composable private fun Timeline(slots:Map<StudioSlot,SlotInfo>,extraInfo:Map<String,SlotInfo>,settings:StudioSettings,target:Int,zoom:Float,selected:String,enabled:Boolean,cursor:Float,markers:List<Float>,onSelect:(String)->Unit,onCursor:(Float)->Unit,onMove:(String,Float)->Unit){
     val clips=StudioSlot.entries.mapNotNull{s->slots[s]?.let{VisualClip(s.name,s,it,settings.tracks.getValue(s))}}+
         settings.extras.mapNotNull{c->extraInfo[c.assetId]?.let{VisualClip(c.id,c.slot,it,c.edit)}}
     val span=maxOf(target.toFloat(),clips.maxOfOrNull{it.edit.offsetSeconds+it.duration}?:0f,1f)
@@ -537,6 +582,7 @@ private data class VisualClip(val id:String,val slot:StudioSlot,val info:SlotInf
     val currentClips by rememberUpdatedState(clips)
     val currentSpan by rememberUpdatedState(span)
     val select by rememberUpdatedState(onSelect)
+    val setCursor by rememberUpdatedState(onCursor)
     val move by rememberUpdatedState(onMove)
     var dragging by remember{mutableStateOf("")}
     var dragSeconds by remember{mutableFloatStateOf(0f)}
@@ -551,7 +597,7 @@ private data class VisualClip(val id:String,val slot:StudioSlot,val info:SlotInf
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("0 s");Text(formatSeconds(span/2));Text(formatSeconds(span))}
             Canvas(Modifier.fillMaxWidth().height(150.dp)
                 .pointerInput(enabled){
-                    if(enabled)detectTapGestures{at->hit(at,size.width.toFloat(),size.height.toFloat())?.let{select(it.id)}}
+                    if(enabled)detectTapGestures{at->setCursor(at.x/size.width*currentSpan);hit(at,size.width.toFloat(),size.height.toFloat())?.let{select(it.id)}}
                 }
                 .pointerInput(enabled){
                     if(enabled)detectDragGesturesAfterLongPress(
@@ -574,6 +620,8 @@ private data class VisualClip(val id:String,val slot:StudioSlot,val info:SlotInf
                     for(i in from until to){val px=x+(i-from+.5f)*w/(to-from);val h=peaks[i]*row*.43f;drawLine(color,Offset(px,y+row/2-h),Offset(px,y+row/2+h),strokeWidth=1.5.dp.toPx())}
                     if(c.id==selected)drawRect(Color.White,Offset(x,y+2.dp.toPx()),Size(w.coerceAtLeast(1f),row-4.dp.toPx()),style=Stroke(1.5.dp.toPx()))
                 }
+                markers.filter{it<=span}.forEach{m->val x=size.width*m/span;drawLine(Color(0xFFFFC66B),Offset(x,0f),Offset(x,size.height),strokeWidth=1.dp.toPx())}
+                if(cursor<=span){val x=size.width*cursor/span;drawLine(Color.White,Offset(x,0f),Offset(x,size.height),strokeWidth=2.dp.toPx())}
             }
         }
     }

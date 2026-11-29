@@ -11,6 +11,8 @@ object ClipOperations {
         val right=edit.copy(trimStart=point,offsetSeconds=offset,fadeIn=0f)
         return left to right
     }
+    fun splitAt(edit:TrackEdit,sourceSeconds:Float,cursor:Float):Pair<TrackEdit,TrackEdit> =
+        split(edit,sourceSeconds,TimelinePrecision.fractionAt(edit,sourceSeconds,cursor))
     fun move(edit:TrackEdit,deltaSeconds:Float):TrackEdit {
         require(deltaSeconds.isFinite())
         return edit.copy(offsetSeconds=(edit.offsetSeconds+deltaSeconds).coerceIn(0f,120f))
