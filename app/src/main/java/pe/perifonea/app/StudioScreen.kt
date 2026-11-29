@@ -5,6 +5,10 @@ import android.content.Intent
 import android.provider.Settings
 import android.content.pm.PackageManager
 import android.media.MediaPlayer
+import android.media.AudioManager
+import android.media.AudioFocusRequest
+import android.media.AudioAttributes
+import android.content.Context
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,6 +37,11 @@ import pe.perifonea.audio.TrackEdit
 import pe.perifonea.audio.MasterPreset
 import pe.perifonea.audio.AudioMeter
 import pe.perifonea.audio.AudioMetrics
+import pe.perifonea.audio.VoiceFx
+import pe.perifonea.audio.LoudnessMeter
+import pe.perifonea.audio.DetailedMetrics
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import pe.perifonea.audio.ClipOperations
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -92,6 +101,15 @@ fun StudioScreen(project: Project) {
     var undo by remember { mutableStateOf<List<StudioSettings>>(emptyList()) }
     var redo by remember { mutableStateOf<List<StudioSettings>>(emptyList()) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
+    val audioManager=remember{context.getSystemService(Context.AUDIO_SERVICE) as AudioManager}
+    var focus by remember{mutableStateOf<AudioFocusRequest?>(null)}
+    var paused by remember{mutableStateOf(false)}
+    var playPosition by remember{mutableIntStateOf(0)}
+    var playDuration by remember{mutableIntStateOf(0)}
+    var loopPreview by rememberSaveable{mutableStateOf(false)}
+    LaunchedEffect(player,playing,paused){
+        while(playing && !paused){val p=player?:break;playPosition=runCatching{p.currentPosition}.getOrDefault(0);delay(100)}
+    }
     fun change(next: StudioSettings) {
         if(!loaded.isSuccess || settings==next) return
         undo=(undo+settings).takeLast(40); redo=emptyList(); settings=next; settingStore.queue(next)
@@ -108,7 +126,7 @@ fun StudioScreen(project: Project) {
         if(extra!=null)editExtra(id,ClipOperations.move(extra.edit,delta))
         else StudioSlot.entries.firstOrNull{it.name==id}?.let{edit(it,ClipOperations.move(settings.tracks.getValue(it),delta))}
     }
-    fun stopPlayback() { val p = player; player = null; playing = false; runCatching { p?.release() } }
+    fun stopPlayback() { val p=player;player=null;playing=false;paused=false;playPosition=0;playDuration=0;runCatching{p?.release()};focus?.let{audioManager.abandonAudioFocusRequest(it)};focus=null }
     fun runTask(action: suspend () -> Unit) {
         if(busy) return
         busy = true; message = ""; stopPlayback()
@@ -153,14 +171,14 @@ fun StudioScreen(project: Project) {
     val aacExporter=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")){uri->
         if(uri!=null)runTask{
             val snapshot=settings
-            withContext(Dispatchers.IO){files.exportAac(snapshot,project.durationSeconds,uri,aacBitrate)}
+            withContext(Dispatchers.IO){val job=currentCoroutineContext();files.exportAac(snapshot,project.durationSeconds,uri,aacBitrate){job.ensureActive()}}
             message="Audio M4A exportado"
         }
     }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri ->
         if(uri != null) runTask {
             val snapshot = settings
-            withContext(Dispatchers.IO) { files.export(snapshot,project.durationSeconds,uri) }
+            withContext(Dispatchers.IO) { val job=currentCoroutineContext();files.export(snapshot,project.durationSeconds,uri){job.ensureActive()} }
             message = "WAV exportado"
         }
     }
@@ -198,6 +216,38 @@ fun StudioScreen(project: Project) {
     Text("Estudio de audio",style=MaterialTheme.typography.headlineSmall)
     Text(project.title,style=MaterialTheme.typography.titleLarge)
     Text("Objetivo: ${project.durationSeconds} s · WAV 48 kHz · 3 pistas")
+    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+        Text("Transporte",style=MaterialTheme.typography.titleLarge)
+        Text(String.format(Locale.US,"%.2f / %.2f s",playPosition/1000f,playDuration/1000f))
+        Slider(value=playPosition.toFloat().coerceIn(0f,playDuration.coerceAtLeast(1).toFloat()),onValueChange={v->playPosition=v.toInt();runCatching{player?.seekTo(playPosition)}},valueRange=0f..playDuration.coerceAtLeast(1).toFloat(),enabled=playing)
+        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            Button(enabled=(!busy && loaded.isSuccess && (slots.isNotEmpty() || settings.extras.isNotEmpty())) || playing,onClick={
+                val current=player
+                if(current!=null){if(paused){current.start();paused=false}else{current.pause();paused=true}}
+                else runTask{
+                    val snapshot=settings
+                    val f=withContext(Dispatchers.IO){val job=currentCoroutineContext();files.mix(snapshot,project.durationSeconds){job.ensureActive()}}
+                    if(activity!=null&&!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))return@runTask
+                    val attributes=AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+                    val request=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attributes).setOnAudioFocusChangeListener{state->
+                        if(state==AudioManager.AUDIOFOCUS_LOSS||state==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT||state==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)stopPlayback()
+                    }.build()
+                    check(audioManager.requestAudioFocus(request)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){"No se pudo obtener el foco de audio"}
+                    focus=request
+                    try{
+                        val p=requireNotNull(MediaPlayer.create(context,Uri.fromFile(f))){"No se pudo reproducir la mezcla"}
+                        player=p;p.isLooping=loopPreview;playDuration=p.duration
+                        p.setOnCompletionListener{if(player===p)stopPlayback()}
+                        p.setOnErrorListener{_,_,_->stopPlayback();message="Error al reproducir";true}
+                        p.start();playing=true;paused=false
+                    }catch(e:Exception){stopPlayback();throw e}
+                }
+            }){Text(if(playing && !paused)"Pausar" else if(playing)"Continuar" else "Escuchar")}
+            OutlinedButton(enabled=playing,onClick={stopPlayback()}){Text("Detener")}
+            FilterChip(selected=loopPreview,onClick={loopPreview=!loopPreview;player?.isLooping=loopPreview},label={Text("Bucle")})
+        }
+    }}
+
     if(project.script.isNotBlank()) Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { Text("Guion de locución",style=MaterialTheme.typography.titleMedium); Text(project.script) } }
     OutlinedButton(enabled=project.script.isNotBlank(),onClick={teleprompter=true},modifier=Modifier.fillMaxWidth()){Text("Abrir teleprompter")}
     Button(onClick = {
@@ -412,48 +462,45 @@ fun StudioScreen(project: Project) {
         }
     }){Text("Añadir")}},dismissButton={TextButton(onClick={arrangeConfirm=false}){Text("Cancelar")}})
     Text("Procesamiento y masterización",style=MaterialTheme.typography.titleLarge)
-    Text("Perfil de salida · RMS orientativo, no LUFS")
+    Text("Perfil de salida · RMS orientativo, medición LUFS experimental")
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         MasterPreset.entries.forEach{preset->FilterChip(selected=settings.preset==preset,onClick={change(settings.copy(preset=preset))},enabled=editable,label={Text(preset.label)})}
     }
     if(settings.preset==MasterPreset.PERIFONEO)Text("Salida mono compatible con altavoces de perifoneo")
     Option("Atenuar ruido en pausas de voz",settings.noiseGate,editable){change(settings.copy(noiseGate=it))}
-    var metrics by remember{mutableStateOf<AudioMetrics?>(null)}
+    Text("Ecualizador y efectos de locución")
+    val fx=settings.voiceFx
+    Parameter("Graves · 200 Hz",fx.lowDb,-12f..12f,editable,String.format(Locale.US,"%+.1f dB",fx.lowDb)){change(settings.copy(voiceFx=fx.copy(lowDb=it)))}
+    Parameter("Presencia · 1.8 kHz",fx.midDb,-12f..12f,editable,String.format(Locale.US,"%+.1f dB",fx.midDb)){change(settings.copy(voiceFx=fx.copy(midDb=it)))}
+    Parameter("Brillo · 6.5 kHz",fx.highDb,-12f..12f,editable,String.format(Locale.US,"%+.1f dB",fx.highDb)){change(settings.copy(voiceFx=fx.copy(highDb=it)))}
+    Parameter("Eco · 180 ms",fx.echo,0f..0.6f,editable,"${(fx.echo*100).toInt()}%"){change(settings.copy(voiceFx=fx.copy(echo=it)))}
+    Parameter("De-esser suave",fx.deEss,0f..1f,editable,"${(fx.deEss*100).toInt()}%"){change(settings.copy(voiceFx=fx.copy(deEss=it)))}
+    OutlinedButton(enabled=editable,onClick={change(settings.copy(voiceFx=VoiceFx()))}){Text("Restablecer efectos")}
+    var metrics by remember{mutableStateOf<DetailedMetrics?>(null)}
     LaunchedEffect(settings){metrics=null}
     OutlinedButton(enabled=editable && (slots.isNotEmpty()||settings.extras.isNotEmpty()),onClick={
         runTask{
             val snapshot=settings
             metrics=withContext(Dispatchers.IO){
-                val f=files.mix(snapshot,project.durationSeconds)
+                val job=currentCoroutineContext();val f=files.mix(snapshot,project.durationSeconds){job.ensureActive()}
                 WaveSource(f,240).use{w->
-                    val meter=AudioMeter();var first=0
-                    while(first<w.outputFrames){val n=minOf(4096,w.outputFrames-first);meter.push(w.block(first,n));first+=n}
-                    meter.result()
+                    val meter=AudioMeter();val loudness=LoudnessMeter();var first=0
+                    while(first<w.outputFrames){job.ensureActive();val n=minOf(4096,w.outputFrames-first);val x=w.block(first,n);meter.push(x);loudness.push(x);first+=n}
+                    DetailedMetrics(meter.result(),loudness.integrated())
                 }
             }
             message="Análisis de mezcla terminado"
         }
     },modifier=Modifier.fillMaxWidth()){Text("Analizar mezcla final")}
     metrics?.let{m->
-        Text(String.format(Locale.US,"Pico: %.2f dBFS · RMS: %.2f dBFS",m.peakDb,m.rmsDb))
-        Text("Muestras saturadas: "+m.clippedSamples)
+        Text(String.format(Locale.US,"Pico: %.2f dBFS · RMS: %.2f dBFS",m.signal.peakDb,m.signal.rmsDb))
+        Text("Muestras saturadas: "+m.signal.clippedSamples)
+        Text(m.integratedLufs?.let{String.format(Locale.US,"Sonoridad integrada: %.1f LUFS (experimental)",it)}?:"Sonoridad no medible: silencio o duración inferior a 400 ms")
     }
     Option("Ducking automático",settings.ducking,editable){change(settings.copy(ducking=it))}
     Option("Mejorar voz (pasaaltos + compresión)",settings.enhance,editable){change(settings.copy(enhance=it))}
     Option("Exportar duración objetivo exacta",settings.exactDuration,editable){change(settings.copy(exactDuration=it))}
     Text("La duración exacta recorta o rellena con silencio; no acelera la voz. Los ajustes se encolan automáticamente; el guardado manual confirma la escritura.")
-    Button(enabled=(!busy && loaded.isSuccess && (slots.isNotEmpty() || settings.extras.isNotEmpty())) || playing,onClick={
-        if(playing) stopPlayback() else runTask {
-            val snapshot=settings
-            val f=withContext(Dispatchers.IO){ files.mix(snapshot,project.durationSeconds) }
-            if(activity != null && !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@runTask
-            val p=requireNotNull(MediaPlayer.create(context,Uri.fromFile(f))) { "No se pudo reproducir la mezcla" }
-            player=p
-            p.setOnCompletionListener { if(player===p) stopPlayback() }
-            p.setOnErrorListener { _,_,_ -> stopPlayback(); message="Error al reproducir"; true }
-            try { p.start(); playing=true } catch(e:Exception) { stopPlayback(); throw e }
-        }
-    },modifier=Modifier.fillMaxWidth()) { Text(if(playing) "Detener reproducción" else "Escuchar mezcla") }
     Button(enabled=!busy && loaded.isSuccess && (slots.isNotEmpty() || settings.extras.isNotEmpty()),onClick={ exporter.launch("Perifonea-spot.wav") },modifier=Modifier.fillMaxWidth()){ Text("Exportar mezcla WAV") }
     Text("Calidad AAC")
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){

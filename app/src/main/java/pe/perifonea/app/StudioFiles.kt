@@ -116,7 +116,7 @@ class StudioFiles(private val context: Context, projectId: String) {
             } finally { raw.delete() }
         } finally { running.set(false); recorder.release() }
     }
-    fun mix(settings: StudioSettings, targetSeconds: Int): File {
+    fun mix(settings: StudioSettings, targetSeconds: Int, checkpoint:()->Unit={}): File {
         val primary=StudioSlot.entries.filter{file(it).isFile}.map{Triple(it,file(it),settings.tracks.getValue(it))}
         val extra=settings.extras.map{Triple(it.slot,asset(it.assetId),it.edit)}
         val present=primary+extra
@@ -128,19 +128,19 @@ class StudioFiles(private val context: Context, projectId: String) {
         val target=File(dir,"preview.wav")
         val temp=File.createTempFile("mix",".wav",dir)
         try {
-            val options=MixOptions(settings.ducking,settings.enhance,if(settings.exactDuration) targetSeconds.coerceIn(1,240)*48000 else null,settings.preset,settings.noiseGate)
-            temp.outputStream().buffered().use { WaveMix.render(layers,it,options) }
+            val options=MixOptions(settings.ducking,settings.enhance,if(settings.exactDuration) targetSeconds.coerceIn(1,240)*48000 else null,settings.preset,settings.noiseGate,settings.voiceFx)
+            temp.outputStream().buffered().use { WaveMix.render(layers,it,options,checkpoint) }
             replace(temp,target); return target
         } finally { temp.delete() }
     }
-    fun export(settings: StudioSettings,targetSeconds: Int,uri: Uri) {
-        val rendered=mix(settings,targetSeconds)
+    fun export(settings: StudioSettings,targetSeconds: Int,uri: Uri,checkpoint:()->Unit={}) {
+        val rendered=mix(settings,targetSeconds,checkpoint)
         requireNotNull(context.contentResolver.openOutputStream(uri,"wt")) { "No se pudo abrir el destino" }.use { out ->
             rendered.inputStream().use { it.copyTo(out) }
         }
     }
-    fun exportAac(settings:StudioSettings,targetSeconds:Int,uri:Uri,bitrate:Int){
-        val rendered=mix(settings,targetSeconds)
+    fun exportAac(settings:StudioSettings,targetSeconds:Int,uri:Uri,bitrate:Int,checkpoint:()->Unit={}){
+        val rendered=mix(settings,targetSeconds,checkpoint)
         val temp=File.createTempFile("export",".m4a",dir)
         try{
             AacExport.encode(rendered,temp,bitrate)

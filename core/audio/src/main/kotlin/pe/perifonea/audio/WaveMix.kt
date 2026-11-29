@@ -13,7 +13,7 @@ data class TrackEdit(val gain: Float = 1f, val offsetSeconds: Float = 0f, val tr
         require(fadeIn in 0f..10f && fadeOut in 0f..10f && pan in -1f..1f)
     }
 }
-data class MixOptions(val ducking: Boolean = false, val voiceEnhance: Boolean = false, val targetFrames: Int? = null, val preset:MasterPreset=MasterPreset.ORIGINAL,val noiseGate:Boolean=false) {
+data class MixOptions(val ducking: Boolean = false, val voiceEnhance: Boolean = false, val targetFrames: Int? = null, val preset:MasterPreset=MasterPreset.ORIGINAL,val noiseGate:Boolean=false,val voiceFx:VoiceFx=VoiceFx()) {
     init { require(targetFrames == null || targetFrames in 1..11520000) }
 }
 enum class LayerRole { VOICE, MUSIC, EFFECT }
@@ -36,6 +36,7 @@ object WaveMix {
         private val lastOutput = FloatArray(2)
         private var envelope = 0f
         private val gate=NoiseGate()
+        private val voiceFx=if(options.voiceFx==VoiceFx())null else VoiceProcessor(options.voiceFx)
         fun raw(first: Int,count: Int): FloatArray {
             val voice = FloatArray(count*2); val music = FloatArray(count*2); val other = FloatArray(count*2)
             for (open in layers) {
@@ -64,6 +65,7 @@ object WaveMix {
                     lastInput[c]=x; lastOutput[c]=y
                     voice[idx+c]=compress(y)
                 }
+                voiceFx?.process(voice,idx)
                 val level=maxOf(abs(voice[idx]),abs(voice[idx+1]))
                 val target=if(level>.025f) 1f else 0f
                 envelope += (target-envelope)*(if(target>envelope) .001f else .00010f)
@@ -85,7 +87,7 @@ object WaveMix {
         return if(x<0) -result else result
     }
     /** Two deterministic passes, resetting DSP state before rendering. */
-    fun render(layers: List<WaveLayer>, output: OutputStream, options: MixOptions = MixOptions()) {
+    fun render(layers: List<WaveLayer>, output: OutputStream, options: MixOptions = MixOptions(), checkpoint:()->Unit={}) {
         require(layers.isNotEmpty() && layers.size <= 32)
         val opened=mutableListOf<OpenLayer>()
         try {
@@ -94,13 +96,14 @@ object WaveMix {
             val analysis=Processor(opened,options)
             val meter=AudioMeter(); var first=0
             while(first<frames) {
+                checkpoint()
                 val n=minOf(4096,frames-first)
                 meter.push(analysis.raw(first,n))
                 first+=n
             }
             val scale=Mastering.gain(meter.result(),options.preset)
             val render=Processor(opened,options)
-            WavWriter.write(output,48000,frames) { offset,count -> render.raw(offset,count).also { for(i in it.indices) it[i]*=scale } }
+            WavWriter.write(output,48000,frames) { offset,count -> checkpoint();render.raw(offset,count).also { for(i in it.indices) it[i]*=scale } }
         } finally { opened.forEach { runCatching { it.source.close() } } }
     }
 }
