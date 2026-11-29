@@ -35,6 +35,8 @@ jobs:
           gradle-version: '8.9'
       - name: Compile and assemble APK
         run: gradle :app:assembleDebug --stacktrace
+      - name: Compile instrumented test APK before starting emulator
+        run: gradle :app:assembleDebugAndroidTest --stacktrace
       - name: JVM and Android unit tests
         run: gradle :core:model:test :core:audio:test :feature:spot:test :app:testDebugUnitTest --stacktrace
       - name: Android lint

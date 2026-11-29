@@ -1,9 +1,9 @@
 package pe.perifonea.app
 
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrElse
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -25,10 +25,8 @@ class HomeNavigationTest{
         compose.onNodeWithTag("brief_offer").performScrollTo().assertIsDisplayed()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("Marcianos gourmet de fruta a S/ 2.50")))
         compose.onNodeWithTag("brief_script").performScrollTo()
-            .assert(SemanticsMatcher("Generated script contains business and price"){ node ->
-                val value=node.config.getOrElse(SemanticsProperties.EditableText){AnnotatedString("")}.text
-                value.contains("Marcianos Gómez") && value.contains("S/ 2.50")
-            })
+            .assert(hasText("Marcianos Gómez", substring = true))
+            .assert(hasText("S/ 2.50", substring = true))
         compose.onNodeWithTag("brief_save").performScrollTo().assertIsDisplayed().assertIsEnabled()
     }
 }
