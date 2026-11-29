@@ -38,9 +38,11 @@ class NeuralRuntimeTest{
                 }
             }
             WaveSource(wav).use{source->
-                assertTrue("Generated WAV must have audible content",source.outputFrames>24000)
-                assertTrue(source.peaks().max()>.01f)
+                assertTrue("${voice.name}: expected >24000 frames at 48 kHz, actual ${source.outputFrames}",source.outputFrames>24000)
+                assertTrue("${voice.name}: expected peak >0.01, actual ${source.peaks().max()}",source.peaks().max()>.01f)
             }
         }finally{wav.delete();if(!alreadyInstalled&&store.installed(voice))runBlocking{store.remove(voice)}}
+        val shared=File(context.filesDir,"neural_voices_v1/shared-espeak-v1/espeak-ng-data")
+        assertTrue("Removing a model must not remove process-wide pronunciation data",File(shared,"phondata").isFile)
     }
 }

@@ -32,6 +32,25 @@ class NeuralVoices(context:Context){
     companion object{private val voiceLock=Mutex()}
     private val root=File(context.filesDir,"neural_voices_v1").apply{mkdirs()}
     private fun dir(v:NeuralVoice)=File(root,v.folder)
+    // Sherpa 1.12.20 initializes eSpeak with std::call_once. Its data path must
+    // outlive every individual voice and remain unchanged until process exit.
+    private val sharedData=File(root,"shared-espeak-v1/espeak-ng-data")
+    private fun phonemeDataReady(d:File)=d.isDirectory && listOf("phondata","phonindex","phontab").all{File(d,it).let{f->f.isFile&&f.length()>0}}
+    private fun sharedPhonemeData(v:NeuralVoice):File{
+        if(phonemeDataReady(sharedData))return sharedData
+        val source=File(dir(v),"espeak-ng-data")
+        check(phonemeDataReady(source)){"Datos de pronunciación incompletos; reinstala la voz"}
+        val stage=kotlin.io.path.createTempDirectory(root.toPath(),"install-espeak-").toFile()
+        try{
+            val copy=File(stage,"espeak-ng-data")
+            check(source.copyRecursively(copy,overwrite=false)){"No se pudieron preparar los datos de pronunciación"}
+            check(phonemeDataReady(copy)){"Datos de pronunciación incompletos"}
+            val target=requireNotNull(sharedData.parentFile)
+            if(target.exists())check(target.deleteRecursively())
+            check(stage.renameTo(target)){"No se pudieron guardar los datos de pronunciación"}
+            return sharedData
+        }finally{stage.deleteRecursively()}
+    }
     private fun valid(v:NeuralVoice,d:File):Boolean=
         File(d,v.model+".onnx").let{it.isFile&&it.length()>1000000} &&
         File(d,"tokens.txt").let{it.isFile&&it.length()>0} &&
@@ -113,7 +132,7 @@ class NeuralVoices(context:Context){
         require(text.isNotBlank()&&text.length<=2000){"Guion vacío o demasiado largo (máximo 2000 caracteres)"}
         val d=dir(v)
         val cfg=OfflineTtsConfig(model=OfflineTtsModelConfig(
-            vits=OfflineTtsVitsModelConfig(model=File(d,v.model+".onnx").path,tokens=File(d,"tokens.txt").path,dataDir=File(d,"espeak-ng-data").path),
+            vits=OfflineTtsVitsModelConfig(model=File(d,v.model+".onnx").path,tokens=File(d,"tokens.txt").path,dataDir=sharedPhonemeData(v).path),
             numThreads=2,debug=false,provider="cpu"),maxNumSentences=1)
         val job=currentCoroutineContext()
         try{
@@ -127,6 +146,8 @@ class NeuralVoices(context:Context){
                 val audio=engine.generate(text=text,sid=0,speed=speed.coerceIn(.65f,1.5f))
                 job.ensureActive()
                 require(audio.sampleRate in 8000..96000 && audio.samples.isNotEmpty() && audio.samples.size.toLong()<=audio.sampleRate.toLong()*120){"Locución vacía o superior a 120 segundos"}
+                require(audio.samples.all{it.isFinite()} && audio.samples.any{kotlin.math.abs(it)>.001f}){"La voz generó audio silencioso o inválido. Prueba otra voz o reinstala el modelo."}
+                android.util.Log.i("PerifoneaTTS","Modelo ${v.name}: ${audio.samples.size} muestras a ${audio.sampleRate} Hz")
                 val raw=if(pitch==1f)target else File.createTempFile("neural_raw",".wav",target.parentFile)
                 try{
                     raw.outputStream().buffered().use{out->WavWriter.write(out,audio.sampleRate,audio.samples.size){first,n->

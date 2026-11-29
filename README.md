@@ -1,4 +1,4 @@
-# Perifonea.pe — 0.21.1
+# Perifonea.pe — 0.21.2
 Estudio Android nativo Kotlin/Compose, offline.
 - Seis estilos de guion, contacto y eslogan opcionales, ejemplo Marcianos Gómez, estimación de lectura y búsqueda de proyectos. Normalización de soles y teléfonos etiquetados para TTS. Teleprompter con velocidad y tamaño ajustables.
 - Grabación, importación WAV PCM16 mono/estéreo, forma de onda y exportación WAV 48 kHz.
@@ -37,3 +37,5 @@ Corrección JNI de síntesis: generación directa en Sherpa-ONNX, sin callback K
 
 0.21: estudio compacto con transporte junto a timeline, etiquetas de pistas, cursor de reproducción, ajustes de tiempo plegables, subpestañas de voz, tarjetas de descarga y navegación protegida durante tareas. Pruebas nuevas para geometría y tres modelos neuronales.
 0.21.1: marcadores persistentes y respaldados, exclusión mutua en operaciones de modelos, validación de espacio, limpieza de descargas temporales antiguas y logcat de CI. Auditoría: docs/AUDIT_0211.md.
+
+0.21.2: ruta compartida persistente para eSpeak, independiente de los modelos individuales; corrección de regresión CI #33, ver docs/CI_VOICE_SWITCH_FIX.md.
