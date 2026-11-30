@@ -8,3 +8,6 @@ El build, pruebas unitarias y lint aprobaron. La prueba real de Ald descargó y 
 
 ## Estado 2026-11-30
 CI #44 de 0.21.3 aprobó el conjunto instrumentado con 22 tests; no valida sustitutos del runtime. Sherpa 2.x con léxico y motor externo son candidatos no probados. Gate intacto. Véase docs/RUNTIME_LICENSE_OPTIONS.md.
+
+## Ruta A experimental 0.21.5
+Se agrega backend opcional Sherpa 2.0.2, sin reutilizar el directorio de modelos anterior y sin extraer datos eSpeak en el candidato. Fonemización propia Kotlin por reglas, tokens explícitos y GenerationConfig. No es sustitución validada ni se altera el runtime predeterminado. Ver AUDIT_0215.md.

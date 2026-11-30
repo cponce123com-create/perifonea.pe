@@ -1,4 +1,4 @@
-# Perifonea.pe — 0.21.4 (candidato)
+# Perifonea.pe — 0.21.5 (candidato)
 Estudio Android nativo Kotlin/Compose, offline.
 - Seis estilos de guion, contacto y eslogan opcionales, ejemplo Marcianos Gómez, estimación de lectura y búsqueda de proyectos. Normalización de soles y teléfonos etiquetados para TTS. Teleprompter con velocidad y tamaño ajustables.
 - Grabación, importación WAV PCM16 mono/estéreo, forma de onda y exportación WAV 48 kHz.
@@ -42,3 +42,6 @@ Corrección JNI de síntesis: generación directa en Sherpa-ONNX, sin callback K
 
 ## Estado 0.21.4 (candidato)
 Base 0.21.3: CI #44 success, 22 pruebas instrumentadas ejecutadas y job build/lint success. Los cambios de 0.21.4 aún requieren su propio CI. No se publica APK mientras el runtime histórico no cumpla la política de ausencia de GPL; assembleRelease se bloquea expresamente. Evidencia, riesgos y hashes: [docs/AUDIT_0214.md](docs/AUDIT_0214.md). Alternativas TTS y decisión pendiente: [docs/RUNTIME_LICENSE_OPTIONS.md](docs/RUNTIME_LICENSE_OPTIONS.md).
+
+## Estado 0.21.5
+Ruta A autorizada como prototipo, sin sustituir runtime predeterminado. Candidato separado: `bash scripts/fetch-voice-runtime.sh --route-a` después del fetch normal, luego `./gradlew -ProuteA=true :app:assembleDebug :app:lintDebug --stacktrace`. CI #51 de 0.21.4 completó build/lint/inventario, pero se canceló antes de confirmar instrumentación. Última base completa confirmada #44 (0.21.3). Ver [AUDIT_0215.md](docs/AUDIT_0215.md). Gate release intacto. No hay APK autorizado para distribución.

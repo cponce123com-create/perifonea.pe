@@ -9,3 +9,5 @@ Las fichas individuales de Hugging Face indican MIT en metadatos del repositorio
 - Claude: Apache-2.0 en sección dataset, referencia al espacio HirCoir; verificar cadena de derechos y entrenamiento. https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/claude/high/MODEL_CARD
 - Daniela: CC BY-SA 4.0 en dataset OpenSLR 61, base lessac; verificar atribución, términos de pesos derivados y trazabilidad. https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_AR/daniela/high/MODEL_CARD
 Todas: redistribución de paquetes históricos PENDIENTE de trazabilidad (revisión exacta de pesos, tarjetas incluidas, permisos y condiciones). No se interpreta licencia del dataset como licencia automática del peso ni se afirma que el usuario carece de derechos para generar audio. No reempaquetar. Véase RUNTIME_LICENSE_OPTIONS.md.
+
+Ruta A: se conservaron los tres paquetes históricos para descargas de prueba, sin reempaquetarlos. El candidato solo extrae ONNX y tokens, no eSpeak data. Derechos de pesos y calidad de pronunciación siguen pendientes.

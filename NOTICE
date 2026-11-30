@@ -10,3 +10,5 @@ Voces Piper descargadas por separado: revisar MODEL_CARD y derechos de cada mode
 Gradle Wrapper — Apache-2.0 — https://github.com/gradle/gradle/tree/v8.9.0
 
 Revisión de derechos de pesos: Ald/Claude/Daniela tienen fichas de datos distintas de la etiqueta MIT del repositorio. No se verificó correspondencia exacta de paquetes históricos; redistribución pendiente. Ver docs/LATIN_VOICES.md.
+
+Ruta A experimental (no distribución): Sherpa-ONNX 2.0.2, Apache-2.0 upstream, frontend latino original del proyecto. Inspección binaria, obligaciones transitivas y calidad pendientes; no se declara ausencia de GPL. El runtime predeterminado sigue siendo 1.12.20.

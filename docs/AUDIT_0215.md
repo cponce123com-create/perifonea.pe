@@ -1,0 +1,59 @@
+# Auditoría 0.21.5/31 — ruta A autorizada (30-11-2026)
+## Evidencia
+Base completa #44, 22 instrumentadas, ver AUDIT_0214.md. CI #51 (0.21.4) build 141970575634 success; instrumented fue cancelado por nuevos commits, no inferir resultados. Extractos reales:
+```text
+2026-11-30T15:45:15.2260763Z BUILD SUCCESSFUL in 1m 7s
+2026-11-30T15:45:19.8098429Z BUILD SUCCESSFUL in 4s
+2026-11-30T15:45:27.8428313Z BUILD SUCCESSFUL in 7s
+2026-11-30T15:46:13.7730341Z BUILD SUCCESSFUL in 45s
+2026-11-30T15:46:15.2376049Z Runtime inventory: /home/runner/work/perifonea.pe/perifonea.pe/app/build/reports/supply-chain/debug-runtime-inventory.json
+2026-11-30T15:46:15.2425696Z BUILD SUCCESSFUL in 1s
+```
+Artefacto 15396615085, descargado y leído con Python zipfile. CRC zip testzip=None (sin error). JSON SHA256 72f2eea9d7ed6529c99307b162f9a3869b3cfe6a5e74aff5609fe2e8ec739868, 109 componentes (incluye proyectos/plataformas), 631 relaciones, 78 artefactos. AAR local SHA coincide e3905b1258b577d8d374db798618602ceaaff5805cbf9b356ab25267cd98144d. https://github.com/cponce123com-create/perifonea.pe/actions/runs/46453627099/artifacts/15396615085
+Entorno local: command -v kotlinc devolvió /root/.sdkman/candidates/kotlin/current/bin/kotlinc; gradle/gh no devolvieron ruta, SDK vacío, Java 21.0.12.1. No compilación local Android ni escaneo real AAR candidato. 
+## Implementación
+- a27ed5c: backend separado de Sherpa 2.0.2, hash oficial 6420cfb86c2ef8462dadd77b2202b7430487bdfb2bc715e9ce2864871209a80e. API GenerationConfig.phonemeCodepoints; código upstream v2.0.2 OfflineTtsVitsImpl pasa codepoints a PiperPhonemesToIdsVits. Frontend propio, sin diccionario externo. Rechaza caracteres/tokens no admitidos, reglas aproximadas; no equivalencia acústica. No borra modelos históricos, usa root distinto; únicamente extrae .onnx y tokens para candidato. Conserva runtime legacy por defecto y test de sus datos compartidos.
+- 8ae947d: job route-a independiente; scanner Python examina cada .so en AAR/APK con strings -a y readelf -d -Ws; registra SHA de biblioteca y líneas coincidentes. Control negativo viejo y candidato exigido limpio. Si escaneo falla, se intenta instrumentación de todos modos y el job permanece fallido. No es detector exhaustivo de licencias.
+- bc66ef2: catálogo carga/guarda en Dispatchers.IO; durante cancelación de restore se consulta el catálogo durable antes de borrar copia, si lectura falla se conserva. Riesgo residual: rotación simultánea con guardado y consistencia del snapshot de UI necesita prueba. 
+- ef7a040: AtomicTextStore con fallback y lectura de confirmación en clientes, cola de perifoneo, bancos pads y diccionario. Test de migración nuevo. No se migran preferencias escalares, fonoteca multi-clave ni StudioSettings aún; parte de I/O sigue en main. Candidato con applicationIdSuffix .routea para aislar datos; versión 0.21.5/31. Scanner verifica también que modo require-clean rechaza el AAR histórico.
+## Revisión parcial CVE sobre inventario real #51
+| Artefacto | Resolución | Evaluación |
+|---|---|---|
+| commons-lang3 | 3.18.0 | Fuera de rango CVE-2025-48924 (<3.18.0) según Apache/NVD |
+| commons-io | 2.20.0 | Fuera de rango CVE-2024-47554 (<2.14.0) según Apache |
+| commons-compress | 1.28.0 | Corrige dependencia Lang; revisión de avisos Apache históricos, no certificación |
+| guava | 33.3.1-android | GHSA-xxph-c9ww-hj94 / CVE-2026-102554: deserialización Java nativa puede causar DoS; upstream indica fix >=33.7.2-android. Alcanzabilidad en app pendiente; priorizar bump aislado y CI completo |
+| Media3 | 1.5.1 | Evaluar actualización y compatibilidad; no se afirma ausencia de CVE |
+Fuentes https://commons.apache.org/proper/commons-lang/security.html ; https://commons.apache.org/proper/commons-io/security.html ; https://commons.apache.org/proper/commons-compress/security.html ; https://github.com/google/guava/security/advisories/GHSA-xxph-c9ww-hj94 ; https://developer.android.com/jetpack/androidx/releases/media3 . Revisión manual focalizada, no escaneo integral de 109 componentes ni NDK/ONNX. No bump de dependencias hasta validar lote actual para no confundir regresiones.
+## Estado
+| Criterio | Resultado |
+|---|---|
+| Inventario 0.21.4 | EJECUTADO #51, JSON inspeccionado |
+| Ruta A | AUTORIZADA, código experimental publicado |
+| Nuevo runtime y escaneo cero | PENDIENTE CI, no evidencia aún |
+| Rechazo binario viejo | PENDIENTE CI; gate fijo intacto |
+| Voces reales y pronunciación | PENDIENTE CI y escucha física, incluyendo modo avión |
+| Migración y restauración | cambios publicados, tests PENDIENTES |
+| SAF/disco lleno/am kill | PENDIENTE |
+| CVE integral, bump Guava y otros | PENDIENTE |
+| Release APK, R8, firma | BLOQUEADO |
+| QA física | PENDIENTE |
+No se añadieron permisos, telemetría, suppress ni exclusiones de tests. Release sigue bloqueado; no se modifica licencia global ni config remota. No se modifican fuentes de audio del usuario. La aprobación de ruta A no equivale a autorizar release.
+## Hashes Git de código snapshot ef7a040c46629ad260bc15b4e453776fc723d2bf
+| Archivo | Blob Git SHA |
+|---|---|
+| README.md | 12d84562131c6b9ed6311e176ffb8614e11510a3 |
+| docs/RUNTIME_LICENSE_OPTIONS.md | 9db8963c00a3f15ea6d91e402e65b3f08c47d243 |
+| docs/NEURAL_VOICES_020.md | 166a5951a07b3ce71b17724e40ac2ce837f73aa8 |
+| docs/LATIN_VOICES.md | 6243dbda67071ea5bea42d5ddfeeb4ed1aa08866 |
+| NOTICE | 530be476fa83c9f60fabb0e613cdd933f23376aa |
+| SECURITY.md | e8ef63a29d6114102878a4fda45fe79aab7fe997 |
+| app/build.gradle.kts | f9fd76713dc3ea73892fb2b24cffd4f4b37f82ce |
+| .github/workflows/android.yml | a65c94a78a2d9a1bf16f9058dd32c50ddaf28b6f |
+| scripts/fetch-voice-runtime.sh | dae0bd5c0ad4a16c69423c0b7ef7821ae730e941 |
+| scripts/scan-native-runtime.py | 7e2be40c2242451feca6d59c061a9374e7e2f1cf |
+| app/src/main/java/pe/perifonea/app/LatinPhonemes.kt | 16b18cf11e2c835aea8c5fc5463582a4e16b44b9 |
+| app/src/main/java/pe/perifonea/app/NeuralVoices.kt | 6a146e14973c65a6559c535b593a56d8f0dde37a |
+| app/src/routeARuntime/java/pe/perifonea/app/NeuralBackend.kt | 600c5897e26bdd4081b1f49facd770e752be49e6 |
+| app/src/main/java/pe/perifonea/app/AtomicTextStore.kt | aed84cfd7c3a83dabf9c65318aabbe75cbcd9c85 |
+Los documentos que se actualizan en este commit tienen hashes del snapshot anterior. 
