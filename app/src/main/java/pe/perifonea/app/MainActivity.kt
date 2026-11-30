@@ -40,7 +40,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Perifonea(store: ProjectStore) {
     val context=LocalContext.current
-    val loadState by produceState<Result<List<Project>>?>(null,store){value=withContext(Dispatchers.IO){runCatching{store.load()}}}
+    var loadState by remember(store){mutableStateOf<Result<List<Project>>?>(null)}
+    LaunchedEffect(store){loadState=withContext(Dispatchers.IO){runCatching{store.load()}}}
     val loaded=loadState
     if(loaded==null){Box(Modifier.fillMaxSize(),contentAlignment=androidx.compose.ui.Alignment.Center){CircularProgressIndicator()};return}
     val catalogScope=rememberCoroutineScope()
