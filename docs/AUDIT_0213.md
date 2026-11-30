@@ -84,3 +84,10 @@ La regla no GPL dentro del APK entra en conflicto con dependencia histórica: se
 3. Probar ZIP antiguo, silencio, corrupción/CRC, espacio insuficiente, muerte de proceso y SAF no atómico; validar integridad de catálogo y fuentes antes/después.
 4. Validar foco físico, rotación, segundo plano, llamada y Bluetooth; completar revisión de stores y dependencias transitivas, QA R8 y firma.
 5. Metadatos propuestos (sin aplicar): "Estudio Android offline de producción publicitaria y edición multipista en Kotlin/Compose". Topics android, kotlin, jetpack-compose, audio-editor, tts, offline-first.
+
+## Seguimiento CI #41–42: descarga de actionlint
+CI #41 (46431952373), job build 141893906584, falló exclusivamente en Validate workflow with actionlint; no ejecutó compilación ni instrumentación. Extracto literal:
+```text
+2026-11-30T13:48:41.4003322Z go: github.com/rhysd/actionlint/cmd/actionlint@v1.7.7: github.com/rhysd/actionlint@v1.7.7: verifying module: github.com/rhysd/actionlint@v1.7.7: reading https://sum.golang.org/tile/8/0/x132/895: stream error: stream ID 7; INTERNAL_ERROR; received from peer
+```
+CI #42 superó el paso actionlint y estaba compilando en la última consulta. Para reducir esta dependencia de red, se sustituye go install por el binario oficial 1.7.12 para Linux amd64, con SHA-256 fijo 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 publicado en https://github.com/rhysd/actionlint/releases/tag/v1.7.12 y en la API de releases. Descarga HTTPS con reintentos; no se deshabilita la comprobación de integridad ni el linter. No cambia ninguna prueba Android ni la política release. Ejecución del binario nuevo y CI completo pendientes.
