@@ -37,6 +37,19 @@ class ArchiveAdversarialTest{
         })
         rejects(f) // Android ZIP reader may reject duplicate central directory entries before our check.
     }
+    @Test fun rejectsCumulativeExpansion(){
+        val wave=File.createTempFile("small",".wav",context.cacheDir)
+        try{
+            wave.outputStream().use{out->WavWriter.write(out,48000,1000){_,n->FloatArray(n*2)}}
+            val data=wave.readBytes()
+            val f=zip("VOICE.wav" to data,"MUSIC.wav" to data)
+            try{
+                val result=runCatching{ProjectArchive(context,maxExpandedBytes=5000L).restore(Uri.fromFile(f))}
+                assertTrue(result.isFailure)
+                assertTrue(result.exceptionOrNull()?.message.orEmpty().contains("Tamaño"))
+            }finally{f.delete()}
+        }finally{wave.delete()}
+    }
     @Test fun rejectsTruncatedWave(){
         val temp=File.createTempFile("tone",".wav",context.cacheDir)
         try{

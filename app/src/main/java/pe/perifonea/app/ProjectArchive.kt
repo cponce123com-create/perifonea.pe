@@ -16,7 +16,8 @@ import java.util.zip.ZipOutputStream
 import org.json.JSONObject
 
 /** Versioned single-project backups. Restores as a new project, never overwrites existing data. */
-class ProjectArchive(private val context:Context){
+class ProjectArchive(private val context:Context,private val maxExpandedBytes:Long=800_000_000L){
+    init{require(maxExpandedBytes in 1..TOTAL_LIMIT)}
     companion object{
         private const val ZIP_LIMIT=850_000_000L
         private const val MAX_RATIO=250L
@@ -46,7 +47,7 @@ class ProjectArchive(private val context:Context){
         for(name in items){
             checkpoint();val f=File(source,name);require(f.isFile){"Falta un audio del proyecto"}
             require(f.length()<=AUDIO_LIMIT);WaveSource(f).use{}
-            expectedBytes+=f.length();require(expectedBytes<=TOTAL_LIMIT){"Respaldo demasiado grande"}
+            expectedBytes+=f.length();require(expectedBytes<=maxExpandedBytes){"Respaldo demasiado grande"}
         }
         val tmp=File.createTempFile("export-",".zip",context.cacheDir)
         try{
@@ -57,7 +58,7 @@ class ProjectArchive(private val context:Context){
                 for(name in items){
                     checkpoint();val f=File(source,name)
                     zip.putNextEntry(ZipEntry(name))
-                    total+=f.inputStream().use{copyBounded(it,zip,minOf(AUDIO_LIMIT,TOTAL_LIMIT-total),checkpoint)}
+                    total+=f.inputStream().use{copyBounded(it,zip,minOf(AUDIO_LIMIT,maxExpandedBytes-total),checkpoint)}
                     zip.closeEntry()
                 }
             }
@@ -98,7 +99,7 @@ class ProjectArchive(private val context:Context){
                     val file=File(stage,name).canonicalFile
                     require(file.path.startsWith(stage.canonicalPath+File.separator)){"Ruta fuera del destino"}
                     val limit=if(name=="project.json")META_LIMIT else AUDIO_LIMIT
-                    require(entry.size in 0..minOf(limit,TOTAL_LIMIT-total)&&entry.compressedSize in 0..ZIP_LIMIT){"Tamaño ZIP inválido"}
+                    require(entry.size in 0..minOf(limit,maxExpandedBytes-total)&&entry.compressedSize in 0..ZIP_LIMIT){"Tamaño ZIP inválido"}
                     require(entry.size<=65536 || entry.size<=entry.compressedSize.coerceAtLeast(1)*MAX_RATIO){"Ratio de compresión excesivo"}
                     file.parentFile?.mkdirs()
                     val crc=CRC32()
