@@ -1,0 +1,10 @@
+Perifonea.pe — avisos de terceros
+El código propio se licencia bajo Apache License 2.0 (ver LICENSE); no se relicencian las dependencias.
+AndroidX Media3 — Apache-2.0 — https://github.com/androidx/media
+Apache Commons Compress — Apache-2.0 — https://commons.apache.org/proper/commons-compress/
+Sherpa-ONNX 1.12.20 — Apache-2.0 upstream — https://github.com/k2-fsa/sherpa-onnx/tree/v1.12.20
+ONNX Runtime — MIT — https://github.com/microsoft/onnxruntime
+eSpeak NG — GPL-3.0-or-later — https://github.com/espeak-ng/espeak-ng
+IMPORTANTE: el AAR histórico puede incorporar eSpeak de forma nativa; no afirmar que es un motor externo separado. Release y publicación de APK de desarrollo se bloquean hasta sustituirlo por un runtime libre de GPL verificado. Los avisos no equivalen a cumplimiento íntegro ni autorización de redistribución.
+Voces Piper descargadas por separado: revisar MODEL_CARD y derechos de cada modelo antes de redistribuir. Ver docs/LATIN_VOICES.md y docs/NEURAL_VOICES_020.md.
+Gradle Wrapper — Apache-2.0 — https://github.com/gradle/gradle/tree/v8.9.0

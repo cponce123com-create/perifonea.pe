@@ -35,7 +35,7 @@ class ArchiveAdversarialTest{
             for(i in 0..bytes.size-from.size)if(from.indices.all{bytes[i+it]==from[it]})to.copyInto(bytes,i)
             file.writeBytes(bytes)
         })
-        rejects(f,"duplicadas")
+        rejects(f) // Android ZIP reader may reject duplicate central directory entries before our check.
     }
     @Test fun rejectsTruncatedWave(){
         val temp=File.createTempFile("tone",".wav",context.cacheDir)

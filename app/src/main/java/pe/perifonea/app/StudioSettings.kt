@@ -48,7 +48,9 @@ class StudioSettingsStore(context:Context,private val projectId:String){
         val markers=JSONArray();s.markers.forEach{markers.put(it.toDouble())};root.put("markers",markers)
         return root.toString()
     }
-    fun queue(s:StudioSettings){prefs.edit().putString(projectId,serialize(s)).apply()}
-    fun write(s:StudioSettings):Boolean=prefs.edit().putString(projectId,serialize(s)).commit()
-    fun clear(){prefs.edit().remove(projectId).commit()}
+    companion object{private val writeLock=Any()}
+    fun queue(s:StudioSettings)=synchronized(writeLock){prefs.edit().putString(projectId,serialize(s)).apply()}
+    fun confirmIfCurrent(s:StudioSettings):Boolean=synchronized(writeLock){val value=serialize(s);if(prefs.getString(projectId,null)!=value)false else prefs.edit().putString(projectId,value).commit()}
+    fun write(s:StudioSettings):Boolean=synchronized(writeLock){prefs.edit().putString(projectId,serialize(s)).commit()}
+    fun clear(){synchronized(writeLock){prefs.edit().remove(projectId).commit()}}
 }

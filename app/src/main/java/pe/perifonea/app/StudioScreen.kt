@@ -166,6 +166,13 @@ fun ColumnScope.StudioScreen(project: Project,onBusyChanged:(Boolean)->Unit={}) 
     LaunchedEffect(player,playing,paused){
         while(playing && !paused){val p=player?:break;playPosition=runCatching{p.currentPosition}.getOrDefault(0);delay(100)}
     }
+    LaunchedEffect(settings){
+        if(loaded.isSuccess && settings!=saved){
+            val snapshot=settings;delay(800)
+            val confirmed=withContext(Dispatchers.IO){settingStore.confirmIfCurrent(snapshot)}
+            if(confirmed&&settings==snapshot)saved=snapshot
+        }
+    }
     fun change(next: StudioSettings) {
         if(!loaded.isSuccess || settings==next) return
         undo=(undo+settings).takeLast(40); redo=emptyList(); settings=next; settingStore.queue(next)
