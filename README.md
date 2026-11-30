@@ -13,12 +13,12 @@ Estudio Android nativo Kotlin/Compose, offline.
 - Perifoneo: cola persistente de archivos locales, intervalos 0–60 s, repetición, orden y volumen; servicio multimedia Media3 con reproducción en segundo plano y pantalla apagada, notificación y controles. Sin alarmas por hora ni reinicio automático. Clientes: perfiles locales, búsqueda, edición, eliminación y creación de spot.
 - Asistente de spot completo: TTS local, ajuste de velocidad limitado, fondo musical y dos efectos, cuatro clips no destructivos, duración ampliada si la voz no cabe. No es IA generativa ni time stretching profesional.
 - Perfiles de salida Original/Radio/WhatsApp/Perifoneo: normalización RMS limitada por pico, mono para perifoneo, atenuación de ruido en pausas, análisis pico/RMS y muestras saturadas. Conversor independiente WAV/M4A con recorte de silencios. Medición LUFS integrada experimental, no true peak ni denoise neuronal.
-- Respaldo ZIP por proyecto (guion, configuración y audios referenciados), restauración como copia con validación de entradas, tamaño y WAV. Acceso a ajustes de motores TTS compatibles con Android; no se empaqueta motor neuronal propio.
+- Respaldo ZIP por proyecto (guion, configuración y audios referenciados), restauración como copia con validación de entradas, tamaño y WAV. Acceso a ajustes TTS Android; el build histórico de desarrollo incluye Sherpa 1.12.20 (gate de distribución activo).
 - SonicAudioProcessor de Media3: velocidad 0.75–1.5× y tono ±6 semitonos independientes, conversor y copias de clips adicionales. Render offline por bloques, fuente intacta, límite 120 s de resultado. Pendiente QA acústico y Android.
 - EQ de tres bandas, eco, de-esser aproximado, transporte de mezcla con pausa, búsqueda temporal y bucle; foco de audio del estudio, puntos de cancelación por bloque. LUFS estéreo K-weighted experimental con gating de 400 ms. No certificación BS.1770.
 - Fonoteca con edición y eliminación de recursos propios; cartuchera con bancos persistentes y efectos de hasta 4 s, control de volumen en reproducción y foco transitorio. Las copias de clips del estudio no se eliminan con la fonoteca.
 - Inicio con accesos rápidos, navegación lateral en pantallas >=700dp, conservación del brief comercial al editar/reabrir y en respaldo, vínculo local de cliente, diccionario de pronunciación para TTS. Respaldo restaurado no enlaza automáticamente a un cliente del otro dispositivo.
-- JDK17, SDK35, Gradle8.9: ejecutar primero `bash scripts/fetch-voice-runtime.sh`; luego `./gradlew :app:assembleDebug :app:lintDebug :core:model:test :core:audio:test :feature:spot:test :app:testDebugUnitTest --stacktrace`. Wrapper incorporado y validado en CI #38; el build completo de 0.21.3 está pendiente.
+- JDK17, SDK35, Gradle8.9: ejecutar primero `bash scripts/fetch-voice-runtime.sh`; luego `./gradlew :app:assembleDebug :app:lintDebug :core:model:test :core:audio:test :feature:spot:test :app:testDebugUnitTest --stacktrace`. Wrapper y compilación completa de 0.21.3 (df83c22) aprobados en CI #44.
 - Fuentes externas y evaluación: docs/OPEN_SOURCE.md. Media3 ExoPlayer y Session 1.5.1 incorporados; otras dependencias siguen en evaluación.
 
 ## Auditoría
@@ -29,7 +29,7 @@ Objetivo y evidencia de calidad por módulo: [docs/QUALITY_95.md](docs/QUALITY_9
 Editor: cursor, división de clips principales y adicionales, imán configurable, marcadores de sesión, reasignación de pista, compartir M4A por FileProvider y ZIP de tres stems alineados sin DSP global (protección de pico independiente).
 Masterización: objetivo LUFS opcional con prioridad de techo de pico, estimación cúbica 4x entre muestras (no true peak certificado). Perifoneo: 1–10 ciclos finitos o repetición indefinida, deduplicación de archivos.
 Grabación de tomas independientes no destructivas, pausa y continuación, medición de pico y saturación, tiempo capturado y foco exclusivo transitorio. Sin monitorización directa ni prueba física todavía.
-Auditoría del lote: [docs/AUDIT_0181.md](docs/AUDIT_0181.md). Pruebas instrumentadas de stems y FileProvider agregadas; ejecución Android pendiente.
+Auditoría del lote: [docs/AUDIT_0181.md](docs/AUDIT_0181.md). Pruebas de stems y FileProvider incorporadas; CI #44 ejecutó la suite instrumentada.
 Estudio dividido en Editar/Voz/Música y FX/Mezcla/Exportar, inspector por pista, conteo real de clips, síntesis no destructiva, catálogo de voces locales con búsqueda, escucha y solicitud de instalación de datos al motor Android. Descripción histórica de 0.19; desde 0.20 los modelos se descargan en la app.
 Voces latinas: catálogo de APK oficiales Sherpa-ONNX 2.0.2 con voces incluidas, selección de motor por aplicación y filtro español latino/genérico. Alternativa histórica de motor autónomo; desde 0.20 se integra Sherpa 1.12.20. No debe confundirse con separación de eSpeak GPL. Ver docs/LATIN_VOICES.md.
 Motor neuronal interno (Sherpa-ONNX 1.12.20) y modelos latinos descargables. Ejecuta `bash scripts/fetch-voice-runtime.sh` antes de compilar. Ver [documentación y avisos](docs/NEURAL_VOICES_020.md).
@@ -40,5 +40,5 @@ Corrección JNI de síntesis: generación directa en Sherpa-ONNX, sin callback K
 
 0.21.2: ruta compartida persistente para eSpeak, independiente de los modelos individuales; corrección de regresión CI #33, ver docs/CI_VOICE_SWITCH_FIX.md.
 
-## Estado 0.21.3
-Código de endurecimiento publicado; compilación completa y pruebas nuevas pendientes. No se publica APK mientras el runtime histórico no cumpla la política de ausencia de GPL; assembleRelease se bloquea expresamente. Evidencia, riesgos y hashes: [docs/AUDIT_0213.md](docs/AUDIT_0213.md).
+## Estado 0.21.4 (candidato)
+Base 0.21.3: CI #44 success, 22 pruebas instrumentadas ejecutadas y job build/lint success. Los cambios de 0.21.4 aún requieren su propio CI. No se publica APK mientras el runtime histórico no cumpla la política de ausencia de GPL; assembleRelease se bloquea expresamente. Evidencia, riesgos y hashes: [docs/AUDIT_0214.md](docs/AUDIT_0214.md). Alternativas TTS y decisión pendiente: [docs/RUNTIME_LICENSE_OPTIONS.md](docs/RUNTIME_LICENSE_OPTIONS.md).

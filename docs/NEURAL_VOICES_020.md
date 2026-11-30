@@ -5,3 +5,6 @@ Pruebas: se añade carga JNI, comprobación de catálogo y prueba instrumentada 
 
 ## Corrección 0.20.1 — CI #30
 El build, pruebas unitarias y lint aprobaron. La prueba real de Ald descargó y validó el modelo, lo instaló y cargó JNI. El logcat registra `Failed to get the callback` seguido de `JNI DETECTED ERROR IN APPLICATION: JNI NewFloatArray called with pending exception java.lang.NoSuchMethodError` para `invoke([F)Ljava/lang/Integer;` sobre la lambda Kotlin desazucarada. ART abortó con SIGABRT. Se reemplaza exclusivamente `generateWithCallback` por `generate` (API disponible en Sherpa-ONNX v1.12.20), sin modificar ni omitir la prueba de descarga, instalación y síntesis. La cancelación se comprueba antes y después de la llamada nativa, no durante la inferencia. CI #31 pendiente de verificación. Claude, Daniela y ARM64 físico siguen pendientes de prueba.
+
+## Estado 2026-11-30
+CI #44 de 0.21.3 aprobó el conjunto instrumentado con 22 tests; no valida sustitutos del runtime. Sherpa 2.x con léxico y motor externo son candidatos no probados. Gate intacto. Véase docs/RUNTIME_LICENSE_OPTIONS.md.

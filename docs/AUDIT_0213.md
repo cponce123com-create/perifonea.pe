@@ -103,3 +103,6 @@ CI 46432790138, job 141896766861: actionlint nuevo, Wrapper, assembleDebug, asse
 2026-11-30T13:55:27.1579321Z BUILD FAILED in 56s
 ```
 Lint WrongConstant en BroadcastService.kt:41 exige SessionError.ERROR_INVALID_STATE. Se sustituye la constante y se añade el import sin cambiar el gate ni suprimir lint. Instrumented omitido por fallo del job build; nueva ejecución pendiente. Release sigue bloqueado por política runtime.
+
+## Cierre de CI #44
+Run 46433831540, build 141900373627 y instrumented 141901953481 concluyeron success; 22 tests ejecutados. Ver registro UTC y estado actual en docs/AUDIT_0214.md. Release omitido por diseño; no confundir éxito de debug con autorización de distribución.
