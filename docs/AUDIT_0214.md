@@ -94,3 +94,5 @@ Código identificado por d65e3dd22030215f542094ccea8c9cd82440f54e; este informe 
 | docs/PHYSICAL_QA_CHECKLIST.md | 84ca93c410c769ae5a7a7df7c29a1944775fe308 |
 | NOTICE | 530be476fa83c9f60fabb0e613cdd933f23376aa |
 | README.md | e48af716f61b789679c013b30dbad4aeca858780 |
+
+Nota: el encabezado de README se corrige en un commit documental posterior; su hash de la tabla corresponde al snapshot d65e3dd, no al encabezado actualizado. No altera código ni tests.
