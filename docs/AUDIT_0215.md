@@ -78,3 +78,33 @@ SCAN_EXIT=1
 ```
 432 líneas coincidentes (pueden duplicarse entre herramientas y ABI), no 432 vulnerabilidades. El archivo de salida completo se entrega aparte. No se pudo descargar AAR candidato localmente (curl: (6) Could not resolve host: github.com). El gate permanece intacto.
 Añadidos dos casos instrumentados: IOException ENOSPC inyectada en checkpoint de copia (no llena disco real ni simula controlador físico), y recuperación de carpetas antiguas con ContextWrapper aislado (no es adb am kill real). Pendiente ejecutar ambos. SAF no atómico y muerte real de proceso todavía pendientes.
+
+## CI #58 — síntesis funcional y política binaria
+Run 46457888875, build 141985836558 success, instrumented 141988175465 success, route-a 141988175619 failure únicamente en Native runtime negative control and candidate scan. El emulador del candidato success. Release skipped.
+```text
+2026-11-30T16:08:50.8835888Z BUILD SUCCESSFUL in 57s
+2026-11-30T16:13:10.5718050Z Starting 28 tests on emulator-5554 - 15
+2026-11-30T16:14:26.3657623Z Finished 28 tests on emulator-5554 - 15
+2026-11-30T16:14:27.3643140Z BUILD SUCCESSFUL in 3m 7s
+2026-11-30T16:11:32.8609310Z TOTAL matching lines: 432
+2026-11-30T16:11:35.8944366Z TOTAL matching lines: 565
+2026-11-30T16:11:37.2121919Z TOTAL matching lines: 565
+2026-11-30T16:13:32.2725346Z Starting 28 tests on emulator-5554 - 15
+2026-11-30T16:15:15.9713735Z Finished 28 tests on emulator-5554 - 15
+2026-11-30T16:15:16.5848012Z BUILD SUCCESSFUL in 2m 12s
+```
+Artefacto route-a-evidence 15398940178: descargado, ZIP CRC sin errores. XML: tests=28 failures=0 errors=0 skipped=0. Logcat de las tres pruebas:
+```text
+11-30 16:14:23.622  3480  3663 I PerifoneaTTS: Modelo ALD: 47850 muestras a 22050 Hz
+11-30 16:14:42.504  3480  3663 I PerifoneaTTS: Modelo CLAUDE: 50688 muestras a 22050 Hz
+11-30 16:15:13.224  3480  3663 I PerifoneaTTS: Modelo DANIELA: 35840 muestras a 22050 Hz
+```
+No acredita pronunciación natural ni ausencia de conexión en modo avión. Los nuevos casos ENOSPC simulado, CRC y recuperación pasaron en el candidato; muerte real y SAF pendientes. 
+El patrón anterior espeak coincide con eSpeaker, incluidos símbolos normales de diarización. Relectura local de los reportes originales (no nuevo escaneo de binarios):
+| Archivo | Brutas | Colisiones Speaker | Restantes |
+|---|---:|---:|---:|
+| legacy-aar |432|292|140|
+| candidate-aar |565|496|69|
+| candidate-apk |565|496|69|
+Las 69 restantes del candidato comprenden 48 mensajes de obsolescencia, 16 nombres de metadatos has_espeak/use_espeak y 5 fragmentos wespeakeH3 sin clasificar. No se observaron referencias ELF relevantes en las líneas del reporte tras separar colisiones. No es prueba exhaustiva de ausencia de GPL. En upstream v2.0.2 offline-tts-kokoro-model.cc, has_espeak se lee como metadato legado no utilizado; mensajes de obsolescencia en offline-tts-vits-model-config.cc y otros config. No se ha revisado todo el enlace nativo ni build reproducible desde fuentes.
+5e7bd98: escáner conserva recuento bruto, corrige colisiones Speaker y clasifica resultados; mantiene cualquier referencia restante como bloqueante, incluso mensajes y fragmentos. Tres grupos de aserciones del clasificador se reprodujeron localmente contra casos sintéticos y los reportes; tests del script en CI pendientes. Se distingue error de herramienta (exit 2) de indicadores (exit 1). No se eliminó el gate fijo ni se publicará APK. El CI seguirá fallando la condición estricta si persisten estas cadenas. La condición de cero ocurrencias reales no se satisface con el binario oficial. Siguiente: investigar compilación desde fuente y retirar únicamente rutas de compatibilidad obsoletas comprobadas, sin alterar símbolos para ocultar dependencia, o solicitar decisión explícita sobre criterio semántico de licencia con evidencia adicional; no aplicar unilateralmente excepciones. 

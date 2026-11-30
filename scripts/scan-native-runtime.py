@@ -62,5 +62,9 @@ def inspect(path):
 if __name__ == "__main__":
     if len(sys.argv) != 3 or sys.argv[1] not in ("--require-clean", "--expect-indicators"):
         sys.exit("Usage: scan-native-runtime.py --require-clean|--expect-indicators archive")
-    count = inspect(sys.argv[2])
+    try:
+        count = inspect(sys.argv[2])
+    except Exception as error:
+        print("SCAN ERROR:", error, file=sys.stderr)
+        sys.exit(2)
     sys.exit(0 if (count == 0 if sys.argv[1] == "--require-clean" else count > 0) else 1)

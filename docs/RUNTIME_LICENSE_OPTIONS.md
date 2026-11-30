@@ -33,3 +33,6 @@ DECISIÓN: ruta A autorizada para evaluación e implementación aislada, no para
 
 ## Prototipo 0.21.5
 Compilación alternativa `-ProuteA=true`, applicationId pe.perifonea.app.routea, almacenamiento de modelos separado. Usa Sherpa 2.0.2 y reglas propias Kotlin (sin eSpeak/gruut/lexicon copiado), GenerationConfig.phonemeCodepoints. Se extraen solo tokens/modelo del paquete histórico para el candidato. No se omiten fonemas desconocidos: se rechazan explícitamente. Limitaciones: estrés/silabificación aproximados, números dígito por dígito salvo normalización previa, marcas y acentos requieren escucha y validación. No se garantiza equivalencia acústica. CI route-a compila, ejecuta lint/tests y comprueba AAR y APK con strings/readelf, incluye control negativo del AAR viejo. Release permanece bloqueado por la excepción original; scanner es verificación candidata, no autorización legal ni gate release nuevo. No se distribuyen APK de prueba. Ver AUDIT_0215.md.
+
+## Evidencia CI #58
+El candidato aprobó 28 pruebas instrumentadas (XML cero fallos/errores/omitidas), incluidas Ald, Claude y Daniela. El escaneo estricto falló; tras separar falsos positivos Speaker, permanecen 69 líneas por AAR/APK. No se autorizó cambio de criterio ni release. Ver AUDIT_0215.md.
