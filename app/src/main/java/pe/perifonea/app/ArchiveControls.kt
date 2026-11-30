@@ -12,6 +12,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.NonCancellable
 import pe.perifonea.model.Project
 
 @Composable fun ArchiveControls(projects:List<Project>,onRestore:(Project)->Boolean){
@@ -25,14 +28,20 @@ import pe.perifonea.model.Project
     val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){uri->
         if(uri!=null)task{
             val project=requireNotNull(projects.firstOrNull{it.id==selected}){"Proyecto no disponible"}
-            withContext(Dispatchers.IO){archive.export(project,uri)};message="Respaldo exportado"
+            withContext(Dispatchers.IO){val job=currentCoroutineContext();archive.export(project,uri){job.ensureActive()}};message="Respaldo exportado"
         }
     }
     val restore=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
         if(uri!=null)task{
-            val project=withContext(Dispatchers.IO){archive.restore(uri)}
-            if(latestRestore(project))message="Proyecto restaurado como copia: "+project.title
-            else{withContext(Dispatchers.IO){archive.discardRestored(project)};message="No se pudo guardar el proyecto restaurado"}
+            var restored:Project?=null;var committed=false
+            try{
+                withContext(Dispatchers.IO){val job=currentCoroutineContext();restored=archive.restore(uri){job.ensureActive()}}
+                val project=requireNotNull(restored)
+                if(latestRestore(project)){committed=true;archive.confirmRestored(project);message="Proyecto restaurado como copia: "+project.title}
+                else message="No se pudo guardar el proyecto restaurado"
+            }finally{
+                if(!committed)restored?.let{project->withContext(NonCancellable+Dispatchers.IO){archive.discardRestored(project)}}
+            }
         }
     }
     Text("Copias de seguridad",style=MaterialTheme.typography.headlineSmall)
