@@ -11,7 +11,8 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class NeuralRuntimeTest{
     @Test fun nativeRuntimeLoads(){
-        assertNotNull(Class.forName("com.k2fsa.sherpa.onnx.OfflineTts"))
+        assertNotNull(Class.forName(NeuralBackend.runtimeClass))
+        if(NeuralBackend.direct)assertTrue("Direct variant must not package Sherpa",runCatching{Class.forName("com.k2fsa.sherpa.onnx.OfflineTts")}.isFailure)
     }
     @Test fun catalogContainsOnlyLatinSpanish(){
         assertEquals(3,NeuralVoice.entries.size)
@@ -45,6 +46,6 @@ class NeuralRuntimeTest{
         if(NeuralBackend.legacy){
             val shared=File(context.filesDir,"neural_voices_v1/shared-espeak-v1/espeak-ng-data")
             assertTrue("Removing a model must not remove process-wide pronunciation data",File(shared,"phondata").isFile)
-        }else assertFalse(File(context.filesDir,"neural_voices_route_a_v1/shared-espeak-v1").exists())
+        }else assertFalse(File(context.filesDir,if(NeuralBackend.direct)"neural_voices_direct_v1/shared-espeak-v1" else "neural_voices_route_a_v1/shared-espeak-v1").exists())
     }
 }

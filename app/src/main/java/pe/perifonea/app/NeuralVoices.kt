@@ -26,7 +26,7 @@ enum class NeuralVoice(val label:String,val accent:String,val model:String,val b
 }
 class NeuralVoices(context:Context){
     companion object{private val voiceLock=Mutex()}
-    private val root=File(context.filesDir,if(NeuralBackend.legacy)"neural_voices_v1" else "neural_voices_route_a_v1").apply{mkdirs()}
+    private val root=File(context.filesDir,when{NeuralBackend.legacy->"neural_voices_v1";NeuralBackend.direct->"neural_voices_direct_v1";else->"neural_voices_route_a_v1"}).apply{mkdirs()}
     private fun dir(v:NeuralVoice)=File(root,v.folder)
     // Sherpa 1.12.20 initializes eSpeak with std::call_once. Its data path must
     // outlive every individual voice and remain unchanged until process exit.

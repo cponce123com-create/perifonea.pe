@@ -8,14 +8,16 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 val routeA = providers.gradleProperty("routeA").orNull == "true"
+val directRuntime = providers.gradleProperty("routeADirect").orNull == "true"
+require(!(routeA && directRuntime)) { "Choose one experimental runtime" }
 val voiceRuntime = if(routeA) "sherpa-onnx-2.0.2.aar" else "sherpa-onnx-1.12.20.aar"
 android {
-    sourceSets.getByName("main").java.srcDir(if(routeA) "src/routeARuntime/java" else "src/legacyRuntime/java")
+    sourceSets.getByName("main").java.srcDir(when { directRuntime -> "src/directRuntime/java"; routeA -> "src/routeARuntime/java"; else -> "src/legacyRuntime/java" })
     namespace = "pe.perifonea.app"
     compileSdk = 35
     defaultConfig {
         applicationId = "pe.perifonea.app"
-        if(routeA)applicationIdSuffix = ".routea"
+        if(directRuntime)applicationIdSuffix = ".routeadirect" else if(routeA)applicationIdSuffix = ".routea"
         minSdk = 26
         targetSdk = 35
         versionCode = 31
@@ -46,7 +48,8 @@ android {
 }
 kotlin { jvmToolchain(17) }
 dependencies {
-    implementation(files("libs/$voiceRuntime"))
+    if(directRuntime) implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0")
+    else implementation(files("libs/$voiceRuntime"))
     implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.media3:media3-common:1.5.1")
@@ -119,14 +122,14 @@ tasks.register("runtimeInventory") {
             mapOf("component" to "${id.group}:${id.name}:${id.version}", "file" to it.file.name, "sha256" to sha256(it.file))
         }.sortedBy { it.toString() }
         val aar = file("libs/$voiceRuntime")
-        check(aar.isFile) { "Run scripts/fetch-voice-runtime.sh first" }
+        if(!directRuntime)check(aar.isFile) { "Run scripts/fetch-voice-runtime.sh first" }
         val payload = mapOf(
             "format" to "perifonea-runtime-inventory-v1",
             "configuration" to runtime.name,
             "components" to resolved.allComponents.map { it.id.displayName }.sorted(),
             "dependencies" to edges,
             "artifacts" to artifacts,
-            "localArtifacts" to listOf(mapOf("name" to aar.name, "sha256" to sha256(aar))),
+            "localArtifacts" to if(directRuntime)emptyList<Map<String,String>>() else listOf(mapOf("name" to aar.name, "sha256" to sha256(aar))),
             "limitations" to listOf("Debug only; not a complete CycloneDX/SPDX BOM.", "AAR internals and native transitive dependencies require separate inventory.", "No vulnerability assessment implied.")
         )
         val out = report.get().asFile
