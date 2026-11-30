@@ -50,6 +50,28 @@ class ArchiveAdversarialTest{
             }finally{f.delete()}
         }finally{wave.delete()}
     }
+    @Test fun rejectsCorruptedCrc(){
+        val f=zip("project.json" to "{}".toByteArray(),mutate={file->
+            val data=file.readBytes()
+            val central=(0..data.size-46).first{data[it]==0x50.toByte()&&data[it+1]==0x4b.toByte()&&data[it+2]==0x01.toByte()&&data[it+3]==0x02.toByte()}
+            // CRC32 at byte 16 of the central-directory record; leave the payload unchanged.
+            data[central+16]=(data[central+16].toInt() xor 1).toByte()
+            file.writeBytes(data)
+        })
+        rejects(f)
+    }
+    @Test fun rejectsLegacyCompressedSilenceWithoutChangingSource(){
+        val source=File.createTempFile("legacy-silence",".wav",context.cacheDir)
+        try{
+            source.outputStream().use{out->WavWriter.write(out,48000,48000){_,n->FloatArray(n*2)}}
+            val original=source.readBytes()
+            val meta=org.json.JSONObject().put("schema",1).put("title","Legacy").put("script","Prueba").put("seconds",30)
+                .put("settings",org.json.JSONObject()).toString().toByteArray()
+            val f=zip("project.json" to meta,"VOICE.wav" to original,level=9)
+            rejects(f,"Ratio")
+            assertArrayEquals(original,source.readBytes())
+        }finally{source.delete()}
+    }
     @Test fun rejectsTruncatedWave(){
         val temp=File.createTempFile("tone",".wav",context.cacheDir)
         try{
