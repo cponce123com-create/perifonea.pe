@@ -33,16 +33,18 @@ jobs:
       - name: Fetch pinned neural voice runtime
         run: bash scripts/fetch-voice-runtime.sh
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      - name: Verify Gradle wrapper
+        run: |
+          echo '498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+          ./gradlew --version
       - name: Compile and assemble APK
-        run: gradle :app:assembleDebug --stacktrace
+        run: ./gradlew :app:assembleDebug --stacktrace
       - name: Compile instrumented test APK before starting emulator
-        run: gradle :app:assembleDebugAndroidTest --stacktrace
+        run: ./gradlew :app:assembleDebugAndroidTest --stacktrace
       - name: JVM and Android unit tests
-        run: gradle :core:model:test :core:audio:test :feature:spot:test :app:testDebugUnitTest --stacktrace
+        run: ./gradlew :core:model:test :core:audio:test :feature:spot:test :app:testDebugUnitTest --stacktrace
       - name: Android lint
-        run: gradle :app:lintDebug --stacktrace
+        run: ./gradlew :app:lintDebug --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -75,13 +77,16 @@ jobs:
       - name: Fetch pinned neural voice runtime
         run: bash scripts/fetch-voice-runtime.sh
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
       - name: Enable emulator acceleration
         run: |
+          ls -l /dev/kvm
+          grep -E 'vmx|svm' /proc/cpuinfo | cut -c1-200 | head -n 2 || true
+          test -c /dev/kvm || { echo '::error::KVM unavailable'; exit 1; }
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle
+          test -r /dev/kvm && test -w /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -90,7 +95,7 @@ jobs:
           disable-animations: true
           script: |
             adb logcat -c
-            gradle :app:connectedDebugAndroidTest --stacktrace || { adb logcat -d > android-emulator-logcat.txt; exit 1; }
+            ./gradlew :app:connectedDebugAndroidTest --stacktrace || { adb logcat -d > android-emulator-logcat.txt; exit 1; }
             adb logcat -d > android-emulator-logcat.txt
       - uses: actions/upload-artifact@v4
         if: always()
