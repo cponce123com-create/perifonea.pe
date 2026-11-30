@@ -182,7 +182,8 @@ fun ColumnScope.StudioScreen(project: Project,onBusyChanged:(Boolean)->Unit={}) 
         if(extra!=null)editExtra(id,extra.edit.copy(offsetSeconds=TimelinePrecision.snap(extra.edit.offsetSeconds+delta,snapGrid)))
         else StudioSlot.entries.firstOrNull{it.name==id}?.let{edit(it,settings.tracks.getValue(it).let{t->t.copy(offsetSeconds=TimelinePrecision.snap(t.offsetSeconds+delta,snapGrid))})}
     }
-    fun stopPlayback() { val p=player;player=null;playing=false;paused=false;playPosition=0;playDuration=0;runCatching{p?.release()};focus?.let{audioManager.abandonAudioFocusRequest(it)};focus=null }
+    val studioLease=remember{Any()}
+    fun stopPlayback() { val p=player;player=null;playing=false;paused=false;playPosition=0;playDuration=0;runCatching{p?.release()};focus?.let{audioManager.abandonAudioFocusRequest(it)};focus=null;AudioOwnership.gate.release(studioLease) }
     fun runTask(action: suspend () -> Unit) {
         if(busy) return
         busy = true; message = ""; stopPlayback()
@@ -202,14 +203,16 @@ fun ColumnScope.StudioScreen(project: Project,onBusyChanged:(Boolean)->Unit={}) 
         runTask {
             val attributes=AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
             val request=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE).setAudioAttributes(attributes).setOnAudioFocusChangeListener{state->if(state<0)capture.stop()}.build()
-            check(audioManager.requestAudioFocus(request)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){"No se obtuvo foco para grabar"}
-            focus=request
+            val recordingLease=Any()
+            check(AudioOwnership.gate.acquire(recordingLease)){"Detén el perifoneo u otra reproducción antes de grabar"}
             try{
+                check(audioManager.requestAudioFocus(request)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){"No se obtuvo foco para grabar"}
+                focus=request
                 val clip=withContext(Dispatchers.IO){files.record(capture)}
                 extraInfo=extraInfo+withContext(Dispatchers.IO){files.inspectExtra(listOf(clip))}
                 append(clip)
                 message="Nueva toma guardada sin reemplazar las anteriores"
-            }finally{audioManager.abandonAudioFocusRequest(request);if(focus===request)focus=null}
+            }finally{audioManager.abandonAudioFocusRequest(request);if(focus===request)focus=null;AudioOwnership.gate.release(recordingLease)}
         }
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -323,9 +326,10 @@ fun ColumnScope.StudioScreen(project: Project,onBusyChanged:(Boolean)->Unit={}) 
                     val request=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attributes).setOnAudioFocusChangeListener{state->
                         if(state==AudioManager.AUDIOFOCUS_LOSS||state==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT||state==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)stopPlayback()
                     }.build()
-                    check(audioManager.requestAudioFocus(request)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){"No se pudo obtener el foco de audio"}
-                    focus=request
+                    check(AudioOwnership.gate.acquire(studioLease)){"Detén el perifoneo antes de escuchar el estudio"}
                     try{
+                        check(audioManager.requestAudioFocus(request)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){"No se pudo obtener el foco de audio"}
+                        focus=request
                         val p=requireNotNull(MediaPlayer.create(context,Uri.fromFile(f))){"No se pudo reproducir la mezcla"}
                         player=p;p.isLooping=loopPreview;playDuration=p.duration
                         p.setOnCompletionListener{if(player===p)stopPlayback()}
@@ -591,12 +595,14 @@ fun ColumnScope.StudioScreen(project: Project,onBusyChanged:(Boolean)->Unit={}) 
                         val attributes=AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
                         var sample:MediaPlayer?=null
                         val request=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attributes).setOnAudioFocusChangeListener{state->if(state<0)runCatching{sample?.pause()}}.build()
-                        check(audioManager.requestAudioFocus(request)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){"No se obtuvo foco de audio"}
+                        val sampleLease=Any()
+                        check(AudioOwnership.gate.acquire(sampleLease)){"Detén el perifoneo antes de escuchar una muestra"}
                         try{
+                            check(audioManager.requestAudioFocus(request)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){"No se obtuvo foco de audio"}
                             val preview=requireNotNull(MediaPlayer.create(context,Uri.fromFile(temp)))
                             sample=preview;preview.start()
                             while(preview.isPlaying&&(activity==null||activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)))delay(80)
-                        }finally{sample?.release();audioManager.abandonAudioFocusRequest(request)}
+                        }finally{sample?.release();audioManager.abandonAudioFocusRequest(request);AudioOwnership.gate.release(sampleLease)}
                     }finally{temp.delete()}
                 }
             },modifier=Modifier.fillMaxWidth()){Text("Escuchar muestra")}

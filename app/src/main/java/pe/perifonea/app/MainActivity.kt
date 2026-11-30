@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
@@ -36,6 +37,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Perifonea(store: ProjectStore) {
+    val context=LocalContext.current
     val loaded = remember { runCatching { store.load() } }
     LaunchedEffect(loaded){loaded.getOrNull()?.let{catalog->withContext(kotlinx.coroutines.Dispatchers.IO){runCatching{ProjectArchive(context.applicationContext).cleanupInterruptedRestores(catalog.map{it.id}.toSet())}}}}
     var projects by remember { mutableStateOf(loaded.getOrDefault(emptyList())) }
