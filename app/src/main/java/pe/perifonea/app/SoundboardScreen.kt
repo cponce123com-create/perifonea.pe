@@ -26,7 +26,7 @@ import org.json.JSONArray
 @Composable fun SoundboardScreen(){
     val context=LocalContext.current;val scope=rememberCoroutineScope()
     val library=remember{AudioLibrary(context)}
-    val prefs=remember{context.getSharedPreferences("pads_v2",0)}
+    val stores=remember{List(3){AtomicTextStore(context,"pads_v2","bank_$it")}}
     val attributes=remember{AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()}
     val manager=remember{context.getSystemService(Context.AUDIO_SERVICE) as AudioManager}
     val pool=remember{SoundPool.Builder().setMaxStreams(8).setAudioAttributes(attributes).build()}
@@ -42,7 +42,7 @@ import org.json.JSONArray
     var assignments by remember{mutableStateOf<List<String>>(emptyList())}
     fun defaults(b:Int)=List(8){i->OriginalSound.entries.getOrNull(b*8+i)?.let{"fx_"+it.name}.orEmpty()}
     fun readBank(b:Int):List<String>{
-        return runCatching{val raw=prefs.getString("bank_$b",null)?:return defaults(b);val a=JSONArray(raw);require(a.length()==8);List(8){a.getString(it)}}.getOrDefault(defaults(b))
+        return runCatching{val raw=stores[b].read()?:return defaults(b);val a=JSONArray(raw);require(a.length()==8);List(8){a.getString(it)}}.getOrDefault(defaults(b))
     }
     fun stopAll(){
         streams.forEach{pool.stop(it)};streams.clear()
@@ -54,7 +54,7 @@ import org.json.JSONArray
         if(manager.requestAudioFocus(request)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED)return false
         focus=request;return true
     }
-    fun save(next:List<String>){val a=JSONArray();next.forEach{a.put(it)};prefs.edit().putString("bank_$bank",a.toString()).apply();assignments=next}
+    fun save(next:List<String>){val a=JSONArray();next.forEach{a.put(it)};if(stores[bank].write(a.toString()))assignments=next else notice="No se pudo guardar el banco"}
     DisposableEffect(pool){
         pool.setOnLoadCompleteListener{_,sample,status->loaded[sample]=status==0;if(status!=0)notice="Un sonido no pudo cargarse"}
         val activity=context as? ComponentActivity
@@ -64,7 +64,7 @@ import org.json.JSONArray
     }
     LaunchedEffect(bank){
         catalog=withContext(Dispatchers.IO){library.list()}
-        assignments=readBank(bank)
+        assignments=withContext(Dispatchers.IO){readBank(bank)}
     }
     LaunchedEffect(assignments){
         stopAll();ids.values.toList().forEach{pool.unload(it)};ids.clear();loaded.clear()

@@ -13,8 +13,8 @@ import java.util.UUID
 data class ClientProfile(val id:String,val name:String,val offer:String,val slogan:String,val contact:String)
 @Composable fun ClientsScreen(onUse:(ClientProfile)->Unit){
     val context=LocalContext.current
-    val prefs=remember{context.getSharedPreferences("clients_v1",0)}
-    val loaded=remember{runCatching{val rows=JSONArray(prefs.getString("items","[]")?:"[]");(0 until rows.length()).map{val o=rows.getJSONObject(it);ClientProfile(o.getString("id"),o.getString("name"),o.getString("offer"),o.getString("slogan"),o.getString("contact"))}}}
+    val prefs=remember{AtomicTextStore(context,"clients_v1","items")}
+    val loaded=remember{runCatching{val rows=JSONArray(prefs.read("[]")?:"[]");(0 until rows.length()).map{val o=rows.getJSONObject(it);ClientProfile(o.getString("id"),o.getString("name"),o.getString("offer"),o.getString("slogan"),o.getString("contact"))}}}
     var clients by remember{mutableStateOf(loaded.getOrDefault(emptyList()))}
     var query by rememberSaveable{mutableStateOf("")}
     var id by rememberSaveable{mutableStateOf("")}
@@ -24,7 +24,7 @@ data class ClientProfile(val id:String,val name:String,val offer:String,val slog
     var contact by rememberSaveable{mutableStateOf("")}
     var message by remember{mutableStateOf("")}
     var removing by remember{mutableStateOf<ClientProfile?>(null)}
-    fun save(next:List<ClientProfile>){if(loaded.isFailure)return;val rows=JSONArray();next.forEach{c->rows.put(JSONObject().put("id",c.id).put("name",c.name).put("offer",c.offer).put("slogan",c.slogan).put("contact",c.contact))};if(prefs.edit().putString("items",rows.toString()).commit()){clients=next;message="Guardado"}else message="No se pudo guardar"}
+    fun save(next:List<ClientProfile>):Boolean{if(loaded.isFailure)return false;val rows=JSONArray();next.forEach{c->rows.put(JSONObject().put("id",c.id).put("name",c.name).put("offer",c.offer).put("slogan",c.slogan).put("contact",c.contact))};if(prefs.write(rows.toString())){clients=next;message="Guardado";return true}else{message="No se pudo guardar";return false}}
     Text("Clientes e identidad comercial",style=MaterialTheme.typography.headlineSmall)
     if(loaded.isFailure)Text("No se pudieron leer los perfiles. Guardado deshabilitado.")
     OutlinedTextField(name,{name=it},label={Text("Negocio")},modifier=Modifier.fillMaxWidth())
@@ -33,7 +33,7 @@ data class ClientProfile(val id:String,val name:String,val offer:String,val slog
     OutlinedTextField(contact,{contact=it},label={Text("Contacto / dirección")},modifier=Modifier.fillMaxWidth())
     Button(enabled=loaded.isSuccess&&name.isNotBlank(),onClick={
         val c=ClientProfile(id.ifBlank{UUID.randomUUID().toString()},name.trim(),offer.trim(),slogan.trim(),contact.trim())
-        save(listOf(c)+clients.filterNot{it.id==c.id});id="";name="";offer="";slogan="";contact=""
+        if(save(listOf(c)+clients.filterNot{it.id==c.id})){id="";name="";offer="";slogan="";contact=""}
     },modifier=Modifier.fillMaxWidth()){Text(if(id.isBlank())"Registrar cliente" else "Actualizar cliente")}
     OutlinedTextField(query,{query=it},label={Text("Buscar clientes")},modifier=Modifier.fillMaxWidth())
     clients.filter{it.name.contains(query,ignoreCase=true)}.forEach{c->

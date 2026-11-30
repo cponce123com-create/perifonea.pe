@@ -154,8 +154,13 @@ jobs:
           set -euo pipefail
           mkdir -p native-audit
           python3 scripts/scan-native-runtime.py --expect-indicators app/libs/sherpa-onnx-1.12.20.aar | tee native-audit/legacy-aar.txt
-          python3 scripts/scan-native-runtime.py --require-clean app/libs/sherpa-onnx-2.0.2.aar | tee native-audit/candidate-aar.txt
-          python3 scripts/scan-native-runtime.py --require-clean app/build/outputs/apk/debug/app-debug.apk | tee native-audit/candidate-apk.txt
+          status=0
+          python3 scripts/scan-native-runtime.py --require-clean app/libs/sherpa-onnx-1.12.20.aar > native-audit/legacy-rejected.txt || status=$?
+          test "$status" -eq 1
+          result=0
+          python3 scripts/scan-native-runtime.py --require-clean app/libs/sherpa-onnx-2.0.2.aar | tee native-audit/candidate-aar.txt || result=1
+          python3 scripts/scan-native-runtime.py --require-clean app/build/outputs/apk/debug/app-debug.apk | tee native-audit/candidate-apk.txt || result=1
+          exit "$result"
       - name: Enable emulator acceleration
         if: ${{ always() && steps.candidate.outcome == 'success' }}
         run: |

@@ -4,15 +4,15 @@ import org.json.JSONObject
 
 /** Local explicit replacement dictionary for brand names and regional pronunciation. */
 class PronunciationStore(context:Context){
-    private val prefs=context.getSharedPreferences("pronunciation_v1",0)
+    private val prefs=AtomicTextStore(context,"pronunciation_v1","items")
     fun read():Map<String,String>{
-        val o=JSONObject(prefs.getString("items","{}")?:"{}")
+        val o=JSONObject(prefs.read("{}")?:"{}")
         return o.keys().asSequence().associateWith{o.getString(it)}
     }
     fun write(items:Map<String,String>):Boolean{
         require(items.size<=100 && items.all{(key,value)->key.isNotBlank()&&value.isNotBlank()&&key.length<=80&&value.length<=160})
         val o=JSONObject();items.forEach{(k,v)->o.put(k,v)}
-        return prefs.edit().putString("items",o.toString()).commit()
+        return prefs.write(o.toString())
     }
     fun apply(text:String):String{
         val items=read()

@@ -34,7 +34,8 @@ private data class Announcement(val uri:String,val title:String)
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     val prefs=remember{context.getSharedPreferences("broadcast_v1",0)}
-    val loaded=remember{runCatching{val a=JSONArray(prefs.getString("queue","[]")?:"[]");(0 until a.length()).map{val o=a.getJSONObject(it);Announcement(o.getString("uri"),o.getString("title"))}}}
+    val queueStore=remember{AtomicTextStore(context,"broadcast_v1","queue")}
+    val loaded=remember{runCatching{val a=JSONArray(queueStore.read("[]")?:"[]");(0 until a.length()).map{val o=a.getJSONObject(it);Announcement(o.getString("uri"),o.getString("title"))}}}
     var queue by remember{mutableStateOf(loaded.getOrDefault(emptyList()))}
     var gap by rememberSaveable{mutableFloatStateOf(prefs.getFloat("gap",5f).coerceIn(0f,60f))}
     var volume by rememberSaveable{mutableFloatStateOf(.8f)}
@@ -47,7 +48,7 @@ private data class Announcement(val uri:String,val title:String)
     var progress by remember{mutableStateOf("")}
     var busy by remember{mutableStateOf(false)}
     var message by remember{mutableStateOf("")}
-    fun persist(next:List<Announcement>){if(loaded.isFailure)return;val rows=JSONArray();next.forEach{rows.put(JSONObject().put("uri",it.uri).put("title",it.title))};prefs.edit().putString("queue",rows.toString()).apply();queue=next}
+    fun persist(next:List<Announcement>){if(loaded.isFailure)return;val rows=JSONArray();next.forEach{rows.put(JSONObject().put("uri",it.uri).put("title",it.title))};if(queueStore.write(rows.toString()))queue=next else message="No se pudo guardar la lista"}
     fun refresh(p:Player){
         active=p.mediaItemCount>0 && p.playbackState!=Player.STATE_ENDED && p.playbackState!=Player.STATE_IDLE
         playing=p.isPlaying;current=p.mediaMetadata.title?.toString().orEmpty()

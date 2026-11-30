@@ -15,10 +15,11 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "pe.perifonea.app"
+        if(routeA)applicationIdSuffix = ".routea"
         minSdk = 26
         targetSdk = 35
-        versionCode = 30
-        versionName = "0.21.4"
+        versionCode = 31
+        versionName = "0.21.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     val signingVars=listOf("PERIFONEA_KEYSTORE","PERIFONEA_STORE_PASSWORD","PERIFONEA_KEY_ALIAS","PERIFONEA_KEY_PASSWORD")
