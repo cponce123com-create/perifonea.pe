@@ -108,3 +108,25 @@ El patrón anterior espeak coincide con eSpeaker, incluidos símbolos normales d
 | candidate-apk |565|496|69|
 Las 69 restantes del candidato comprenden 48 mensajes de obsolescencia, 16 nombres de metadatos has_espeak/use_espeak y 5 fragmentos wespeakeH3 sin clasificar. No se observaron referencias ELF relevantes en las líneas del reporte tras separar colisiones. No es prueba exhaustiva de ausencia de GPL. En upstream v2.0.2 offline-tts-kokoro-model.cc, has_espeak se lee como metadato legado no utilizado; mensajes de obsolescencia en offline-tts-vits-model-config.cc y otros config. No se ha revisado todo el enlace nativo ni build reproducible desde fuentes.
 5e7bd98: escáner conserva recuento bruto, corrige colisiones Speaker y clasifica resultados; mantiene cualquier referencia restante como bloqueante, incluso mensajes y fragmentos. Tres grupos de aserciones del clasificador se reprodujeron localmente contra casos sintéticos y los reportes; tests del script en CI pendientes. Se distingue error de herramienta (exit 2) de indicadores (exit 1). No se eliminó el gate fijo ni se publicará APK. El CI seguirá fallando la condición estricta si persisten estas cadenas. La condición de cero ocurrencias reales no se satisface con el binario oficial. Siguiente: investigar compilación desde fuente y retirar únicamente rutas de compatibilidad obsoletas comprobadas, sin alterar símbolos para ocultar dependencia, o solicitar decisión explícita sobre criterio semántico de licencia con evidencia adicional; no aplicar unilateralmente excepciones. 
+
+## CI #60 — control de licencia sigue bloqueando (30-11-2026)
+Run 46464318348: build 142008903325 success, instrumented 142010801198 success, route-a 142010801373 failure únicamente en Native runtime negative control and candidate scan. Release skipped. Extractos reales UTC:
+```text
+2026-11-30T16:41:34.7308005Z BUILD SUCCESSFUL in 44s
+2026-11-30T16:44:21.1753777Z Ran 3 tests in 0.000s
+2026-11-30T16:44:22.5620588Z TOTAL matching lines: 140
+2026-11-30T16:44:25.6065421Z CATEGORY deprecation-message 48
+2026-11-30T16:44:25.6065696Z CATEGORY legacy-metadata-name 16
+2026-11-30T16:44:25.6066016Z CATEGORY speaker-name-collision 496
+2026-11-30T16:44:25.6066549Z TOTAL matching lines: 69
+2026-11-30T16:44:26.8673451Z TOTAL matching lines: 69
+2026-11-30T16:46:10.5676376Z Starting 28 tests on emulator-5554 - 15
+2026-11-30T16:47:54.3681233Z Finished 28 tests on emulator-5554 - 15
+2026-11-30T16:47:55.5715038Z BUILD SUCCESSFUL in 3m 57s
+2026-11-30T16:46:10.6957681Z Starting 28 tests on emulator-5554 - 15
+2026-11-30T16:47:42.0917434Z Finished 28 tests on emulator-5554 - 15
+2026-11-30T16:47:42.6035279Z BUILD SUCCESSFUL in 1m 53s
+```
+El control negativo legacy sigue rechazado; tanto AAR como APK Sherpa 2.0.2 tienen 69 líneas relevantes. No se modifican ni eliminan cadenas de un binario para pasar el control. No se hizo aún rebuild upstream desde fuentes. La auditoría de fuentes de v2.0.2 confirma que scripts Android admiten SHERPA_ONNX_ENABLE_C_API=OFF, SHERPA_ONNX_ENABLE_SPEAKER_DIARIZATION=OFF, SHERPA_ONNX_ENABLE_JNI=ON y SHERPA_ONNX_ENABLE_TTS=ON; no garantiza eliminar metadatos antiguos o mensajes de obsolescencia. Por eso se implementa una alternativa experimental dentro del objetivo A: inferencia VITS directa con ONNX Runtime Android 1.28.0 (Maven Central, MIT upstream), sin empaquetar Sherpa, conservando modelos, fonemizador original y pipeline WAV. No se sustituye el backend estable ni se adopta definitivamente esta variante. No se cambia el criterio de licencias.
+Commit d8551f3: propiedad -ProuteADirect=true, package pe.perifonea.app.routeadirect, almacenamiento aislado; NeuralAudio desacopla PCM del runtime; mapeo de tokens Piper con límites, entradas VITS conocidas y comprobación de frecuencia desde metadata. Prueba de carga comprueba que clase Sherpa no exista en candidato directo; todas las pruebas de síntesis existentes se mantienen. No se descarta texto desconocido, fragmentos >300 fonemas fallan expresamente; chunking, naturalidad y latencia pendientes. Dependencia fijada por versión para prototipo, no por SHA confiable aún: el inventario de Gradle registrará su SHA, que deberá contrastarse con fuente independiente antes de adoptarla. No se añade conectividad durante inferencia. Fuente API: https://onnxruntime.ai/docs/get-started/with-java.html ; https://central.sonatype.com/artifact/com.microsoft.onnxruntime/onnxruntime-android/1.28.0 ; https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.2/sherpa-onnx/csrc/offline-tts-vits-model.cc .
+Nuevo job route-a-direct: compila, lint, tests unitarios, inventario, control negativo histórico, inspección de ausencia de Sherpa nativo, escaneo estricto APK y suite instrumentada; informes únicamente, sin APK distribuible. Se conserva job route-a anterior y el gate fijo. El workflow general puede seguir rojo por candidato anterior. No hay resultado del nuevo candidato aún. No se cambió versión 0.21.5 (variante experimental aislada). No se modifica ninguna fuente de usuario.

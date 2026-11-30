@@ -45,3 +45,5 @@ Base 0.21.3: CI #44 success, 22 pruebas instrumentadas ejecutadas y job build/li
 
 ## Estado 0.21.5
 Ruta A autorizada como prototipo, sin sustituir runtime predeterminado. Candidato separado: `bash scripts/fetch-voice-runtime.sh --route-a` después del fetch normal, luego `./gradlew -ProuteA=true :app:assembleDebug :app:lintDebug --stacktrace`. CI #51 de 0.21.4 completó build/lint/inventario, pero se canceló antes de confirmar instrumentación. Última base completa confirmada #44 (0.21.3). Ver [AUDIT_0215.md](docs/AUDIT_0215.md). Gate release intacto. No hay APK autorizado para distribución.
+
+CI #60: build y ambas suites instrumentadas (28 casos por motor) terminaron con éxito, auditoría nativa Sherpa 2.0.2 todavía bloqueante. Se ensaya además `-ProuteADirect=true` (ONNX Runtime Android directo), sin evidencia de ejecución aún. Gate de distribución intacto.

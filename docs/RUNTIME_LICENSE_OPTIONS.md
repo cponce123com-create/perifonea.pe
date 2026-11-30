@@ -36,3 +36,6 @@ Compilación alternativa `-ProuteA=true`, applicationId pe.perifonea.app.routea,
 
 ## Evidencia CI #58
 El candidato aprobó 28 pruebas instrumentadas (XML cero fallos/errores/omitidas), incluidas Ald, Claude y Daniela. El escaneo estricto falló; tras separar falsos positivos Speaker, permanecen 69 líneas por AAR/APK. No se autorizó cambio de criterio ni release. Ver AUDIT_0215.md.
+
+## Variante experimental de inferencia directa
+CI #60 mantiene 69 referencias del candidato Sherpa, aunque su síntesis pasa. Se agrega -ProuteADirect=true con ONNX Runtime Android 1.28.0, sin enlazar Sherpa, con la misma fonemización latina y modelos VITS. Es una evaluación alternativa del objetivo A, no una aprobación de distribución ni reemplazo del backend estable. Pruebas, SHA independiente y revisión de licencias pendientes. No se cambia gate ni se ocultan cadenas. Ver AUDIT_0215.md.
