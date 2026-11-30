@@ -132,7 +132,7 @@ class ProjectArchive(private val context:Context){
         val cutoff=System.currentTimeMillis()-86400000L
         File(context.filesDir,"studio").listFiles()?.forEach{d->
             if(!d.isDirectory||d.lastModified()>=cutoff)return@forEach
-            if(d.name.matches(Regex("\\.restore-[a-f0-9-]{36}"))){d.deleteRecursively();return@forEach}
+            if(d.name.matches(Regex("\\.restore-[a-f0-9-]{36}"))){if(d.deleteRecursively())StudioSettingsStore(context,d.name.removePrefix(".restore-")).clear();return@forEach}
             val marker=File(d,".restore-pending")
             if(marker.isFile && d.name.matches(Regex("[a-f0-9-]{36}")) && marker.readText()==d.name){
                 if(d.name in catalogIds)marker.delete() else {d.deleteRecursively();StudioSettingsStore(context,d.name).clear()}

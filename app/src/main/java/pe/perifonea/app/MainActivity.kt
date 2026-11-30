@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,6 +37,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Perifonea(store: ProjectStore) {
     val loaded = remember { runCatching { store.load() } }
+    LaunchedEffect(loaded){loaded.getOrNull()?.let{catalog->withContext(kotlinx.coroutines.Dispatchers.IO){runCatching{ProjectArchive(context.applicationContext).cleanupInterruptedRestores(catalog.map{it.id}.toSet())}}}}
     var projects by remember { mutableStateOf(loaded.getOrDefault(emptyList())) }
     var tab by rememberSaveable { mutableStateOf("Inicio") }
     var name by rememberSaveable { mutableStateOf("") }
