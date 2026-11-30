@@ -91,3 +91,15 @@ CI #41 (46431952373), job build 141893906584, falló exclusivamente en Validate 
 2026-11-30T13:48:41.4003322Z go: github.com/rhysd/actionlint/cmd/actionlint@v1.7.7: github.com/rhysd/actionlint@v1.7.7: verifying module: github.com/rhysd/actionlint@v1.7.7: reading https://sum.golang.org/tile/8/0/x132/895: stream error: stream ID 7; INTERNAL_ERROR; received from peer
 ```
 CI #42 superó el paso actionlint y estaba compilando en la última consulta. Para reducir esta dependencia de red, se sustituye go install por el binario oficial 1.7.12 para Linux amd64, con SHA-256 fijo 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 publicado en https://github.com/rhysd/actionlint/releases/tag/v1.7.12 y en la API de releases. Descarga HTTPS con reintentos; no se deshabilita la comprobación de integridad ni el linter. No cambia ninguna prueba Android ni la política release. Ejecución del binario nuevo y CI completo pendientes.
+
+## Seguimiento CI #43 — Media3 WrongConstant
+CI 46432790138, job 141896766861: actionlint nuevo, Wrapper, assembleDebug, assembleDebugAndroidTest y tests JVM/unit Android aprobados. Extractos reales:
+```text
+2026-11-30T13:54:17.1697374Z BUILD SUCCESSFUL in 1m 27s
+2026-11-30T13:54:22.9897846Z BUILD SUCCESSFUL in 5s
+2026-11-30T13:54:30.4424781Z BUILD SUCCESSFUL in 7s
+2026-11-30T13:55:27.1095598Z > Task :app:lintDebug FAILED
+2026-11-30T13:55:27.1210195Z                   if(playerCommand==Player.COMMAND_PLAY_PAUSE && !player.playWhenReady && !AudioOwnership.gate.available(lease))return SessionResult.RESULT_ERROR_INVALID_STATE
+2026-11-30T13:55:27.1579321Z BUILD FAILED in 56s
+```
+Lint WrongConstant en BroadcastService.kt:41 exige SessionError.ERROR_INVALID_STATE. Se sustituye la constante y se añade el import sin cambiar el gate ni suprimir lint. Instrumented omitido por fallo del job build; nueva ejecución pendiente. Release sigue bloqueado por política runtime.

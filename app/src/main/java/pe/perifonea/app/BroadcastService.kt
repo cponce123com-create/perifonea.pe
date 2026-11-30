@@ -6,6 +6,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -38,7 +39,7 @@ class BroadcastService:MediaSessionService(){
         val intent=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         session=MediaSession.Builder(this,player).setSessionActivity(intent).setCallback(object:MediaSession.Callback{
             override fun onPlayerCommandRequest(session:MediaSession,controller:MediaSession.ControllerInfo,playerCommand:Int):Int{
-                if(playerCommand==Player.COMMAND_PLAY_PAUSE && !player.playWhenReady && !AudioOwnership.gate.available(lease))return SessionResult.RESULT_ERROR_INVALID_STATE
+                if(playerCommand==Player.COMMAND_PLAY_PAUSE && !player.playWhenReady && !AudioOwnership.gate.available(lease))return SessionError.ERROR_INVALID_STATE
                 return SessionResult.RESULT_SUCCESS
             }
             override fun onAddMediaItems(mediaSession:MediaSession,controller:MediaSession.ControllerInfo,mediaItems:MutableList<MediaItem>):ListenableFuture<MutableList<MediaItem>>{
