@@ -23,6 +23,8 @@ class ProjectStore(context: Context) {
         val rows = JSONArray()
         projects.forEach { p -> rows.put(JSONObject().put("id",p.id).put("title",p.title).put("script",p.script).put("seconds",p.durationSeconds).put("offer",p.offer).put("contact",p.contact).put("slogan",p.slogan).put("style",p.style).put("clientId",p.clientId.orEmpty())) }
         val stream=try{catalog.startWrite()}catch(e:java.io.IOException){return@synchronized false}
-        try{stream.write(rows.toString().toByteArray(Charsets.UTF_8));catalog.finishWrite(stream);catalog.readFully().contentEquals(rows.toString().toByteArray(Charsets.UTF_8))}catch(e:Exception){catalog.failWrite(stream);false}
+        val bytes=rows.toString().toByteArray(Charsets.UTF_8)
+        try{stream.write(bytes);catalog.finishWrite(stream)}catch(e:Exception){catalog.failWrite(stream);return@synchronized false}
+        runCatching{catalog.readFully().contentEquals(bytes)}.getOrDefault(false)
     }
 }

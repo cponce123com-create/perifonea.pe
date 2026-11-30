@@ -17,7 +17,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.NonCancellable
 import pe.perifonea.model.Project
 
-@Composable fun ArchiveControls(projects:List<Project>,onRestore:(Project)->Boolean){
+@Composable fun ArchiveControls(projects:List<Project>,onRestore:suspend(Project)->Boolean){
     val context=LocalContext.current;val archive=remember{ProjectArchive(context.applicationContext)}
     val scope=rememberCoroutineScope()
     var selected by rememberSaveable{mutableStateOf("")}
@@ -37,10 +37,15 @@ import pe.perifonea.model.Project
             try{
                 withContext(Dispatchers.IO){val job=currentCoroutineContext();restored=archive.restore(uri){job.ensureActive()}}
                 val project=requireNotNull(restored)
-                if(latestRestore(project)){committed=true;archive.confirmRestored(project);message="Proyecto restaurado como copia: "+project.title}
+                if(latestRestore(project)){committed=true;withContext(Dispatchers.IO){archive.confirmRestored(project)};message="Proyecto restaurado como copia: "+project.title}
                 else message="No se pudo guardar el proyecto restaurado"
             }finally{
-                if(!committed)restored?.let{project->withContext(NonCancellable+Dispatchers.IO){archive.discardRestored(project)}}
+                if(!committed)restored?.let{project->withContext(NonCancellable+Dispatchers.IO){
+                    // A disk commit may finish even when the UI coroutine is cancelled.
+                    // Never delete a catalogued project; leave ambiguous copies for recovery.
+                    val catalog=runCatching{ProjectStore(context.applicationContext).load()}.getOrNull()
+                    if(catalog!=null){if(catalog.any{it.id==project.id})archive.confirmRestored(project) else archive.discardRestored(project)}
+                }}
             }
         }
     }

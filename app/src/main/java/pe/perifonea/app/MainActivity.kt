@@ -10,6 +10,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,7 +40,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Perifonea(store: ProjectStore) {
     val context=LocalContext.current
-    val loaded = remember { runCatching { store.load() } }
+    val loadState by produceState<Result<List<Project>>?>(null,store){value=withContext(Dispatchers.IO){runCatching{store.load()}}}
+    val loaded=loadState
+    if(loaded==null){Box(Modifier.fillMaxSize(),contentAlignment=androidx.compose.ui.Alignment.Center){CircularProgressIndicator()};return}
+    val catalogScope=rememberCoroutineScope()
+    var catalogBusy by remember{mutableStateOf(false)}
     LaunchedEffect(loaded){loaded.getOrNull()?.let{catalog->withContext(kotlinx.coroutines.Dispatchers.IO){runCatching{ProjectArchive(context.applicationContext).cleanupInterruptedRestores(catalog.map{it.id}.toSet())}}}}
     var projects by remember { mutableStateOf(loaded.getOrDefault(emptyList())) }
     var tab by rememberSaveable { mutableStateOf("Inicio") }
@@ -60,20 +66,21 @@ private fun Perifonea(store: ProjectStore) {
     val tools=listOf("Pads","Fonoteca","Perifoneo","Clientes","Audio","Respaldo")
     fun selected(item:String)=tab==item || item=="Más" && tab in tools
     fun symbol(item:String)=when(item){"Inicio"->"⌂";"Crear"->"+";"Estudio"->"♫";"Más"->"▦";else->"▤"}
-    fun open(item:String){if(studioBusy)return;tab=item;notice=""}
-    BackHandler(enabled=studioBusy || tab!="Inicio"){if(!studioBusy)open(if(tab in tools)"Más" else "Inicio")}
+    fun open(item:String){if(studioBusy||catalogBusy)return;tab=item;notice=""}
+    BackHandler(enabled=studioBusy || catalogBusy || tab!="Inicio"){if(!studioBusy&&!catalogBusy)open(if(tab in tools)"Más" else "Inicio")}
     fun newProject(){activeId=null;clientId=null;name="";offer="";script="";contact="";slogan="";seconds=30;style=SpotStyle.COMMERCIAL.name;tab="Crear"}
     fun editProject(p:Project){activeId=p.id;clientId=p.clientId;name=p.title;offer=p.offer;script=p.script;seconds=p.durationSeconds;contact=p.contact;slogan=p.slogan;style=SpotStyle.entries.firstOrNull{it.name==p.style}?.name?:SpotStyle.COMMERCIAL.name;tab="Crear";notice=""}
     Scaffold(bottomBar = {
-        if(!wide)NavigationBar{tabs.forEach{item->NavigationBarItem(selected=selected(item),enabled=!studioBusy,onClick={open(item)},icon={Text(symbol(item),fontSize=20.sp)},label={Text(item,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)})}}
+        if(!wide)NavigationBar{tabs.forEach{item->NavigationBarItem(selected=selected(item),enabled=!studioBusy&&!catalogBusy,onClick={open(item)},icon={Text(symbol(item),fontSize=20.sp)},label={Text(item,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)})}}
     }) { padding ->
         Row(Modifier.fillMaxSize().padding(padding)){
-        if(wide)NavigationRail{tabs.forEach{item->NavigationRailItem(selected=selected(item),enabled=!studioBusy,onClick={open(item)},icon={Text(symbol(item),fontSize=20.sp)},label={Text(item,maxLines=1,style=MaterialTheme.typography.labelSmall)})}}
+        if(wide)NavigationRail{tabs.forEach{item->NavigationRailItem(selected=selected(item),enabled=!studioBusy&&!catalogBusy,onClick={open(item)},icon={Text(symbol(item),fontSize=20.sp)},label={Text(item,maxLines=1,style=MaterialTheme.typography.labelSmall)})}}
         val pageScroll=rememberScrollState()
         LaunchedEffect(tab){pageScroll.scrollTo(0)}
         val studioActive=tab=="Estudio" && projects.any{it.id==activeId}
         Column(Modifier.weight(1f).fillMaxHeight().then(if(studioActive)Modifier else Modifier.verticalScroll(pageScroll)).padding(if(wide)24.dp else 12.dp), verticalArrangement=Arrangement.spacedBy(10.dp)){
             if(tab=="Inicio"){Text("PERIFONEA.PE",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary);Text("Tu estudio de publicidad",style=MaterialTheme.typography.bodyMedium)}
+            if(catalogBusy)LinearProgressIndicator(Modifier.fillMaxWidth())
             if (loaded.isFailure) Text("No se pudo leer el almacenamiento. Guardado deshabilitado para proteger tus datos.", color = MaterialTheme.colorScheme.error)
             when(tab) {
                 "Inicio" -> {
@@ -118,11 +125,15 @@ private fun Perifonea(store: ProjectStore) {
                         val estimate=SpotWriter.estimateSeconds(pe.perifonea.spot.SpanishSpeech.normalize(script)).toInt()
                         Text("Duración estimada: $estimate s · depende de la voz y sus pausas")
                     }
-                    Button(enabled = loaded.isSuccess && name.isNotBlank() && script.isNotBlank(),onClick = {
+                    Button(enabled = !catalogBusy && loaded.isSuccess && name.isNotBlank() && script.isNotBlank(),onClick = {
                         val id = activeId ?: UUID.randomUUID().toString()
                         val p = Project(id,name.trim(),script,seconds,offer=offer.trim(),contact=contact.trim(),slogan=slogan.trim(),style=style,clientId=clientId)
                         val next = listOf(p) + projects.filterNot { it.id == id }
-                        if (store.save(next)) { projects = next; activeId = id; tab = "Estudio"; notice = "Proyecto guardado" } else notice = "No se pudo guardar"
+                        catalogBusy=true
+                        catalogScope.launch{
+                            try{if(withContext(Dispatchers.IO){store.save(next)}){projects=next;activeId=id;tab="Estudio";notice="Proyecto guardado"}else notice="No se pudo guardar"}
+                            catch(e:Exception){if(e is kotlinx.coroutines.CancellationException)throw e;notice="No se pudo guardar"}finally{catalogBusy=false}
+                        }
                     },modifier = Modifier.fillMaxWidth().testTag("brief_save")) { Text("Guardar proyecto") }
                 }
                 "Más" -> {
@@ -131,9 +142,12 @@ private fun Perifonea(store: ProjectStore) {
                 }
                 "Audio" -> ToolsScreen()
                 "Respaldo" -> ArchiveControls(projects){restored->
-                    if(loaded.isFailure)false else{
-                        val next=listOf(restored)+projects
-                        if(store.save(next)){projects=next;true}else false
+                    if(loaded.isFailure||catalogBusy)false else{
+                        catalogBusy=true
+                        try{
+                            val next=listOf(restored)+projects
+                            if(withContext(Dispatchers.IO){store.save(next)}){projects=next;true}else false
+                        }finally{catalogBusy=false}
                     }
                 }
                 "Fonoteca" -> LibraryScreen()
