@@ -57,3 +57,24 @@ No se añadieron permisos, telemetría, suppress ni exclusiones de tests. Releas
 | app/src/routeARuntime/java/pe/perifonea/app/NeuralBackend.kt | 600c5897e26bdd4081b1f49facd770e752be49e6 |
 | app/src/main/java/pe/perifonea/app/AtomicTextStore.kt | aed84cfd7c3a83dabf9c65318aabbe75cbcd9c85 |
 Los documentos que se actualizan en este commit tienen hashes del snapshot anterior. 
+
+## Seguimiento CI #56 y control negativo local
+Run 46455910364, build 141978938751: compilación, APK de pruebas y tests unitarios success. Extractos UTC reales:
+```text
+2026-11-30T15:57:48.1542433Z BUILD SUCCESSFUL in 1m 22s
+2026-11-30T15:57:54.6343571Z BUILD SUCCESSFUL in 6s
+2026-11-30T15:58:01.8911118Z BUILD SUCCESSFUL in 7s
+2026-11-30T15:59:01.8091205Z > Task :app:lintDebug FAILED
+2026-11-30T15:59:01.8093222Z Lint found 1 errors, 13 warnings. First failure:
+```
+MainActivity.kt:43 ProduceStateDoesNotAssignValue. Commit 116948d usa remember + LaunchedEffect con I/O en Dispatchers.IO, sin suprimir lint. Instrumented y route-a omitidos por fallo de build; no hay resultado candidato. 
+Control local sobre APK 0.21.2 (no AAR ni candidato), ejecutado con Python zipfile y strings -a/readelf -d -Ws, patrón espeak|piper[-_]phonemize:
+```text
+ARCHIVE /mnt/data/Perifonea_v0.21.2.apk native libraries: 20
+TOTAL matching lines: 432
+SCAN_EXIT=1
+43328df4dc875beede56479fc6cb8c6ca38a2ed393dd0a7556139f3dcc769331  /mnt/data/Perifonea_v0.21.2.apk
+5a828c031e302b77c28d9b3dbf7bfbe9f3c6f402129ff5bae8c78eefcffa8dc5  /mnt/data/perifonea-legacy-native-scan.txt
+```
+432 líneas coincidentes (pueden duplicarse entre herramientas y ABI), no 432 vulnerabilidades. El archivo de salida completo se entrega aparte. No se pudo descargar AAR candidato localmente (curl: (6) Could not resolve host: github.com). El gate permanece intacto.
+Añadidos dos casos instrumentados: IOException ENOSPC inyectada en checkpoint de copia (no llena disco real ni simula controlador físico), y recuperación de carpetas antiguas con ContextWrapper aislado (no es adb am kill real). Pendiente ejecutar ambos. SAF no atómico y muerte real de proceso todavía pendientes.

@@ -81,6 +81,57 @@ class ArchiveAdversarialTest{
             rejects(zip("VOICE.wav" to truncated),"WAV")
         }finally{temp.delete()}
     }
+    @Test fun simulatedDiskWriteFailureDuringRestorePreservesExistingFolders(){
+        val root=File(context.filesDir,"studio").apply{mkdirs()}
+        val existing=File(root,java.util.UUID.randomUUID().toString()).apply{mkdirs()}
+        val sentinel=File(existing,"VOICE.wav").apply{writeBytes(byteArrayOf(1,2,3,4))}
+        val before=root.list()?.toSet().orEmpty()
+        val f=zip("project.json" to ByteArray(200000))
+        try{
+            var checks=0
+            val error=runCatching{ProjectArchive(context).restore(Uri.fromFile(f)){
+                if(++checks==4)throw java.io.IOException("Simulated ENOSPC")
+            }}.exceptionOrNull()
+            assertTrue(error is java.io.IOException)
+            assertEquals("Simulated ENOSPC",error?.message)
+            assertEquals(before,root.list()?.toSet().orEmpty())
+            assertArrayEquals(byteArrayOf(1,2,3,4),sentinel.readBytes())
+        }finally{f.delete();existing.deleteRecursively()}
+    }
+    @Test fun staleInterruptedRestoreCleanupKeepsCataloguedAndUnmarkedFolders(){
+        val root=File(context.filesDir,"studio").apply{mkdirs()}
+        val orphanId=java.util.UUID.randomUUID().toString()
+        val keptId=java.util.UUID.randomUUID().toString()
+        val stageId=java.util.UUID.randomUUID().toString()
+        val originalId=java.util.UUID.randomUUID().toString()
+        val orphan=File(root,orphanId).apply{mkdirs()}
+        val kept=File(root,keptId).apply{mkdirs()}
+        val stage=File(root,".restore-"+stageId).apply{mkdirs()}
+        val original=File(root,originalId).apply{mkdirs()}
+        try{
+            File(orphan,".restore-pending").writeText(orphanId)
+            File(kept,".restore-pending").writeText(keptId)
+            File(stage,"incoming.zip").writeBytes(byteArrayOf(0))
+            val source=File(original,"VOICE.wav").apply{writeBytes(byteArrayOf(7,8,9))}
+            val old=System.currentTimeMillis()-172800000L
+            listOf(orphan,kept,stage,original).forEach{assertTrue(it.setLastModified(old))}
+            // Isolate recovery from other user data by using a temporary ContextWrapper root.
+            val isolated=File(context.cacheDir,"recovery-"+java.util.UUID.randomUUID()).apply{mkdirs()}
+            val testRoot=File(isolated,"studio").apply{mkdirs()}
+            try{
+                listOf(orphan,kept,stage,original).forEach{src->
+                    val dst=File(testRoot,src.name);assertTrue(src.copyRecursively(dst));assertTrue(dst.setLastModified(old))
+                }
+                val wrapped=object:android.content.ContextWrapper(context){override fun getFilesDir():File=isolated}
+                ProjectArchive(wrapped).cleanupInterruptedRestores(setOf(keptId))
+                assertFalse(File(testRoot,orphanId).exists())
+                assertFalse(File(testRoot,".restore-"+stageId).exists())
+                assertTrue(File(testRoot,keptId).isDirectory)
+                assertFalse(File(testRoot,keptId+"/.restore-pending").exists())
+                assertArrayEquals(source.readBytes(),File(testRoot,originalId+"/VOICE.wav").readBytes())
+            }finally{isolated.deleteRecursively()}
+        }finally{listOf(orphan,kept,stage,original).forEach{it.deleteRecursively()}}
+    }
     @Test fun cancellationRemovesStagingAndKeepsExistingFolders(){
         val root=File(context.filesDir,"studio").apply{mkdirs()}
         val before=root.list()?.toSet().orEmpty()
