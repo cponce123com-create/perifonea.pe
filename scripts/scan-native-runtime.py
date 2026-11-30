@@ -8,10 +8,29 @@ import sys
 import tempfile
 import zipfile
 
-pattern = re.compile(r"espeak|piper[-_]phonemize", re.I)
+raw_pattern = re.compile(r"espeak|piper[-_]phonemize", re.I)
+# "eSpeaker" occurs in ordinary Sherpa speaker APIs. Do not mistake it for eSpeak.
+# Preserve embedded indicators such as libespeak-ng.so and mangled espeak_Initialize.
+pattern = re.compile(r"espeak(?!er)|piper[-_]phonemize", re.I)
+
+def classify(line, tool):
+    if not pattern.search(line):
+        return "speaker-name-collision"
+    if tool == "readelf":
+        return "elf-reference"
+    if line in ("has_espeak", "use_espeak"):
+        return "legacy-metadata-name"
+    if line.startswith("WARNING: --") and "deprecated" in line and "phonemizer" in line or (
+        line.startswith("WARNING: --kokoro-lang is deprecated") and "espeak-ng is no longer used." in line
+    ):
+        return "deprecation-message"
+    return "unclassified-string"
+
 
 def inspect(path):
     matches = 0
+    raw_matches = 0
+    counts = {}
     with zipfile.ZipFile(path) as archive, tempfile.TemporaryDirectory() as tmp:
         native = [i for i in archive.infolist() if i.filename.endswith(".so")]
         if not native:
@@ -23,11 +42,20 @@ def inspect(path):
             print("LIB", entry.filename, hashlib.sha256(target.read_bytes()).hexdigest(), flush=True)
             for command in (["strings", "-a"], ["readelf", "-d", "-Ws"]):
                 result = subprocess.run(command + [str(target)], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace")
-                hits = [line for line in result.stdout.splitlines() if pattern.search(line)]
-                print(command[0], "matching lines:", len(hits), flush=True)
+                hits = [line for line in result.stdout.splitlines() if raw_pattern.search(line)]
+                relevant = 0
                 for line in hits:
-                    print(line[:500])
-                matches += len(hits)
+                    category = classify(line, command[0])
+                    counts[category] = counts.get(category, 0) + 1
+                    if category != "speaker-name-collision":
+                        relevant += 1
+                        print(category + ": " + line[:500])
+                raw_matches += len(hits)
+                matches += relevant
+                print(command[0], "raw matching lines:", len(hits), "relevant:", relevant, flush=True)
+    print("TOTAL raw matching lines:", raw_matches, flush=True)
+    for category, count in sorted(counts.items()):
+        print("CATEGORY", category, count, flush=True)
     print("TOTAL matching lines:", matches, flush=True)
     return matches
 
