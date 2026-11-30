@@ -7,7 +7,10 @@ plugins {
     kotlin("android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+val routeA = providers.gradleProperty("routeA").orNull == "true"
+val voiceRuntime = if(routeA) "sherpa-onnx-2.0.2.aar" else "sherpa-onnx-1.12.20.aar"
 android {
+    sourceSets.getByName("main").java.srcDir(if(routeA) "src/routeARuntime/java" else "src/legacyRuntime/java")
     namespace = "pe.perifonea.app"
     compileSdk = 35
     defaultConfig {
@@ -42,7 +45,7 @@ android {
 }
 kotlin { jvmToolchain(17) }
 dependencies {
-    implementation(files("libs/sherpa-onnx-1.12.20.aar"))
+    implementation(files("libs/$voiceRuntime"))
     implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.media3:media3-common:1.5.1")
@@ -114,7 +117,7 @@ tasks.register("runtimeInventory") {
             val id = it.moduleVersion.id
             mapOf("component" to "${id.group}:${id.name}:${id.version}", "file" to it.file.name, "sha256" to sha256(it.file))
         }.sortedBy { it.toString() }
-        val aar = file("libs/sherpa-onnx-1.12.20.aar")
+        val aar = file("libs/$voiceRuntime")
         check(aar.isFile) { "Run scripts/fetch-voice-runtime.sh first" }
         val payload = mapOf(
             "format" to "perifonea-runtime-inventory-v1",

@@ -1,10 +1,6 @@
 package pe.perifonea.app
 
 import android.content.Context
-import com.k2fsa.sherpa.onnx.OfflineTts
-import com.k2fsa.sherpa.onnx.OfflineTtsConfig
-import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
-import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -30,7 +26,7 @@ enum class NeuralVoice(val label:String,val accent:String,val model:String,val b
 }
 class NeuralVoices(context:Context){
     companion object{private val voiceLock=Mutex()}
-    private val root=File(context.filesDir,"neural_voices_v1").apply{mkdirs()}
+    private val root=File(context.filesDir,if(NeuralBackend.legacy)"neural_voices_v1" else "neural_voices_route_a_v1").apply{mkdirs()}
     private fun dir(v:NeuralVoice)=File(root,v.folder)
     // Sherpa 1.12.20 initializes eSpeak with std::call_once. Its data path must
     // outlive every individual voice and remain unchanged until process exit.
@@ -54,7 +50,7 @@ class NeuralVoices(context:Context){
     private fun valid(v:NeuralVoice,d:File):Boolean=
         File(d,v.model+".onnx").let{it.isFile&&it.length()>1000000} &&
         File(d,"tokens.txt").let{it.isFile&&it.length()>0} &&
-        File(d,"espeak-ng-data").isDirectory
+        (!NeuralBackend.legacy||File(d,"espeak-ng-data").isDirectory)
     fun installed(v:NeuralVoice)=valid(v,dir(v)) && File(dir(v),".verified").let{it.isFile&&runCatching{it.readText()==v.sha}.getOrDefault(false)}
     suspend fun remove(v:NeuralVoice)=withContext(Dispatchers.IO){voiceLock.withLock{check(dir(v).deleteRecursively()){"No se pudo eliminar la voz"}}}
     suspend fun install(v:NeuralVoice,progress:suspend(Float,String)->Unit)=withContext(Dispatchers.IO){voiceLock.withLock{
@@ -107,6 +103,7 @@ class NeuralVoices(context:Context){
                     require(!name.startsWith("/") && name.split('/').none{it==".."}){"Ruta de archivo no permitida"}
                     val out=File(dest,name)
                     require(out.canonicalPath.startsWith(dest.canonicalPath+File.separator)){"Ruta fuera del paquete"}
+                    if(!NeuralBackend.legacy && name != v.folder+"/"+v.model+".onnx" && name != v.folder+"/tokens.txt")continue
                     if(e.isDirectory){out.mkdirs();continue}
                     require(e.isFile && e.size>=0 && e.size<=200_000_000L){"Entrada no válida"}
                     total+=e.size;require(total<=350_000_000L){"Paquete descomprimido demasiado grande"}
@@ -131,19 +128,11 @@ class NeuralVoices(context:Context){
         require(installed(v)){"Descarga primero la voz"}
         require(text.isNotBlank()&&text.length<=2000){"Guion vacío o demasiado largo (máximo 2000 caracteres)"}
         val d=dir(v)
-        val cfg=OfflineTtsConfig(model=OfflineTtsModelConfig(
-            vits=OfflineTtsVitsModelConfig(model=File(d,v.model+".onnx").path,tokens=File(d,"tokens.txt").path,dataDir=sharedPhonemeData(v).path),
-            numThreads=2,debug=false,provider="cpu"),maxNumSentences=1)
         val job=currentCoroutineContext()
         try{
-            val engine=OfflineTts(config=cfg)
-            try{
-                // Sherpa 1.12.20 JNI assumes a typed invoke(float[]) method on Kotlin callbacks.
-                // Kotlin 2.x/desugaring can produce a bridge with a different signature and abort ART.
-                // The direct JNI API avoids this callback path. Cancellation is checked before
-                // and after inference; an in-flight native call cannot be interrupted safely.
                 job.ensureActive()
-                val audio=engine.generate(text=text,sid=0,speed=speed.coerceIn(.65f,1.5f))
+                val audio=NeuralBackend.generate(File(d,v.model+".onnx"),File(d,"tokens.txt"),
+                    if(NeuralBackend.legacy)sharedPhonemeData(v) else null,text,speed.coerceIn(.65f,1.5f),v)
                 job.ensureActive()
                 require(audio.sampleRate in 8000..96000 && audio.samples.isNotEmpty() && audio.samples.size.toLong()<=audio.sampleRate.toLong()*120){"Locución vacía o superior a 120 segundos"}
                 require(audio.samples.all{it.isFinite()} && audio.samples.any{kotlin.math.abs(it)>.001f}){"La voz generó audio silencioso o inválido. Prueba otra voz o reinstala el modelo."}
@@ -156,7 +145,6 @@ class NeuralVoices(context:Context){
                     if(raw!=target)SonicTransform.render(raw,target,1f,(12*log2(pitch)).coerceIn(-6f,6f))
                     WaveSource(target).use{}
                 }finally{if(raw!=target)raw.delete()}
-            }finally{engine.release()}
         }catch(e:LinkageError){throw IllegalStateException("Motor neuronal incompatible con este dispositivo",e)}
     }}
 }

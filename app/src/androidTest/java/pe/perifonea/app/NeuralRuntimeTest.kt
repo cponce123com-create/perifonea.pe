@@ -42,7 +42,9 @@ class NeuralRuntimeTest{
                 assertTrue("${voice.name}: expected peak >0.01, actual ${source.peaks().max()}",source.peaks().max()>.01f)
             }
         }finally{wav.delete();if(!alreadyInstalled&&store.installed(voice))runBlocking{store.remove(voice)}}
-        val shared=File(context.filesDir,"neural_voices_v1/shared-espeak-v1/espeak-ng-data")
-        assertTrue("Removing a model must not remove process-wide pronunciation data",File(shared,"phondata").isFile)
+        if(NeuralBackend.legacy){
+            val shared=File(context.filesDir,"neural_voices_v1/shared-espeak-v1/espeak-ng-data")
+            assertTrue("Removing a model must not remove process-wide pronunciation data",File(shared,"phondata").isFile)
+        }else assertFalse(File(context.filesDir,"neural_voices_route_a_v1/shared-espeak-v1").exists())
     }
 }
