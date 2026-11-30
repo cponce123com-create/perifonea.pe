@@ -51,7 +51,8 @@ class ArchiveAdversarialTest{
         }finally{wave.delete()}
     }
     @Test fun rejectsCorruptedCrc(){
-        val f=zip("project.json" to "{}".toByteArray(),mutate={file->
+        val meta=org.json.JSONObject().put("schema",1).put("title","CRC test").put("script","Prueba").put("seconds",30).put("settings",org.json.JSONObject()).toString().toByteArray()
+        val f=zip("project.json" to meta,mutate={file->
             val data=file.readBytes()
             val central=(0..data.size-46).first{data[it]==0x50.toByte()&&data[it+1]==0x4b.toByte()&&data[it+2]==0x01.toByte()&&data[it+3]==0x02.toByte()}
             // CRC32 at byte 16 of the central-directory record; leave the payload unchanged.
