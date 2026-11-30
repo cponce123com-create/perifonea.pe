@@ -63,6 +63,8 @@ jobs:
         run: ./gradlew :core:model:test :core:audio:test :feature:spot:test :app:testDebugUnitTest --stacktrace
       - name: Android lint
         run: ./gradlew :app:lintDebug --stacktrace
+      - name: Resolve and record debug runtime inventory
+        run: ./gradlew :app:runtimeInventory --stacktrace
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -70,6 +72,7 @@ jobs:
           path: |
             **/build/reports/tests/**
             app/build/reports/lint-results-debug.*
+            app/build/reports/supply-chain/debug-runtime-inventory.json
           if-no-files-found: warn
       # Debug APK is built only for internal CI tests; distribution blocked by runtime license policy.
   instrumented:

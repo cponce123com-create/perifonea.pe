@@ -1,3 +1,7 @@
+import java.io.File
+import java.security.MessageDigest
+import groovy.json.JsonOutput
+
 plugins {
     id("com.android.application")
     kotlin("android")
@@ -70,3 +74,60 @@ val verifyReleaseRuntimePolicy by tasks.registering {
     }
 }
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyReleaseRuntimePolicy) }
+
+// Build-time inventory only: no new app dependency, no network at runtime.
+tasks.register("runtimeInventory") {
+    group = "verification"
+    description = "Records resolved debug runtime components, dependency edges and artifact SHA-256 values."
+    dependsOn("assembleDebug")
+    val report = layout.buildDirectory.file("reports/supply-chain/debug-runtime-inventory.json")
+    outputs.file(report)
+    outputs.upToDateWhen { false }
+    doLast {
+        val runtime = configurations.getByName("debugRuntimeClasspath")
+        val resolved = runtime.incoming.resolutionResult
+        val edges = resolved.allDependencies.map { dependency ->
+            when (dependency) {
+                is org.gradle.api.artifacts.result.ResolvedDependencyResult -> mapOf(
+                    "from" to dependency.from.id.displayName,
+                    "requested" to dependency.requested.displayName,
+                    "selected" to dependency.selected.id.displayName
+                )
+                is org.gradle.api.artifacts.result.UnresolvedDependencyResult ->
+                    throw GradleException("Unresolved runtime dependency: " + dependency.attempted.displayName, dependency.failure)
+                else -> throw GradleException("Unexpected dependency result")
+            }
+        }.sortedBy { it.toString() }
+        fun sha256(file: File): String {
+            val hash = MessageDigest.getInstance("SHA-256")
+            file.inputStream().buffered().use { input ->
+                val buffer = ByteArray(65536)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    hash.update(buffer, 0, n)
+                }
+            }
+            return hash.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+        }
+        val artifacts = runtime.resolvedConfiguration.resolvedArtifacts.map {
+            val id = it.moduleVersion.id
+            mapOf("component" to "${id.group}:${id.name}:${id.version}", "file" to it.file.name, "sha256" to sha256(it.file))
+        }.sortedBy { it.toString() }
+        val aar = file("libs/sherpa-onnx-1.12.20.aar")
+        check(aar.isFile) { "Run scripts/fetch-voice-runtime.sh first" }
+        val payload = mapOf(
+            "format" to "perifonea-runtime-inventory-v1",
+            "configuration" to runtime.name,
+            "components" to resolved.allComponents.map { it.id.displayName }.sorted(),
+            "dependencies" to edges,
+            "artifacts" to artifacts,
+            "localArtifacts" to listOf(mapOf("name" to aar.name, "sha256" to sha256(aar))),
+            "limitations" to listOf("Debug only; not a complete CycloneDX/SPDX BOM.", "AAR internals and native transitive dependencies require separate inventory.", "No vulnerability assessment implied.")
+        )
+        val out = report.get().asFile
+        out.parentFile.mkdirs()
+        out.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(payload)))
+        logger.lifecycle("Runtime inventory: " + out.path)
+    }
+}
