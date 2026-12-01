@@ -52,5 +52,5 @@ class StudioSettingsStore(context:Context,private val projectId:String){
     fun queue(s:StudioSettings)=synchronized(writeLock){prefs.edit().putString(projectId,serialize(s)).apply()}
     fun confirmIfCurrent(s:StudioSettings):Boolean=synchronized(writeLock){val value=serialize(s);if(prefs.getString(projectId,null)!=value)false else prefs.edit().putString(projectId,value).commit()}
     fun write(s:StudioSettings):Boolean=synchronized(writeLock){prefs.edit().putString(projectId,serialize(s)).commit()}
-    fun clear(){synchronized(writeLock){prefs.edit().remove(projectId).commit()}}
+    fun clear():Boolean=synchronized(writeLock){prefs.edit().remove(projectId).commit()}
 }

@@ -63,6 +63,7 @@ private fun Perifonea(store: ProjectStore) {
     val configuration=LocalConfiguration.current
     val wide=configuration.screenWidthDp>=700 || (configuration.screenHeightDp<480 && configuration.screenWidthDp>=480)
     var studioBusy by remember{mutableStateOf(false)}
+    var removing by remember { mutableStateOf<Project?>(null) }
     val tabs=listOf("Inicio","Crear","Proyectos","Estudio","Más")
     val tools=listOf("Pads","Fonoteca","Perifoneo","Clientes","Audio","Respaldo")
     fun selected(item:String)=tab==item || item=="Más" && tab in tools
@@ -174,14 +175,31 @@ private fun Perifonea(store: ProjectStore) {
                     val matching=projects.filter{it.title.contains(projectQuery,true)||it.script.contains(projectQuery,true)}
                     Text("${matching.size} proyectos",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     if(matching.isEmpty()&&projects.isNotEmpty())Text("No hay resultados para tu búsqueda.")
+                    removing?.let{p->AlertDialog(onDismissRequest={removing=null},title={Text("Eliminar proyecto")},text={Text("Se eliminarán "+p.title+" y sus grabaciones.")},dismissButton={TextButton(onClick={removing=null}){Text("Cancelar")}},confirmButton={
+                        TextButton(enabled=!catalogBusy&&!studioBusy,onClick={
+                            if(catalogBusy||studioBusy)return@TextButton
+                            removing=null;catalogBusy=true
+                            catalogScope.launch{
+                                try{
+                                    val result=withContext(Dispatchers.IO){store.deleteProject(p.id)}
+                                    projects=result.first
+                                    if(activeId==p.id){newProject();tab="Proyectos"}
+                                    notice=if(result.second)"Proyecto eliminado" else "Proyecto retirado del catálogo. Quedaron datos pendientes de borrar."
+                                }catch(e:kotlinx.coroutines.CancellationException){throw e}
+                                catch(e:Exception){notice="No se pudo eliminar el proyecto"}
+                                finally{catalogBusy=false}
+                            }
+                        }){Text("Eliminar")}
+                    })}
                     matching.forEach { p -> Card(modifier=Modifier.fillMaxWidth()){
                         Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
                             Text(p.title,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
                             Text("Objetivo: ${p.durationSeconds} s",style=MaterialTheme.typography.labelMedium)
                             Text(p.script,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)
+                            TextButton(enabled=!studioBusy&&!catalogBusy,onClick={removing=p}){Text("Eliminar")}
                             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                                OutlinedButton(onClick={editProject(p)},modifier=Modifier.weight(1f)){Text("Editar guion")}
-                                Button(onClick={activeId=p.id;tab="Estudio";notice=""},modifier=Modifier.weight(1f)){Text("Estudio")}
+                                OutlinedButton(enabled=!catalogBusy,onClick={editProject(p)},modifier=Modifier.weight(1f)){Text("Editar guion")}
+                                Button(enabled=!catalogBusy,onClick={activeId=p.id;tab="Estudio";notice=""},modifier=Modifier.weight(1f)){Text("Estudio")}
                             }
                         }
                     }} 
