@@ -117,6 +117,16 @@ private data class Announcement(val uri:String,val title:String)
             finally{busy=false}
         }
     }
+    var notificationDenied by rememberSaveable{mutableStateOf(false)}
+    val notifications=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
+        notificationDenied=!granted
+        start()
+    }
+    fun requestStart(){
+        if(android.os.Build.VERSION.SDK_INT>=33 && ContextCompat.checkSelfPermission(context,android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }else{notificationDenied=false;start()}
+    }
     val editable=!active&&!busy&&loaded.isSuccess
     Text("Modo perifoneo",style=MaterialTheme.typography.headlineSmall)
     Text("Reproducción en segundo plano con controles multimedia del sistema.")
@@ -128,7 +138,7 @@ private data class Announcement(val uri:String,val title:String)
     Slider(volume,{volume=it;controller?.volume=it})
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
         FilterChip(selected=repeat,onClick={repeat=!repeat;prefs.edit().putBoolean("repeat",repeat).apply()},enabled=editable,label={Text("Repetir")})
-        Button(enabled=controller!=null&&!busy&&(active||queue.isNotEmpty()),onClick={if(active){if(playing)controller?.pause()else controller?.play()}else start()}){Text(if(active){if(playing)"Pausar"else "Continuar"}else "Iniciar")}
+        Button(enabled=controller!=null&&!busy&&(active||queue.isNotEmpty()),onClick={if(active){if(playing)controller?.pause()else controller?.play()}else requestStart()}){Text(if(active){if(playing)"Pausar"else "Continuar"}else "Iniciar")}
         OutlinedButton(enabled=controller!=null&&active,onClick={controller?.stop();controller?.clearMediaItems()}){Text("Detener")}
     }
     if(!repeat){Text("Repeticiones programadas: $rounds");Slider(rounds.toFloat(),{rounds=it.toInt().coerceIn(1,10);prefs.edit().putInt("rounds",rounds).apply()},enabled=editable,valueRange=1f..10f,steps=8)}
@@ -141,6 +151,7 @@ private data class Announcement(val uri:String,val title:String)
             TextButton(enabled=editable,onClick={persist(queue.filterIndexed{j,_->j!=i})}){Text("Quitar")}
         }
     }}}
+    if(notificationDenied)Text("El perifoneo continuará. Si la notificación no muestra los controles, puedes pausar o detener desde aquí.")
     if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
     if(message.isNotBlank())Text(message)
 }
