@@ -28,7 +28,7 @@ class ProjectStore(private val context: Context) {
         runCatching{catalog.readFully().contentEquals(bytes)}.getOrDefault(false)
     }
     fun deleteProject(id:String):Pair<List<Project>,Boolean> = synchronized(lock){
-        val root=File(context.filesDir,"studio")
+        val root=File(context.filesDir.canonicalFile,"studio")
         val folder=File(root,id)
         require(id.isNotBlank() && folder.name==id && folder.canonicalFile==folder.absoluteFile && folder.canonicalFile.parentFile==root.absoluteFile)
         val current=load()
