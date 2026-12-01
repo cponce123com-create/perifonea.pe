@@ -25,8 +25,10 @@ class ProjectDeletionTest {
             assertTrue(store.save(listOf(Project(id,"Spot"),other)))
             assertTrue(settings.write(StudioSettings(markers=listOf(1f))))
             if(fail){
-                File(root,"projects-v2.json.new").mkdir()
-                assertTrue(runCatching{store.deleteProject(id)}.isFailure)
+                // Keep the catalog readable while rejecting both replacement and in-place writes.
+                android.system.Os.chmod(File(root,"projects-v2.json").path,292) // 0444
+                android.system.Os.chmod(root.path,365) // 0555
+                assertTrue(runCatching{store.deleteProject(id)}.exceptionOrNull() is IllegalStateException)
                 assertTrue(audio.exists())
                 assertEquals(listOf(1f),settings.read().markers)
                 assertEquals(2,store.load().size)
@@ -36,7 +38,7 @@ class ProjectDeletionTest {
                 assertFalse(audio.parentFile!!.exists())
                 assertTrue(settings.read().markers.isEmpty())
             }
-        }finally{settings.clear();root.deleteRecursively()}
+        }finally{android.system.Os.chmod(root.path,448);settings.clear();root.deleteRecursively()}
     }
     @Test fun deletesOnlySelectedProject()=exercise(false)
     @Test fun failedCatalogWriteKeepsAudioAndMarkers()=exercise(true)
