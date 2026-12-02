@@ -77,7 +77,9 @@ dependencies {
 // A checksum proves integrity, not absence of GPL. Do not distribute this as a release.
 val verifyReleaseRuntimePolicy by tasks.registering {
     doLast {
-        throw GradleException("Release bloqueado: el runtime Sherpa 1.12.20 puede incluir eSpeak GPL. Sustituirlo por un runtime verificado sin GPL antes de distribuir.")
+        val variant=when { directRuntime -> "routeADirect"; routeA -> "routeA"; else -> "legacy" }
+        // TODO(owner): incorporar aquí la condición de desbloqueo aprobada para cada variante.
+        throw GradleException("Release bloqueado para "+variant+": política de runtime pendiente.")
     }
 }
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyReleaseRuntimePolicy) }
