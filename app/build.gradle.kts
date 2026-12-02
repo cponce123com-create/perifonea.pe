@@ -14,12 +14,12 @@ val voiceRuntime = if(routeA) "sherpa-onnx-2.0.2.aar" else "sherpa-onnx-1.12.20.
 android {
     sourceSets.getByName("main").java.srcDir(when { directRuntime -> "src/directRuntime/java"; routeA -> "src/routeARuntime/java"; else -> "src/legacyRuntime/java" })
     namespace = "pe.perifonea.app"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "pe.perifonea.app"
         if(directRuntime)applicationIdSuffix = ".routeadirect" else if(routeA)applicationIdSuffix = ".routea"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 31
         versionName = "0.21.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

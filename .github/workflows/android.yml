@@ -38,22 +38,22 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           cmdline-tools-version: '12266719'
-          packages: 'platform-tools'
+          packages: 'platform-tools platforms;android-36'
           log-accepted-android-sdk-licenses: false
-      - name: Install SDK 35 and build tools
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Install SDK 36 and build tools
+        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
       - name: Verify Android SDK
         run: |
           sdkmanager --version
-          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
       - name: Verify wrapper integrity before Gradle setup
-        run: echo '498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+        run: echo '81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
       - name: Fetch pinned neural voice runtime
         run: bash scripts/fetch-voice-runtime.sh
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Verify Gradle wrapper
         run: |
-          echo '498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+          echo '81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
           ./gradlew --version
       - name: Compile and assemble APK
         run: ./gradlew :app:assembleDebug --stacktrace
@@ -89,10 +89,10 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           cmdline-tools-version: '12266719'
-          packages: 'platform-tools'
+          packages: 'platform-tools platforms;android-36'
           log-accepted-android-sdk-licenses: false
       - name: Verify wrapper integrity before Gradle setup
-        run: echo '498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+        run: echo '81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
       - name: Fetch pinned neural voice runtime
         run: bash scripts/fetch-voice-runtime.sh
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
@@ -108,7 +108,7 @@ jobs:
           test -r /dev/kvm && test -w /dev/kvm
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 35
+          api-level: 36
           arch: x86_64
           target: google_apis
           disable-animations: true
@@ -138,9 +138,9 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           cmdline-tools-version: '12266719'
-          packages: 'platform-tools'
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      - run: echo '498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+          packages: 'platform-tools platforms;android-36'
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: echo '81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
       - name: Fetch both pinned runtimes for comparison
         run: |
           bash scripts/fetch-voice-runtime.sh
@@ -176,7 +176,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         if: ${{ always() && steps.candidate.outcome == 'success' }}
         with:
-          api-level: 35
+          api-level: 36
           arch: x86_64
           target: google_apis
           disable-animations: true
@@ -209,9 +209,9 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           cmdline-tools-version: '12266719'
-          packages: 'platform-tools'
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      - run: echo '498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+          packages: 'platform-tools platforms;android-36'
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: echo '81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
       - name: Fetch legacy runtime for negative control only
         run: bash scripts/fetch-voice-runtime.sh
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
@@ -257,7 +257,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         if: ${{ always() && steps.candidate.outcome == 'success' }}
         with:
-          api-level: 35
+          api-level: 36
           arch: x86_64
           target: google_apis
           disable-animations: true
@@ -292,9 +292,9 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           cmdline-tools-version: '12266719'
-          packages: 'platform-tools'
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      - run: echo '498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+          packages: 'platform-tools platforms;android-36'
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: echo '81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
       - run: bash scripts/fetch-voice-runtime.sh
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Enforce runtime policy before accessing signing secrets
