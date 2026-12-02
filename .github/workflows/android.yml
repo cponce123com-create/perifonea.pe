@@ -61,6 +61,17 @@ jobs:
           ./gradlew --dependency-verification strict :app:assembleDebug --stacktrace
       - name: Compile instrumented test APK before starting emulator
         run: ./gradlew :app:assembleDebugAndroidTest --stacktrace
+      - name: Detekt y ktlint
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8-all.jar -o "$RUNNER_TEMP/detekt.jar"
+          curl -fsSL --retry 3 https://github.com/pinterest/ktlint/releases/download/1.8.0/ktlint -o "$RUNNER_TEMP/ktlint"
+          echo "2ce2ff952e150baf28a29cda70a363b0340b3e81a55f43e51ec5edffc3d066c1  $RUNNER_TEMP/detekt.jar" | sha256sum -c -
+          echo "a3fd620207d5c40da6ca789b95e7f823c54e854b7fade7f613e91096a3706d75  $RUNNER_TEMP/ktlint" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/ktlint"
+          gzip -dc config/quality/ktlint.xml.gz > "$RUNNER_TEMP/ktlint.xml"
+          java -jar "$RUNNER_TEMP/detekt.jar" --input app/src,core,feature --excludes '**/build/**' --baseline config/quality/detekt.xml
+          "$RUNNER_TEMP/ktlint" --baseline="$RUNNER_TEMP/ktlint.xml" 'app/src/**/*.kt' 'core/*/src/**/*.kt' 'feature/*/src/**/*.kt'
       - name: JVM and Android unit tests
         run: ./gradlew :core:model:test :core:audio:test :feature:spot:test :app:testDebugUnitTest --stacktrace
       - name: Android lint
