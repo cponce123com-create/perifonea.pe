@@ -14,12 +14,12 @@ val voiceRuntime = if(routeA) "sherpa-onnx-2.0.2.aar" else "sherpa-onnx-1.12.20.
 android {
     sourceSets.getByName("main").java.srcDir(when { directRuntime -> "src/directRuntime/java"; routeA -> "src/routeARuntime/java"; else -> "src/legacyRuntime/java" })
     namespace = "pe.perifonea.app"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "pe.perifonea.app"
         if(directRuntime)applicationIdSuffix = ".routeadirect" else if(routeA)applicationIdSuffix = ".routea"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 31
         versionName = "0.21.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -37,6 +37,7 @@ android {
     }
     buildTypes {
         release {
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             isMinifyEnabled=true
             isShrinkResources=true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"),"proguard-rules.pro")
@@ -51,15 +52,15 @@ dependencies {
     if(directRuntime) implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0")
     else implementation(files("libs/$voiceRuntime"))
     implementation("org.apache.commons:commons-compress:1.28.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    implementation("androidx.media3:media3-common:1.5.1")
-    implementation("androidx.media3:media3-exoplayer:1.5.1")
-    implementation("androidx.media3:media3-session:1.5.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("androidx.media3:media3-common:1.11.1")
+    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation("androidx.media3:media3-session:1.11.1")
     implementation(project(":core:model"))
     implementation(project(":core:audio"))
     implementation(project(":feature:spot"))
-    implementation(platform("androidx.compose:compose-bom:2024.10.01"))
-    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation(platform("androidx.compose:compose-bom:2026.06.01"))
+    implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
@@ -68,7 +69,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
-    androidTestImplementation(platform("androidx.compose:compose-bom:2024.10.01"))
+    androidTestImplementation(platform("androidx.compose:compose-bom:2026.06.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
@@ -77,7 +78,9 @@ dependencies {
 // A checksum proves integrity, not absence of GPL. Do not distribute this as a release.
 val verifyReleaseRuntimePolicy by tasks.registering {
     doLast {
-        throw GradleException("Release bloqueado: el runtime Sherpa 1.12.20 puede incluir eSpeak GPL. Sustituirlo por un runtime verificado sin GPL antes de distribuir.")
+        val variant=when { directRuntime -> "routeADirect"; routeA -> "routeA"; else -> "legacy" }
+        // TODO(owner): incorporar aquí la condición de desbloqueo aprobada para cada variante.
+        throw GradleException("Release bloqueado para "+variant+": política de runtime pendiente.")
     }
 }
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyReleaseRuntimePolicy) }

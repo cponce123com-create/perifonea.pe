@@ -1,0 +1,1119 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:BroadcastScreen.kt$silence!=null &amp;&amp; (repeatQueue||cycle&lt;cycles-1||i&lt;snapshot.lastIndex)</ID>
+    <ID>ComplexCondition:LocalTts.kt$LocalTts$!isInstalledVoice(voice) || tts.setVoice(voice)!=TextToSpeech.SUCCESS || tts.setSpeechRate(rate)!=TextToSpeech.SUCCESS || tts.setPitch(pitch)!=TextToSpeech.SUCCESS</ID>
+    <ID>CyclomaticComplexMethod:AacExport.kt$AacExport$fun encode(wav:File,target:File,bitrate:Int=160000)</ID>
+    <ID>CyclomaticComplexMethod:ArchiveControls.kt$@Composable fun ArchiveControls(projects:List&lt;Project&gt;,onRestore:suspend(Project)-&gt;Boolean)</ID>
+    <ID>CyclomaticComplexMethod:AudioImport.kt$AudioImport$private fun decode(source:File,target:File)</ID>
+    <ID>CyclomaticComplexMethod:BroadcastScreen.kt$@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) @Composable fun BroadcastScreen()</ID>
+    <ID>CyclomaticComplexMethod:LatinPhonemes.kt$LatinPhonemes$fun encode(text:String,riverPlate:Boolean=false):Array&lt;IntArray&gt;</ID>
+    <ID>CyclomaticComplexMethod:LatinPhonemes.kt$LatinPhonemes$private fun word(w:String,riverPlate:Boolean):String</ID>
+    <ID>CyclomaticComplexMethod:LibraryScreen.kt$@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) @Composable fun LibraryScreen(onChoose:((LibraryItem)-&gt;Unit)?=null)</ID>
+    <ID>CyclomaticComplexMethod:MainActivity.kt$@Composable private fun Perifonea(store: ProjectStore)</ID>
+    <ID>CyclomaticComplexMethod:NeuralVoices.kt$NeuralVoices$suspend fun install(v:NeuralVoice,progress:suspend(Float,String)-&gt;Unit)</ID>
+    <ID>CyclomaticComplexMethod:OriginalSounds.kt$OriginalSounds$fun render(kind:OriginalSound,output:OutputStream)</ID>
+    <ID>CyclomaticComplexMethod:ProjectArchive.kt$ProjectArchive$fun restore(uri:Uri,checkpoint:()-&gt;Unit={}):Project</ID>
+    <ID>CyclomaticComplexMethod:SonicTransform.kt$SonicTransform$fun render(source:File,target:File,speed:Float,semitones:Float)</ID>
+    <ID>CyclomaticComplexMethod:SoundboardScreen.kt$@Composable fun SoundboardScreen()</ID>
+    <ID>CyclomaticComplexMethod:SpotWriter.kt$SpotWriter$fun draft(brief:SpotBrief):String</ID>
+    <ID>CyclomaticComplexMethod:StudioScreen.kt$@Composable private fun Timeline(slots:Map&lt;StudioSlot,SlotInfo&gt;,extraInfo:Map&lt;String,SlotInfo&gt;,settings:StudioSettings,target:Int,zoom:Float,selected:String,enabled:Boolean,cursor:Float,markers:List&lt;Float&gt;,onSelect:(String)-&gt;Unit,onCursor:(Float)-&gt;Unit,onMove:(String,Float)-&gt;Unit)</ID>
+    <ID>CyclomaticComplexMethod:StudioScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ColumnScope.StudioScreen(project: Project,onBusyChanged:(Boolean)-&gt;Unit={})</ID>
+    <ID>CyclomaticComplexMethod:ToolsScreen.kt$@Composable fun ToolsScreen()</ID>
+    <ID>CyclomaticComplexMethod:WaveMix.kt$WaveMix.Processor$fun raw(first: Int,count: Int): FloatArray</ID>
+    <ID>EmptyElseBlock:AacExport.kt$AacExport$if(started)runCatching{muxer?.stop()}</ID>
+    <ID>EmptyElseBlock:ArchiveControls.kt$if(busy)return</ID>
+    <ID>EmptyElseBlock:AudioImport.kt$AudioImport$if(n&lt;0)break</ID>
+    <ID>EmptyElseBlock:AudioTools.kt$AudioTools$if(first&lt;0)first=pos+i</ID>
+    <ID>EmptyElseBlock:AudioTools.kt$AudioTools$if(preset.mono)Mastering.mono(x)</ID>
+    <ID>EmptyElseBlock:BroadcastScreen.kt$if(loaded.isFailure)return</ID>
+    <ID>EmptyElseBlock:ClientsScreen.kt$if(loaded.isFailure)return false</ID>
+    <ID>EmptyElseBlock:LibraryScreen.kt$if(busy)return</ID>
+    <ID>EmptyElseBlock:MainActivity.kt$if(e is kotlinx.coroutines.CancellationException)throw e</ID>
+    <ID>EmptyElseBlock:MainActivity.kt$if(studioBusy||catalogBusy)return</ID>
+    <ID>EmptyElseBlock:NeuralVoices.kt$NeuralVoices$if(n&lt;0)break</ID>
+    <ID>EmptyElseBlock:ProjectArchive.kt$ProjectArchive$if(d.deleteRecursively())StudioSettingsStore(context,d.name.removePrefix(".restore-")).clear()</ID>
+    <ID>EmptyElseBlock:ProjectArchive.kt$ProjectArchive$if(n&lt;0)break</ID>
+    <ID>EmptyElseBlock:ProjectArchive.kt$ProjectArchive$if(published)target.deleteRecursively()</ID>
+    <ID>EmptyElseBlock:ProjectStore.kt$ProjectStore$if(catalog.baseFile.exists())throw e</ID>
+    <ID>EmptyElseBlock:SoundboardScreen.kt$if(i in next.indices){next[i]="";save(next)}</ID>
+    <ID>EmptyElseBlock:StudioScreen.kt$if(cursor&gt;0f)p.seekTo((cursor*1000).toInt().coerceIn(0,p.duration.coerceAtLeast(0)))</ID>
+    <ID>EmptyElseBlock:StudioScreen.kt$if(dragging.isNotEmpty())move(dragging,dragSeconds)</ID>
+    <ID>EmptyElseBlock:StudioScreen.kt$if(focus===request)focus=null</ID>
+    <ID>EmptyElseBlock:StudioScreen.kt$if(page!="Editar")stopPlayback()</ID>
+    <ID>EmptyElseBlock:ToolsScreen.kt$if(busy)return</ID>
+    <ID>EmptyFunctionBlock:LocalTts.kt$LocalTts.Companion.&lt;no name provided&gt;${}</ID>
+    <ID>ForEachOnRange:SoundboardScreen.kt$(0..7).chunked(2)</ID>
+    <ID>ForEachOnRange:SoundboardScreen.kt$0..2</ID>
+    <ID>FunctionNaming:ArchiveControls.kt$@Composable fun ArchiveControls(projects:List&lt;Project&gt;,onRestore:suspend(Project)-&gt;Boolean)</ID>
+    <ID>FunctionNaming:BroadcastScreen.kt$@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) @Composable fun BroadcastScreen()</ID>
+    <ID>FunctionNaming:ClientsScreen.kt$@Composable fun ClientsScreen(onUse:(ClientProfile)-&gt;Unit)</ID>
+    <ID>FunctionNaming:LatinVoicePacks.kt$@Composable fun LatinVoicePacksDialog(onOpen:(String)-&gt;Unit,onClose:()-&gt;Unit)</ID>
+    <ID>FunctionNaming:LibraryScreen.kt$@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) @Composable fun LibraryScreen(onChoose:((LibraryItem)-&gt;Unit)?=null)</ID>
+    <ID>FunctionNaming:MainActivity.kt$@Composable private fun Perifonea(store: ProjectStore)</ID>
+    <ID>FunctionNaming:NeuralVoicePanel.kt$@Composable fun NeuralVoicePanel(installed:Set&lt;NeuralVoice&gt;,selected:NeuralVoice?,busy:Boolean,progress:Float?,status:String,onDownload:(NeuralVoice)-&gt;Unit,onSelect:(NeuralVoice)-&gt;Unit,onRemove:(NeuralVoice)-&gt;Unit,onCancel:()-&gt;Unit)</ID>
+    <ID>FunctionNaming:PronunciationDialog.kt$@Composable fun PronunciationDialog(store:PronunciationStore,onClose:()-&gt;Unit)</ID>
+    <ID>FunctionNaming:SoundboardScreen.kt$@Composable fun SoundboardScreen()</ID>
+    <ID>FunctionNaming:StudioScreen.kt$@Composable private fun Option(label:String,value:Boolean,enabled:Boolean,onChange:(Boolean)-&gt;Unit)</ID>
+    <ID>FunctionNaming:StudioScreen.kt$@Composable private fun Parameter(label:String,value:Float,range:ClosedFloatingPointRange&lt;Float&gt;,enabled:Boolean,display:String,onChange:(Float)-&gt;Unit)</ID>
+    <ID>FunctionNaming:StudioScreen.kt$@Composable private fun Timeline(slots:Map&lt;StudioSlot,SlotInfo&gt;,extraInfo:Map&lt;String,SlotInfo&gt;,settings:StudioSettings,target:Int,zoom:Float,selected:String,enabled:Boolean,cursor:Float,markers:List&lt;Float&gt;,onSelect:(String)-&gt;Unit,onCursor:(Float)-&gt;Unit,onMove:(String,Float)-&gt;Unit)</ID>
+    <ID>FunctionNaming:StudioScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ColumnScope.StudioScreen(project: Project,onBusyChanged:(Boolean)-&gt;Unit={})</ID>
+    <ID>FunctionNaming:TeleprompterDialog.kt$@Composable fun TeleprompterDialog(script:String,onClose:()-&gt;Unit)</ID>
+    <ID>FunctionNaming:ToolsScreen.kt$@Composable fun ToolsScreen()</ID>
+    <ID>FunctionNaming:VoicePickerDialog.kt$@Composable fun VoicePickerDialog(voices:List&lt;Voice&gt;,selected:String,onSelect:(Voice)-&gt;Unit,onInstall:()-&gt;Unit,onClose:()-&gt;Unit)</ID>
+    <ID>InstanceOfCheckForException:MainActivity.kt$e is kotlinx.coroutines.CancellationException</ID>
+    <ID>LongMethod:AudioImport.kt$AudioImport$private fun decode(source:File,target:File)</ID>
+    <ID>LongMethod:BroadcastScreen.kt$@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) @Composable fun BroadcastScreen()</ID>
+    <ID>LongMethod:LibraryScreen.kt$@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) @Composable fun LibraryScreen(onChoose:((LibraryItem)-&gt;Unit)?=null)</ID>
+    <ID>LongMethod:MainActivity.kt$@Composable private fun Perifonea(store: ProjectStore)</ID>
+    <ID>LongMethod:NeuralVoices.kt$NeuralVoices$suspend fun install(v:NeuralVoice,progress:suspend(Float,String)-&gt;Unit)</ID>
+    <ID>LongMethod:SoundboardScreen.kt$@Composable fun SoundboardScreen()</ID>
+    <ID>LongMethod:StudioScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ColumnScope.StudioScreen(project: Project,onBusyChanged:(Boolean)-&gt;Unit={})</ID>
+    <ID>LongParameterList:NeuralBackend.kt$NeuralBackend$(model:File,tokens:File,data:File?,text:String,speed:Float,voice:NeuralVoice)</ID>
+    <ID>LongParameterList:NeuralVoicePanel.kt$(installed:Set&lt;NeuralVoice&gt;,selected:NeuralVoice?,busy:Boolean,progress:Float?,status:String,onDownload:(NeuralVoice)-&gt;Unit,onSelect:(NeuralVoice)-&gt;Unit,onRemove:(NeuralVoice)-&gt;Unit,onCancel:()-&gt;Unit)</ID>
+    <ID>LongParameterList:StudioScreen.kt$(label:String,value:Float,range:ClosedFloatingPointRange&lt;Float&gt;,enabled:Boolean,display:String,onChange:(Float)-&gt;Unit)</ID>
+    <ID>LongParameterList:StudioScreen.kt$(slots:Map&lt;StudioSlot,SlotInfo&gt;,extraInfo:Map&lt;String,SlotInfo&gt;,settings:StudioSettings,target:Int,zoom:Float,selected:String,enabled:Boolean,cursor:Float,markers:List&lt;Float&gt;,onSelect:(String)-&gt;Unit,onCursor:(Float)-&gt;Unit,onMove:(String,Float)-&gt;Unit)</ID>
+    <ID>LoopWithTooManyJumpStatements:LatinPhonemes.kt$LatinPhonemes$while</ID>
+    <ID>LoopWithTooManyJumpStatements:NeuralVoices.kt$NeuralVoices$while</ID>
+    <ID>LoopWithTooManyJumpStatements:StudioFiles.kt$StudioFiles$while</ID>
+    <ID>MagicNumber:AacExport.kt$AacExport$10000</ID>
+    <ID>MagicNumber:AacExport.kt$AacExport$128000</ID>
+    <ID>MagicNumber:AacExport.kt$AacExport$160000</ID>
+    <ID>MagicNumber:AacExport.kt$AacExport$16384</ID>
+    <ID>MagicNumber:AacExport.kt$AacExport$192000</ID>
+    <ID>MagicNumber:AacExport.kt$AacExport$1_000_000L</ID>
+    <ID>MagicNumber:AacExport.kt$AacExport$300</ID>
+    <ID>MagicNumber:AacExport.kt$AacExport$36</ID>
+    <ID>MagicNumber:AacExport.kt$AacExport$4</ID>
+    <ID>MagicNumber:AacExport.kt$AacExport$44</ID>
+    <ID>MagicNumber:AacExport.kt$AacExport$48000</ID>
+    <ID>MagicNumber:AacExport.kt$AacExport$96000</ID>
+    <ID>MagicNumber:AudioImport.kt$AudioImport$10000</ID>
+    <ID>MagicNumber:AudioImport.kt$AudioImport$100_000_000</ID>
+    <ID>MagicNumber:AudioImport.kt$AudioImport$120</ID>
+    <ID>MagicNumber:AudioImport.kt$AudioImport$121_000_000L</ID>
+    <ID>MagicNumber:AudioImport.kt$AudioImport$300</ID>
+    <ID>MagicNumber:AudioImport.kt$AudioImport$32768</ID>
+    <ID>MagicNumber:AudioImport.kt$AudioImport$32768f</ID>
+    <ID>MagicNumber:AudioImport.kt$AudioImport$48000</ID>
+    <ID>MagicNumber:AudioImport.kt$AudioImport$8000</ID>
+    <ID>MagicNumber:AudioImport.kt$AudioImport$96000</ID>
+    <ID>MagicNumber:AudioLibrary.kt$AudioLibrary$100</ID>
+    <ID>MagicNumber:AudioLibrary.kt$AudioLibrary$30</ID>
+    <ID>MagicNumber:AudioTools.kt$AudioTools$.0001f</ID>
+    <ID>MagicNumber:AudioTools.kt$AudioTools$0.5f</ID>
+    <ID>MagicNumber:AudioTools.kt$AudioTools$1000</ID>
+    <ID>MagicNumber:AudioTools.kt$AudioTools$4096</ID>
+    <ID>MagicNumber:AudioTools.kt$AudioTools$48</ID>
+    <ID>MagicNumber:AudioTools.kt$AudioTools$48000</ID>
+    <ID>MagicNumber:BroadcastScreen.kt$.8f</ID>
+    <ID>MagicNumber:BroadcastScreen.kt$10</ID>
+    <ID>MagicNumber:BroadcastScreen.kt$100</ID>
+    <ID>MagicNumber:BroadcastScreen.kt$1000</ID>
+    <ID>MagicNumber:BroadcastScreen.kt$33</ID>
+    <ID>MagicNumber:BroadcastScreen.kt$50</ID>
+    <ID>MagicNumber:BroadcastScreen.kt$500</ID>
+    <ID>MagicNumber:BroadcastScreen.kt$5f</ID>
+    <ID>MagicNumber:BroadcastScreen.kt$60f</ID>
+    <ID>MagicNumber:BroadcastScreen.kt$8000</ID>
+    <ID>MagicNumber:ClipOperations.kt$ClipOperations$.01f</ID>
+    <ID>MagicNumber:ClipOperations.kt$ClipOperations$0.01f</ID>
+    <ID>MagicNumber:ClipOperations.kt$ClipOperations$0.99f</ID>
+    <ID>MagicNumber:ClipOperations.kt$ClipOperations$120f</ID>
+    <ID>MagicNumber:DirectVitsTokens.kt$DirectVitsTokens$16</ID>
+    <ID>MagicNumber:DirectVitsTokens.kt$DirectVitsTokens$3</ID>
+    <ID>MagicNumber:DirectVitsTokens.kt$DirectVitsTokens$300</ID>
+    <ID>MagicNumber:LatinPhonemes.kt$LatinPhonemes$2000</ID>
+    <ID>MagicNumber:LatinPhonemes.kt$LatinPhonemes$32</ID>
+    <ID>MagicNumber:Loudness.kt$LoudnessMeter$.691</ID>
+    <ID>MagicNumber:Loudness.kt$LoudnessMeter$.73248077421585</ID>
+    <ID>MagicNumber:Loudness.kt$LoudnessMeter$.99007225036621</ID>
+    <ID>MagicNumber:Loudness.kt$LoudnessMeter$1.19839281085285</ID>
+    <ID>MagicNumber:Loudness.kt$LoudnessMeter$1.53512485958697</ID>
+    <ID>MagicNumber:Loudness.kt$LoudnessMeter$1.69065929318241</ID>
+    <ID>MagicNumber:Loudness.kt$LoudnessMeter$1.99004745483398</ID>
+    <ID>MagicNumber:Loudness.kt$LoudnessMeter$10</ID>
+    <ID>MagicNumber:Loudness.kt$LoudnessMeter$2.0</ID>
+    <ID>MagicNumber:Loudness.kt$LoudnessMeter$2.69169618940638</ID>
+    <ID>MagicNumber:Loudness.kt$LoudnessMeter$4</ID>
+    <ID>MagicNumber:Loudness.kt$LoudnessMeter$4800</ID>
+    <ID>MagicNumber:Loudness.kt$LoudnessMeter$70.0</ID>
+    <ID>MagicNumber:MainActivity.kt$10000</ID>
+    <ID>MagicNumber:MainActivity.kt$15</ID>
+    <ID>MagicNumber:MainActivity.kt$2000</ID>
+    <ID>MagicNumber:MainActivity.kt$30</ID>
+    <ID>MagicNumber:MainActivity.kt$45</ID>
+    <ID>MagicNumber:MainActivity.kt$480</ID>
+    <ID>MagicNumber:MainActivity.kt$60</ID>
+    <ID>MagicNumber:MainActivity.kt$700</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$0xFF0E1218</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$0xFF151B24</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$0xFF1D2530</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$0xFF242D39</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$0xFF253D40</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$0xFF27303C</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$0xFF30160D</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$0xFF3D261E</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$0xFF657080</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$0xFF80D3C7</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$0xFFB7B4F4</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$0xFFB7F1E8</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$0xFFFFA47B</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$0xFFFFDBC9</ID>
+    <ID>MagicNumber:Mastering.kt$20</ID>
+    <ID>MagicNumber:Mastering.kt$MasterPreset.ORIGINAL$.18f</ID>
+    <ID>MagicNumber:Mastering.kt$MasterPreset.PERIFONEO$15f</ID>
+    <ID>MagicNumber:Mastering.kt$MasterPreset.PERIFONEO$2f</ID>
+    <ID>MagicNumber:Mastering.kt$MasterPreset.RADIO$17f</ID>
+    <ID>MagicNumber:Mastering.kt$MasterPreset.WHATSAPP$18f</ID>
+    <ID>MagicNumber:Mastering.kt$Mastering$.5f</ID>
+    <ID>MagicNumber:Mastering.kt$Mastering$20.0</ID>
+    <ID>MagicNumber:Mastering.kt$Mastering$4.0</ID>
+    <ID>MagicNumber:Mastering.kt$Mastering$4f</ID>
+    <ID>MagicNumber:Mastering.kt$NoiseGate$.0005f</ID>
+    <ID>MagicNumber:Mastering.kt$NoiseGate$.006f</ID>
+    <ID>MagicNumber:Mastering.kt$NoiseGate$.012f</ID>
+    <ID>MagicNumber:Mastering.kt$NoiseGate$.18f</ID>
+    <ID>MagicNumber:NeuralBackend.kt$NeuralBackend$.667f</ID>
+    <ID>MagicNumber:NeuralBackend.kt$NeuralBackend$.8f</ID>
+    <ID>MagicNumber:NeuralBackend.kt$NeuralBackend$120</ID>
+    <ID>MagicNumber:NeuralBackend.kt$NeuralBackend$3</ID>
+    <ID>MagicNumber:NeuralBackend.kt$NeuralBackend$8000</ID>
+    <ID>MagicNumber:NeuralBackend.kt$NeuralBackend$96000</ID>
+    <ID>MagicNumber:NeuralVoicePanel.kt$100</ID>
+    <ID>MagicNumber:NeuralVoicePanel.kt$1000000</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoice.ALD$67196497</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoice.CLAUDE$67207890</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoice.DANIELA$115562134</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$.001f</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$.65f</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$1.5f</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$100</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$10000</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$1000000</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$100f</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$12</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$120</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$200</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$2000</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$20000</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$200_000_000L</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$255</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$30000</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$301</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$302</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$303</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$307</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$308</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$350_000_000L</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$366_000_000L</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$5</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$65536</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$6f</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$8000</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$86400000L</ID>
+    <ID>MagicNumber:NeuralVoices.kt$NeuralVoices$96000</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.ALERT$1.1f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.BELL$1.5f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.BOUNCE$.8f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.CHIME$1.2f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.CLICK$.2f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.DOUBLE_BEEP$.8f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.DROP$1.2f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.DRUM$.55f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.IMPACT$.8f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.JINGLE$2.4f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.POP$.35f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.RISER$1.8f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.ROLL$1.4f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.SPARKLE$1.1f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.SUCCESS$.9f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSound.WHOOSH$.7f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.01</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.025</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.1</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.18</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.2</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.25</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.3</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.36</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.38</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.4</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.42</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.45</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.5</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.6</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.7</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$.95f</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$1.4</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$1.5</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$1.7</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$1.8</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$10</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$100</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$1200</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$130.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$1300.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$1320.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$1400.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$15</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$150</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$1544.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$16</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$160</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$180</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$1800</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$2</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$2.8</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$2100.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$2475.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$25</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$2600.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$270</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$28</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$290.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$3</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$30</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$3150.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$35</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$380</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$392.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$4</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$48000</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$48000.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$493.88</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$5</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$50</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$500</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$523.25</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$55</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$570.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$587.33</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$6</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$60</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$65</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$659.25</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$660.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$740.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$783.99</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$8</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$880.0</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$9</ID>
+    <ID>MagicNumber:OriginalSounds.kt$OriginalSounds$900</ID>
+    <ID>MagicNumber:PcmMixer.kt$PcmLayer$4f</ID>
+    <ID>MagicNumber:PcmMixer.kt$PcmMixer$65536</ID>
+    <ID>MagicNumber:PeakEstimate.kt$PeakEstimate$.25</ID>
+    <ID>MagicNumber:PeakEstimate.kt$PeakEstimate$.5</ID>
+    <ID>MagicNumber:PeakEstimate.kt$PeakEstimate$3</ID>
+    <ID>MagicNumber:PeakEstimate.kt$PeakEstimate$4</ID>
+    <ID>MagicNumber:PeakEstimate.kt$PeakEstimate$5</ID>
+    <ID>MagicNumber:Project.kt$Clip$4f</ID>
+    <ID>MagicNumber:Project.kt$Project$10000</ID>
+    <ID>MagicNumber:Project.kt$Project$2000</ID>
+    <ID>MagicNumber:Project.kt$Project$60</ID>
+    <ID>MagicNumber:Project.kt$Project$600</ID>
+    <ID>MagicNumber:Project.kt$Project$8000</ID>
+    <ID>MagicNumber:Project.kt$Project$96000</ID>
+    <ID>MagicNumber:Project.kt$Track$4f</ID>
+    <ID>MagicNumber:ProjectArchive.kt$ProjectArchive$1000</ID>
+    <ID>MagicNumber:ProjectArchive.kt$ProjectArchive$32768</ID>
+    <ID>MagicNumber:ProjectArchive.kt$ProjectArchive$32768L</ID>
+    <ID>MagicNumber:ProjectArchive.kt$ProjectArchive$33</ID>
+    <ID>MagicNumber:ProjectArchive.kt$ProjectArchive$65536</ID>
+    <ID>MagicNumber:ProjectArchive.kt$ProjectArchive$86400000L</ID>
+    <ID>MagicNumber:Pronunciation.kt$PronunciationStore$100</ID>
+    <ID>MagicNumber:Pronunciation.kt$PronunciationStore$160</ID>
+    <ID>MagicNumber:Pronunciation.kt$PronunciationStore$80</ID>
+    <ID>MagicNumber:PronunciationDialog.kt$160</ID>
+    <ID>MagicNumber:PronunciationDialog.kt$80</ID>
+    <ID>MagicNumber:SonicTransform.kt$SonicTransform$.75f</ID>
+    <ID>MagicNumber:SonicTransform.kt$SonicTransform$1.5f</ID>
+    <ID>MagicNumber:SonicTransform.kt$SonicTransform$12.0</ID>
+    <ID>MagicNumber:SonicTransform.kt$SonicTransform$120</ID>
+    <ID>MagicNumber:SonicTransform.kt$SonicTransform$120L</ID>
+    <ID>MagicNumber:SonicTransform.kt$SonicTransform$16384</ID>
+    <ID>MagicNumber:SonicTransform.kt$SonicTransform$20</ID>
+    <ID>MagicNumber:SonicTransform.kt$SonicTransform$32767f</ID>
+    <ID>MagicNumber:SonicTransform.kt$SonicTransform$32768f</ID>
+    <ID>MagicNumber:SonicTransform.kt$SonicTransform$4</ID>
+    <ID>MagicNumber:SonicTransform.kt$SonicTransform$4096</ID>
+    <ID>MagicNumber:SonicTransform.kt$SonicTransform$48000</ID>
+    <ID>MagicNumber:SonicTransform.kt$SonicTransform$6f</ID>
+    <ID>MagicNumber:SoundboardScreen.kt$.65f</ID>
+    <ID>MagicNumber:SoundboardScreen.kt$100</ID>
+    <ID>MagicNumber:SoundboardScreen.kt$192000</ID>
+    <ID>MagicNumber:SoundboardScreen.kt$3</ID>
+    <ID>MagicNumber:SoundboardScreen.kt$7</ID>
+    <ID>MagicNumber:SoundboardScreen.kt$8</ID>
+    <ID>MagicNumber:SpotBed.kt$BedStyle.BRIGHT$116.0</ID>
+    <ID>MagicNumber:SpotBed.kt$BedStyle.CALM$88.0</ID>
+    <ID>MagicNumber:SpotBed.kt$BedStyle.ENERGY$136.0</ID>
+    <ID>MagicNumber:SpotBed.kt$BedStyle.RETRO$108.0</ID>
+    <ID>MagicNumber:SpotBed.kt$BedStyle.SOFT$76.0</ID>
+    <ID>MagicNumber:SpotBed.kt$BedStyle.TROPICAL$124.0</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$.008</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$.01</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$.025</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$.05</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$.055</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$.075</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$.10</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$.105</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$.18</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$.2</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$.45</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$120</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$174.61</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$196.0</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$220.0</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$246.94</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$25</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$261.63</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$293.66</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$3</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$329.63</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$35</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$392.0</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$4</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$48</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$48000</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$48000.0</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$60</ID>
+    <ID>MagicNumber:SpotBed.kt$SpotBed$9</ID>
+    <ID>MagicNumber:SpotWriter.kt$SpotWriter$15</ID>
+    <ID>MagicNumber:SpotWriter.kt$SpotWriter$30</ID>
+    <ID>MagicNumber:SpotWriter.kt$SpotWriter$300</ID>
+    <ID>MagicNumber:SpotWriter.kt$SpotWriter$45</ID>
+    <ID>MagicNumber:SpotWriter.kt$SpotWriter$60</ID>
+    <ID>MagicNumber:SpotWriter.kt$SpotWriter$60.0</ID>
+    <ID>MagicNumber:StudioFiles.kt$StudioFiles$11520000</ID>
+    <ID>MagicNumber:StudioFiles.kt$StudioFiles$120</ID>
+    <ID>MagicNumber:StudioFiles.kt$StudioFiles$2048</ID>
+    <ID>MagicNumber:StudioFiles.kt$StudioFiles$240</ID>
+    <ID>MagicNumber:StudioFiles.kt$StudioFiles$32767</ID>
+    <ID>MagicNumber:StudioFiles.kt$StudioFiles$32768f</ID>
+    <ID>MagicNumber:StudioFiles.kt$StudioFiles$48000</ID>
+    <ID>MagicNumber:StudioFiles.kt$StudioFiles$48000f</ID>
+    <ID>MagicNumber:StudioFiles.kt$StudioFiles$8</ID>
+    <ID>MagicNumber:StudioFiles.kt$StudioFiles$8192</ID>
+    <ID>MagicNumber:StudioFiles.kt$StudioFiles$86400000L</ID>
+    <ID>MagicNumber:StudioFiles.kt$StudioSlot.EFFECT$.55f</ID>
+    <ID>MagicNumber:StudioFiles.kt$StudioSlot.MUSIC$.25f</ID>
+    <ID>MagicNumber:StudioScreen.kt$.001f</ID>
+    <ID>MagicNumber:StudioScreen.kt$.01f</ID>
+    <ID>MagicNumber:StudioScreen.kt$.1f</ID>
+    <ID>MagicNumber:StudioScreen.kt$.25f</ID>
+    <ID>MagicNumber:StudioScreen.kt$.43f</ID>
+    <ID>MagicNumber:StudioScreen.kt$.5f</ID>
+    <ID>MagicNumber:StudioScreen.kt$.65f</ID>
+    <ID>MagicNumber:StudioScreen.kt$.75f</ID>
+    <ID>MagicNumber:StudioScreen.kt$.999f</ID>
+    <ID>MagicNumber:StudioScreen.kt$0.6f</ID>
+    <ID>MagicNumber:StudioScreen.kt$0xFFFFC66B</ID>
+    <ID>MagicNumber:StudioScreen.kt$1.1f</ID>
+    <ID>MagicNumber:StudioScreen.kt$1.3f</ID>
+    <ID>MagicNumber:StudioScreen.kt$1.5f</ID>
+    <ID>MagicNumber:StudioScreen.kt$100</ID>
+    <ID>MagicNumber:StudioScreen.kt$1000</ID>
+    <ID>MagicNumber:StudioScreen.kt$1000f</ID>
+    <ID>MagicNumber:StudioScreen.kt$10f</ID>
+    <ID>MagicNumber:StudioScreen.kt$120</ID>
+    <ID>MagicNumber:StudioScreen.kt$120f</ID>
+    <ID>MagicNumber:StudioScreen.kt$128000</ID>
+    <ID>MagicNumber:StudioScreen.kt$12f</ID>
+    <ID>MagicNumber:StudioScreen.kt$14f</ID>
+    <ID>MagicNumber:StudioScreen.kt$160000</ID>
+    <ID>MagicNumber:StudioScreen.kt$16f</ID>
+    <ID>MagicNumber:StudioScreen.kt$18f</ID>
+    <ID>MagicNumber:StudioScreen.kt$192000</ID>
+    <ID>MagicNumber:StudioScreen.kt$20</ID>
+    <ID>MagicNumber:StudioScreen.kt$23f</ID>
+    <ID>MagicNumber:StudioScreen.kt$240</ID>
+    <ID>MagicNumber:StudioScreen.kt$240f</ID>
+    <ID>MagicNumber:StudioScreen.kt$29</ID>
+    <ID>MagicNumber:StudioScreen.kt$3</ID>
+    <ID>MagicNumber:StudioScreen.kt$3f</ID>
+    <ID>MagicNumber:StudioScreen.kt$40</ID>
+    <ID>MagicNumber:StudioScreen.kt$4096</ID>
+    <ID>MagicNumber:StudioScreen.kt$4f</ID>
+    <ID>MagicNumber:StudioScreen.kt$5</ID>
+    <ID>MagicNumber:StudioScreen.kt$60000</ID>
+    <ID>MagicNumber:StudioScreen.kt$6f</ID>
+    <ID>MagicNumber:StudioScreen.kt$8</ID>
+    <ID>MagicNumber:StudioScreen.kt$80</ID>
+    <ID>MagicNumber:StudioScreen.kt$800</ID>
+    <ID>MagicNumber:StudioScreen.kt$96000</ID>
+    <ID>MagicNumber:StudioSettings.kt$StudioSettings$12f</ID>
+    <ID>MagicNumber:StudioSettings.kt$StudioSettings$20</ID>
+    <ID>MagicNumber:StudioSettings.kt$StudioSettings$240f</ID>
+    <ID>MagicNumber:StudioSettings.kt$StudioSettings$24f</ID>
+    <ID>MagicNumber:StudioSettings.kt$StudioSettings$29</ID>
+    <ID>MagicNumber:StudioSettings.kt$StudioSettingsStore$20</ID>
+    <ID>MagicNumber:StudioSettings.kt$StudioSettingsStore$29</ID>
+    <ID>MagicNumber:TeleprompterDialog.kt$.04f</ID>
+    <ID>MagicNumber:TeleprompterDialog.kt$25f</ID>
+    <ID>MagicNumber:TeleprompterDialog.kt$30f</ID>
+    <ID>MagicNumber:TeleprompterDialog.kt$40</ID>
+    <ID>MagicNumber:TimelinePrecision.kt$TimelinePrecision$120f</ID>
+    <ID>MagicNumber:ToolsScreen.kt$48000.0</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$Biquad.Companion$2</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$Biquad.Companion$40.0</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$Biquad.Companion$48000.0</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$VoiceFx$0.6f</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$VoiceFx$12f</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$VoiceProcessor$.001</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$VoiceProcessor$.025</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$VoiceProcessor$.045</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$VoiceProcessor$.24</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$VoiceProcessor$.46</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$VoiceProcessor$.7</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$VoiceProcessor$1800.0</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$VoiceProcessor$200.0</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$VoiceProcessor$6500.0</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$VoiceProcessor$8.0</ID>
+    <ID>MagicNumber:VoiceProcessing.kt$VoiceProcessor$8640</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$16</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$255</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$32767</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$32768</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$36</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$4</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$4096</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$8</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$8000</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$96000</ID>
+    <ID>MagicNumber:WaveMix.kt$MixOptions$11520000</ID>
+    <ID>MagicNumber:WaveMix.kt$MixOptions$12f</ID>
+    <ID>MagicNumber:WaveMix.kt$MixOptions$24f</ID>
+    <ID>MagicNumber:WaveMix.kt$TrackEdit$.0099f</ID>
+    <ID>MagicNumber:WaveMix.kt$TrackEdit$0.01f</ID>
+    <ID>MagicNumber:WaveMix.kt$TrackEdit$0.99f</ID>
+    <ID>MagicNumber:WaveMix.kt$TrackEdit$10f</ID>
+    <ID>MagicNumber:WaveMix.kt$TrackEdit$120f</ID>
+    <ID>MagicNumber:WaveMix.kt$WaveLayer$48000f</ID>
+    <ID>MagicNumber:WaveMix.kt$WaveLayer$5760000</ID>
+    <ID>MagicNumber:WaveMix.kt$WaveMix$.25f</ID>
+    <ID>MagicNumber:WaveMix.kt$WaveMix$32</ID>
+    <ID>MagicNumber:WaveMix.kt$WaveMix$3f</ID>
+    <ID>MagicNumber:WaveMix.kt$WaveMix$4096</ID>
+    <ID>MagicNumber:WaveMix.kt$WaveMix$48000</ID>
+    <ID>MagicNumber:WaveMix.kt$WaveMix.Processor$.00010f</ID>
+    <ID>MagicNumber:WaveMix.kt$WaveMix.Processor$.001f</ID>
+    <ID>MagicNumber:WaveMix.kt$WaveMix.Processor$.025f</ID>
+    <ID>MagicNumber:WaveMix.kt$WaveMix.Processor$.72f</ID>
+    <ID>MagicNumber:WaveMix.kt$WaveMix.Processor$.9896f</ID>
+    <ID>MagicNumber:WaveSource.kt$WaveSource$12</ID>
+    <ID>MagicNumber:WaveSource.kt$WaveSource$16</ID>
+    <ID>MagicNumber:WaveSource.kt$WaveSource$240</ID>
+    <ID>MagicNumber:WaveSource.kt$WaveSource$255</ID>
+    <ID>MagicNumber:WaveSource.kt$WaveSource$256</ID>
+    <ID>MagicNumber:WaveSource.kt$WaveSource$32768f</ID>
+    <ID>MagicNumber:WaveSource.kt$WaveSource$4</ID>
+    <ID>MagicNumber:WaveSource.kt$WaveSource$4096</ID>
+    <ID>MagicNumber:WaveSource.kt$WaveSource$48000</ID>
+    <ID>MagicNumber:WaveSource.kt$WaveSource$48000.0</ID>
+    <ID>MagicNumber:WaveSource.kt$WaveSource$65536</ID>
+    <ID>MagicNumber:WaveSource.kt$WaveSource$8</ID>
+    <ID>MagicNumber:WaveSource.kt$WaveSource$8000</ID>
+    <ID>MagicNumber:WaveSource.kt$WaveSource$96000</ID>
+    <ID>MatchingDeclarationName:ClientsScreen.kt$ClientProfile</ID>
+    <ID>MatchingDeclarationName:Pronunciation.kt$PronunciationStore</ID>
+    <ID>MaxLineLength:AacExport.kt$AacExport$check(!started)</ID>
+    <ID>MaxLineLength:AacExport.kt$AacExport$check(started)</ID>
+    <ID>MaxLineLength:AacExport.kt$AacExport$else</ID>
+    <ID>MaxLineLength:AacExport.kt$AacExport$if</ID>
+    <ID>MaxLineLength:AacExport.kt$AacExport$}</ID>
+    <ID>MaxLineLength:ArchiveAdversarialTest.kt$ArchiveAdversarialTest$ZipOutputStream(f.outputStream()).use{z-&gt;z.setLevel(level);entries.forEach{(name,data)-&gt;z.putNextEntry(ZipEntry(name));z.write(data);z.closeEntry()}}</ID>
+    <ID>MaxLineLength:ArchiveAdversarialTest.kt$ArchiveAdversarialTest$val</ID>
+    <ID>MaxLineLength:ArchiveAdversarialTest.kt$ArchiveAdversarialTest$val central=(0..data.size-46).first{data[it]==0x50.toByte()&amp;&amp;data[it+1]==0x4b.toByte()&amp;&amp;data[it+2]==0x01.toByte()&amp;&amp;data[it+3]==0x02.toByte()}</ID>
+    <ID>MaxLineLength:ArchiveAdversarialTest.kt$ArchiveAdversarialTest$val dst=File(testRoot,src.name);assertTrue(src.copyRecursively(dst));assertTrue(dst.setLastModified(old))</ID>
+    <ID>MaxLineLength:ArchiveAdversarialTest.kt$ArchiveAdversarialTest$val error=runCatching{ProjectArchive(context).restore(Uri.fromFile(f)){if(++checks==3)throw CancellationException("test")}}.exceptionOrNull()</ID>
+    <ID>MaxLineLength:ArchiveAdversarialTest.kt$ArchiveAdversarialTest$val meta=org.json.JSONObject().put("schema",1).put("title","CRC test").put("script","Prueba").put("seconds",30).put("settings",org.json.JSONObject()).toString().toByteArray()</ID>
+    <ID>MaxLineLength:ArchiveControls.kt$Button(enabled=!busy&amp;&amp;projects.any{it.id==selected},onClick={export.launch("Perifonea-proyecto.zip")},modifier=Modifier.fillMaxWidth()){Text("Exportar proyecto ZIP")}</ID>
+    <ID>MaxLineLength:ArchiveControls.kt$OutlinedButton(enabled=!busy,onClick={restore.launch(arrayOf("application/zip","application/octet-stream","application/x-zip-compressed"))},modifier=Modifier.fillMaxWidth()){Text("Restaurar proyecto ZIP")}</ID>
+    <ID>MaxLineLength:ArchiveControls.kt$fun task(action:suspend()-&gt;Unit)</ID>
+    <ID>MaxLineLength:ArchiveControls.kt$if</ID>
+    <ID>MaxLineLength:ArchiveControls.kt$if(catalog!=null){if(catalog.any{it.id==project.id})archive.confirmRestored(project) else archive.discardRestored(project)}</ID>
+    <ID>MaxLineLength:ArchiveControls.kt$projects.forEach{project-&gt;FilterChip(selected=selected==project.id,onClick={selected=project.id},enabled=!busy,label={Text(project.title)})}</ID>
+    <ID>MaxLineLength:ArchiveControls.kt$withContext(Dispatchers.IO){val job=currentCoroutineContext();archive.export(project,uri){job.ensureActive()}}</ID>
+    <ID>MaxLineLength:ArchiveControls.kt$withContext(Dispatchers.IO){val job=currentCoroutineContext();restored=archive.restore(uri){job.ensureActive()}}</ID>
+    <ID>MaxLineLength:AudioImport.kt$AudioImport$if</ID>
+    <ID>MaxLineLength:AudioImport.kt$AudioImport$if(format.containsKey(MediaFormat.KEY_DURATION))require(format.getLong(MediaFormat.KEY_DURATION)&lt;=121_000_000L){"Máximo 120 segundos por fuente"}</ID>
+    <ID>MaxLineLength:AudioImport.kt$AudioImport$require(newRate in 8000..96000 &amp;&amp; newChannels in 1..2 &amp;&amp; encoding==AudioFormat.ENCODING_PCM_16BIT){"Formato PCM no compatible (solo mono/estéreo de 16 bits)"}</ID>
+    <ID>MaxLineLength:AudioImport.kt$AudioImport$require(written==0L || (rate==newRate &amp;&amp; channels==newChannels)){"El formato cambia durante el audio"}</ID>
+    <ID>MaxLineLength:AudioImport.kt$AudioImport$target.outputStream().buffered().use{out-&gt;WavWriter.write(out,48000,w.outputFrames){first,n-&gt;w.block(first,n)}}</ID>
+    <ID>MaxLineLength:AudioImport.kt$AudioImport$val</ID>
+    <ID>MaxLineLength:AudioImport.kt$AudioImport$val b=requireNotNull(decoder.getOutputBuffer(indexOut))</ID>
+    <ID>MaxLineLength:AudioImport.kt$AudioImport$val decoder=MediaCodec.createDecoderByType(requireNotNull(format.getString(MediaFormat.KEY_MIME)))</ID>
+    <ID>MaxLineLength:AudioImport.kt$AudioImport$val encoding=if(f.containsKey(MediaFormat.KEY_PCM_ENCODING))f.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT</ID>
+    <ID>MaxLineLength:AudioImport.kt$AudioImport$val newRate=f.getInteger(MediaFormat.KEY_SAMPLE_RATE)</ID>
+    <ID>MaxLineLength:AudioImport.kt$AudioImport$while(b.hasRemaining()){val n=minOf(b.remaining(),chunk.size);b.get(chunk,0,n);out.write(chunk,0,n)}</ID>
+    <ID>MaxLineLength:AudioImport.kt$AudioImport$while(true){val n=input.read(buffer);if(n&lt;0)break;total+=n;require(total&lt;=100_000_000){"Archivo superior a 100 MB"};out.write(buffer,0,n)}</ID>
+    <ID>MaxLineLength:AudioLibrary.kt$AudioLibrary$check(prefs.edit().putString("items",next.toString()).putStringSet("favorites",favorites).commit()){"No se pudo actualizar"}</ID>
+    <ID>MaxLineLength:AudioLibrary.kt$AudioLibrary$item.id.startsWith("fx_")-&gt;OriginalSounds.render(OriginalSound.valueOf(item.id.removePrefix("fx_")),out)</ID>
+    <ID>MaxLineLength:AudioLibrary.kt$AudioLibrary$return (builtins+(0 until rows.length()).map{i-&gt;val r=rows.getJSONObject(i);LibraryItem(r.getString("id"),r.getString("title"),r.getString("category"))}).map{it.copy(favorite=it.id in favorites)}</ID>
+    <ID>MaxLineLength:AudioLibrary.kt$AudioLibrary$val row=(0 until rows.length()).map{rows.getJSONObject(it)}.firstOrNull{it.getString("id")==item.id}?:error("Recurso no encontrado")</ID>
+    <ID>MaxLineLength:AudioOwnershipTest.kt$AudioOwnershipTest$val gate=AudioLeaseGate()</ID>
+    <ID>MaxLineLength:AudioTools.kt$AudioTools$if(first&lt;0)0 until s.outputFrames else (first-paddingMs*48).coerceAtLeast(0)..(last+paddingMs*48).coerceAtMost(s.outputFrames-1)</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$&lt;no name provided&gt;$override fun onPlayerError(error:PlaybackException)</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$Button(enabled=controller!=null&amp;&amp;!busy&amp;&amp;(active||queue.isNotEmpty()),onClick={if(active){if(playing)controller?.pause()else controller?.play()}else requestStart()}){Text(if(active){if(playing)"Pausar"else "Continuar"}else "Iniciar")}</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$Button(enabled=editable&amp;&amp;queue.size&lt;50,onClick={picker.launch(arrayOf("audio/*"))},modifier=Modifier.fillMaxWidth()){Text("Agregar anuncios")}</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$FilterChip(selected=repeat,onClick={repeat=!repeat;prefs.edit().putBoolean("repeat",repeat).apply()},enabled=editable,label={Text("Repetir")})</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$OutlinedButton(enabled=controller!=null&amp;&amp;active,onClick={controller?.stop();controller?.clearMediaItems()}){Text("Detener")}</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$TextButton(enabled=editable&amp;&amp;i&lt;queue.lastIndex,onClick={val next=queue.toMutableList();val x=next.removeAt(i);next.add(i+1,x);persist(next)}){Text("Bajar")}</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$TextButton(enabled=editable&amp;&amp;i&gt;0,onClick={val next=queue.toMutableList();val x=next.removeAt(i);next.add(i-1,x);persist(next)}){Text("Subir")}</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$fun persist(next:List&lt;Announcement&gt;)</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$if</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$if(!disposed)runCatching{future.get()}.onSuccess{p-&gt;controller=p;p.addListener(listener);refresh(p);volume=p.volume}.onFailure{message="No se pudo conectar al servicio"}</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$if(!repeat){Text("Repeticiones programadas: $rounds");Slider(rounds.toFloat(),{rounds=it.toInt().coerceIn(1,10);prefs.edit().putInt("rounds",rounds).apply()},enabled=editable,valueRange=1f..10f,steps=8)}</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$if(active){Text(if(progress.isNotBlank())progress else current);Text(if(playing)"En reproducción" else "En pausa o preparando")}</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$if(notificationDenied)Text("El perifoneo continuará. Si la notificación no muestra los controles, puedes pausar o detener desde aquí.")</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$if(p!=null &amp;&amp; p.duration&gt;=0 &amp;&amp; p.currentMediaItem?.mediaId?.startsWith("gap:")==true){progress="Próximo anuncio en "+((p.duration-p.currentPosition).coerceAtLeast(0)/1000+1)+" s"}else progress=""</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$if(silence!=null &amp;&amp; (repeatQueue||cycle&lt;cycles-1||i&lt;snapshot.lastIndex))add(item("gap:$cycle:$i","Intervalo",silence))</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$try{tmp.outputStream().buffered().use{out-&gt;WavWriter.write(out,8000,seconds*8000){_,n-&gt;FloatArray(n*2)}};check(tmp.renameTo(f))}finally{tmp.delete()}</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$val</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$val loaded=remember{runCatching{val a=JSONArray(queueStore.read("[]")?:"[]");(0 until a.length()).map{val o=a.getJSONObject(it);Announcement(o.getString("uri"),o.getString("title"))}}}</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$val name=context.contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use{if(it.moveToFirst())it.getString(0)else null}?:"Anuncio"</ID>
+    <ID>MaxLineLength:BroadcastScreen.kt$}</ID>
+    <ID>MaxLineLength:BroadcastService.kt$BroadcastService$override fun onDestroy()</ID>
+    <ID>MaxLineLength:BroadcastService.kt$BroadcastService$setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),true)</ID>
+    <ID>MaxLineLength:BroadcastService.kt$BroadcastService$val intent=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)</ID>
+    <ID>MaxLineLength:BroadcastService.kt$BroadcastService.&lt;no name provided&gt;$if</ID>
+    <ID>MaxLineLength:BroadcastService.kt$BroadcastService.&lt;no name provided&gt;$if(playerCommand==Player.COMMAND_PLAY_PAUSE &amp;&amp; !player.playWhenReady &amp;&amp; !AudioOwnership.gate.available(lease))return SessionError.ERROR_INVALID_STATE</ID>
+    <ID>MaxLineLength:BroadcastService.kt$BroadcastService.&lt;no name provided&gt;$override</ID>
+    <ID>MaxLineLength:BroadcastService.kt$BroadcastService.&lt;no name provided&gt;$override fun onPlayerError(error:androidx.media3.common.PlaybackException)</ID>
+    <ID>MaxLineLength:BroadcastService.kt$require(uri.scheme=="content" || uri.scheme=="file" &amp;&amp; File(requireNotNull(uri.path)).canonicalPath.startsWith(File(filesDir,"broadcast_gaps").canonicalPath+File.separator)){"Origen no autorizado"}</ID>
+    <ID>MaxLineLength:ClientsScreen.kt$TextButton(onClick={id=c.id;name=c.name;offer=c.offer;slogan=c.slogan;contact=c.contact}){Text("Editar")}</ID>
+    <ID>MaxLineLength:ClientsScreen.kt$fun save(next:List&lt;ClientProfile&gt;):Boolean</ID>
+    <ID>MaxLineLength:ClientsScreen.kt$removing?.let{c-&gt;AlertDialog(onDismissRequest={removing=null},title={Text("Eliminar perfil")},text={Text(c.name+" · No elimina sus proyectos.")},confirmButton={TextButton(onClick={save(clients.filterNot{it.id==c.id});removing=null}){Text("Eliminar")}},dismissButton={TextButton(onClick={removing=null}){Text("Cancelar")}})}</ID>
+    <ID>MaxLineLength:ClientsScreen.kt$val c=ClientProfile(id.ifBlank{UUID.randomUUID().toString()},name.trim(),offer.trim(),slogan.trim(),contact.trim())</ID>
+    <ID>MaxLineLength:ClientsScreen.kt$val loaded=remember{runCatching{val rows=JSONArray(prefs.read("[]")?:"[]");(0 until rows.length()).map{val o=rows.getJSONObject(it);ClientProfile(o.getString("id"),o.getString("name"),o.getString("offer"),o.getString("slogan"),o.getString("contact"))}}}</ID>
+    <ID>MaxLineLength:ClipOperations.kt$ClipOperations$require(point-edit.trimStart&gt;=.01f &amp;&amp; edit.trimEnd-point&gt;=.01f &amp;&amp; offset&lt;=120f){"El clip es demasiado corto o supera el límite temporal"}</ID>
+    <ID>MaxLineLength:HomeNavigationTest.kt$HomeNavigationTest$.</ID>
+    <ID>MaxLineLength:LatinPhonemes.kt$LatinPhonemes$require(missing.isEmpty()){"Fonemas no soportados por este modelo: "+missing.joinToString(","){String(Character.toChars(it))}}</ID>
+    <ID>MaxLineLength:LatinPhonemes.kt$LatinPhonemes$val stress=if(explicit&gt;=0)explicit else if(nuclei.size&gt;1&amp;&amp;w.last() in "aeiounsü")nuclei[nuclei.size-2] else nuclei.last()</ID>
+    <ID>MaxLineLength:LatinVoicePacks.kt$LatinVoicePacks$LatinVoicePack("Ald","México · modelo de calidad media","sherpa-onnx-2.0.2-arm64-v8a-spa-tts-engine-vits-piper-es_MX-ald-medium.apk")</ID>
+    <ID>MaxLineLength:LatinVoicePacks.kt$LatinVoicePacks$LatinVoicePack("Daniela","Argentina · modelo de calidad alta","sherpa-onnx-2.0.2-arm64-v8a-spa-tts-engine-vits-piper-es_AR-daniela-high.apk")</ID>
+    <ID>MaxLineLength:LatinVoicePacks.kt$Text("APK oficiales con modelo incluido. No requieren descargar voces dentro de otro catálogo. Instala un motor y vuelve a Perifonea para seleccionarlo.")</ID>
+    <ID>MaxLineLength:LatinVoicePacks.kt$Text("Los paquetes de Sherpa pueden compartir identificador de aplicación: instala uno a la vez.",style=MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:LatinVoicePacks.kt$TextButton(enabled=LatinVoicePacks.supported(),onClick={onOpen(pack.url)}){Text("Descargar APK con voz")}</ID>
+    <ID>MaxLineLength:LatinVoicePacks.kt$TextButton(onClick={onOpen("https://k2-fsa.github.io/sherpa/onnx/tts/apk-engine.html")}){Text("Catálogo oficial y otras arquitecturas")}</ID>
+    <ID>MaxLineLength:LatinVoicePacks.kt$if(!LatinVoicePacks.supported())Text("Estos paquetes son ARM64. Consulta el catálogo oficial para otra arquitectura.",color=MaterialTheme.colorScheme.error)</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$Button(enabled=!busy,onClick={importer.launch(arrayOf("audio/*","video/*","application/octet-stream"))},modifier=Modifier.fillMaxWidth()){Text("Importar audio o video local")}</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$Column{OutlinedTextField(editName,{editName=it},label={Text("Nombre")});listOf("Música","Efectos","Locución").forEach{c-&gt;FilterChip(selected=editCategory==c,onClick={editCategory=c},label={Text(c)})}}</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$OutlinedTextField(query,{query=it},label={Text("Buscar sonidos y música")},singleLine=true,modifier=Modifier.fillMaxWidth())</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$TextButton(enabled=!busy,onClick={task{withContext(Dispatchers.IO){library.favorite(item)};items=withContext(Dispatchers.IO){library.list()}}}){Text(if(item.favorite)"★" else "☆")}</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$deleting?.let{item-&gt;AlertDialog(onDismissRequest={deleting=null},title={Text("Quitar de fonoteca")},text={Text("No elimina copias ya incorporadas en proyectos.")},confirmButton={TextButton(onClick={deleting=null;player.stop();task{withContext(Dispatchers.IO){library.remove(item)};items=withContext(Dispatchers.IO){library.list()}}}){Text("Eliminar")}},dismissButton={TextButton(onClick={deleting=null}){Text("Cancelar")}})}</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$else</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$fun task(action:suspend()-&gt;Unit)</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$listOf("Música","Efectos","Locución").forEach{c-&gt;FilterChip(selected=importCategory==c,onClick={importCategory=c},label={Text(c)})}</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$listOf("Todos","Música","Efectos","Locución","Favoritos").forEach{c-&gt;FilterChip(selected=category==c,onClick={category=c},label={Text(c)})}</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$val filtered=items.filter{(category=="Todos"||category=="Favoritos"&amp;&amp;it.favorite||category==it.category)&amp;&amp;it.title.contains(query.trim(),ignoreCase=true)}</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$val name=context.contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use{if(it.moveToFirst())it.getString(0)else null}?: "Audio importado"</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$val player=remember{ExoPlayer.Builder(context).build().apply{setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),true)}}</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$}</ID>
+    <ID>MaxLineLength:LocalTts.kt$LocalTts$class</ID>
+    <ID>MaxLineLength:LocalTts.kt$LocalTts$continuation.resumeWithException(IllegalStateException("Guion vacío o demasiado largo para el motor de voz."))</ID>
+    <ID>MaxLineLength:LocalTts.kt$LocalTts$continuation.resumeWithException(IllegalStateException("Voz o ajustes no disponibles."))</ID>
+    <ID>MaxLineLength:LocalTts.kt$LocalTts$fun fail(message:String)</ID>
+    <ID>MaxLineLength:LocalTts.kt$LocalTts$if</ID>
+    <ID>MaxLineLength:LocalTts.kt$LocalTts$onReady(voices,if(voices.none{isInstalledVoice(it)})"Instala una voz española offline en los ajustes de texto a voz de Android." else "")</ID>
+    <ID>MaxLineLength:LocalTts.kt$LocalTts$private suspend</ID>
+    <ID>MaxLineLength:LocalTts.kt$LocalTts$suspend fun generate(text:String,voice:Voice,rate:Float,pitch:Float,target:File)</ID>
+    <ID>MaxLineLength:LocalTts.kt$LocalTts$suspend fun preview(text:String,voice:Voice,rate:Float,pitch:Float)</ID>
+    <ID>MaxLineLength:LocalTts.kt$LocalTts$}</ID>
+    <ID>MaxLineLength:LocalTts.kt$LocalTts.Companion.&lt;no name provided&gt;$override fun onError(utteranceId:String?,errorCode:Int)</ID>
+    <ID>MaxLineLength:LocalTts.kt$LocalTts.Companion.&lt;no name provided&gt;$override fun onStop(utteranceId:String?,interrupted:Boolean)</ID>
+    <ID>MaxLineLength:Loudness.kt$LoudnessMeter$for(c in 0..1){val x=stereo[i+c];require(x.isFinite());val y=highPass[c].process(shelf[c].process(x.toDouble()));e+=y*y}</ID>
+    <ID>MaxLineLength:Loudness.kt$LoudnessMeter$private val shelf=Array(2){Biquad(1.53512485958697,-2.69169618940638,1.19839281085285,-1.69065929318241,.73248077421585)}</ID>
+    <ID>MaxLineLength:MainActivity.kt$BackHandler(enabled=studioBusy || catalogBusy || tab!="Inicio"){if(!studioBusy&amp;&amp;!catalogBusy)open(if(tab in tools)"Más" else "Inicio")}</ID>
+    <ID>MaxLineLength:MainActivity.kt$Button</ID>
+    <ID>MaxLineLength:MainActivity.kt$Button(enabled = name.isNotBlank() &amp;&amp; offer.isNotBlank(), onClick = { script = SpotWriter.draft(SpotBrief(name,offer,seconds,SpotStyle.valueOf(style),contact,slogan)).take(Project.MAX_SCRIPT); notice = "Borrador por plantilla; ajusta la duración al grabar." },modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.main_generar_borrador)) }</ID>
+    <ID>MaxLineLength:MainActivity.kt$Button(enabled=!catalogBusy,onClick={activeId=p.id;tab="Estudio";notice=""},modifier=Modifier.weight(1f)){Text(stringResource(R.string.main_estudio))}</ID>
+    <ID>MaxLineLength:MainActivity.kt$Button(onClick={newProject()},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.main_crear_nuevo_spot))}</ID>
+    <ID>MaxLineLength:MainActivity.kt$Card</ID>
+    <ID>MaxLineLength:MainActivity.kt$Column</ID>
+    <ID>MaxLineLength:MainActivity.kt$FilterChip(selected = seconds == n,onClick = { seconds = n },label = { Text(stringResource(R.string.main_seconds,n)) })</ID>
+    <ID>MaxLineLength:MainActivity.kt$LaunchedEffect(loaded){loaded.getOrNull()?.let{catalog-&gt;withContext(kotlinx.coroutines.Dispatchers.IO){runCatching{ProjectArchive(context.applicationContext).cleanupInterruptedRestores(catalog.map{it.id}.toSet())}}}}</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$setContent { MaterialTheme(colorScheme = darkColorScheme(primary=Color(0xFFFFA47B),onPrimary=Color(0xFF30160D),primaryContainer=Color(0xFF3D261E),onPrimaryContainer=Color(0xFFFFDBC9),secondary=Color(0xFF80D3C7),secondaryContainer=Color(0xFF253D40),onSecondaryContainer=Color(0xFFB7F1E8),tertiary=Color(0xFFB7B4F4),background=Color(0xFF0E1218),surface=Color(0xFF151B24),surfaceVariant=Color(0xFF27303C),surfaceContainer=Color(0xFF1D2530),surfaceContainerHigh=Color(0xFF242D39),outline=Color(0xFF657080))) { Perifonea(store) } }</ID>
+    <ID>MaxLineLength:MainActivity.kt$OutlinedButton(enabled=!catalogBusy,onClick={editProject(p)},modifier=Modifier.weight(1f)){Text(stringResource(R.string.main_editar_guion))}</ID>
+    <ID>MaxLineLength:MainActivity.kt$OutlinedButton(onClick = { tab = "Proyectos" }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.main_project_total,projects.size)) }</ID>
+    <ID>MaxLineLength:MainActivity.kt$OutlinedButton(onClick={activeId=null;clientId=null;name="Marcianos Gómez";offer="Marcianos gourmet de fruta a S/ 2.50";contact="";slogan="¡Un sabor de otro planeta!";seconds=30;style=SpotStyle.TROPICAL.name;script=SpotWriter.draft(SpotBrief(name,offer,seconds,SpotStyle.TROPICAL,slogan=slogan));tab="Crear"},modifier=Modifier.fillMaxWidth().testTag("demo_spot")){Text(stringResource(R.string.main_probar_ejemplo_de_spot))}</ID>
+    <ID>MaxLineLength:MainActivity.kt$OutlinedTextField(contact,{contact=it.take(2000)},label={Text(stringResource(R.string.main_contacto_o_llamada_a_la_accion_opcional))},modifier=Modifier.fillMaxWidth())</ID>
+    <ID>MaxLineLength:MainActivity.kt$OutlinedTextField(projectQuery,{projectQuery=it},label={Text(stringResource(R.string.main_buscar_proyectos))},singleLine=true,modifier=Modifier.fillMaxWidth())</ID>
+    <ID>MaxLineLength:MainActivity.kt$OutlinedTextField(slogan,{slogan=it.take(2000)},label={Text(stringResource(R.string.main_eslogan_opcional))},modifier=Modifier.fillMaxWidth())</ID>
+    <ID>MaxLineLength:MainActivity.kt$OutlinedTextField(value = name,onValueChange = { name = it.take(Project.MAX_TITLE) },label = { Text(stringResource(R.string.main_negocio)) },modifier = Modifier.fillMaxWidth().testTag("brief_business"),singleLine = true)</ID>
+    <ID>MaxLineLength:MainActivity.kt$OutlinedTextField(value = offer,onValueChange = { offer = it.take(10000) },label = { Text(stringResource(R.string.main_producto_o_promocion)) },modifier = Modifier.fillMaxWidth().testTag("brief_offer"))</ID>
+    <ID>MaxLineLength:MainActivity.kt$OutlinedTextField(value = script,onValueChange = { script = it.take(Project.MAX_SCRIPT) },label = { Text(stringResource(R.string.main_guion_editable)) },modifier = Modifier.fillMaxWidth().testTag("brief_script"),minLines = 4)</ID>
+    <ID>MaxLineLength:MainActivity.kt$Row</ID>
+    <ID>MaxLineLength:MainActivity.kt$SpotStyle.entries.forEach{s-&gt;FilterChip(selected=style==s.name,onClick={style=s.name},label={Text(s.label)})}</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text(p.script,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text(p.title,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text(stringResource(R.string.main_estudio_de_publicidad_movil),style=MaterialTheme.typography.headlineSmall)</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text(stringResource(R.string.main_graba_mezcla_y_difunde_tu_negocio_sin_depender_de_internet))</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text(stringResource(R.string.main_project_count,matching.size),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text(stringResource(R.string.main_target,p.durationSeconds),style=MaterialTheme.typography.labelMedium)</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text(stringResource(if(activeId == null) R.string.nav_nuevo_spot else R.string.nav_editar_proyecto), style = MaterialTheme.typography.headlineSmall)</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text(stringResource(navigationLabels.getValue(item)),style=MaterialTheme.typography.titleMedium)</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text(stringResource(when(item){"Estudio"-&gt;R.string.nav_editar_y_mezclar;"Fonoteca"-&gt;R.string.nav_musica_y_efectos;"Perifoneo"-&gt;R.string.nav_listas_y_difusion;"Pads"-&gt;R.string.nav_cartuchera;"Clientes"-&gt;R.string.nav_identidad_comercial;else-&gt;R.string.nav_convertir_y_analizar}),style=MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:MainActivity.kt$TextButton(enabled=!studioBusy&amp;&amp;!catalogBusy,onClick={removing=p}){Text(stringResource(R.string.main_eliminar))}</ID>
+    <ID>MaxLineLength:MainActivity.kt$activeId=null;clientId=client.id;name=client.name.take(Project.MAX_TITLE);offer=client.offer;contact=client.contact;slogan=client.slogan;script="";seconds=30;style=SpotStyle.COMMERCIAL.name;tab="Crear"</ID>
+    <ID>MaxLineLength:MainActivity.kt$catch(e:Exception){if(e is kotlinx.coroutines.CancellationException)throw e;notice="No se pudo guardar"}</ID>
+    <ID>MaxLineLength:MainActivity.kt$fun editProject(p:Project)</ID>
+    <ID>MaxLineLength:MainActivity.kt$fun newProject()</ID>
+    <ID>MaxLineLength:MainActivity.kt$if (loaded.isFailure) Text(stringResource(R.string.main_no_se_pudo_leer_el_almacenamiento_guardado_deshabilitado_para_pr), color = MaterialTheme.colorScheme.error)</ID>
+    <ID>MaxLineLength:MainActivity.kt$if(!wide)NavigationBar{tabs.forEach{item-&gt;NavigationBarItem(selected=selected(item),enabled=!studioBusy&amp;&amp;!catalogBusy,onClick={open(item)},icon={Text(symbol(item),modifier=Modifier.clearAndSetSemantics{},fontSize=20.sp)},label={Text(stringResource(navigationLabels.getValue(item)),maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)})}}</ID>
+    <ID>MaxLineLength:MainActivity.kt$if(loaded==null){Box(Modifier.fillMaxSize(),contentAlignment=androidx.compose.ui.Alignment.Center){CircularProgressIndicator()};return}</ID>
+    <ID>MaxLineLength:MainActivity.kt$if(matching.isEmpty()&amp;&amp;projects.isNotEmpty())Text(stringResource(R.string.main_no_hay_resultados_para_tu_busqueda))</ID>
+    <ID>MaxLineLength:MainActivity.kt$if(tab=="Inicio"){Text(stringResource(R.string.main_perifonea_pe),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary);Text(stringResource(R.string.main_tu_estudio_de_publicidad),style=MaterialTheme.typography.bodyMedium)}</ID>
+    <ID>MaxLineLength:MainActivity.kt$if(wide)NavigationRail{tabs.forEach{item-&gt;NavigationRailItem(selected=selected(item),enabled=!studioBusy&amp;&amp;!catalogBusy,onClick={open(item)},icon={Text(symbol(item),modifier=Modifier.clearAndSetSemantics{},fontSize=20.sp)},label={Text(stringResource(navigationLabels.getValue(item)),maxLines=1,style=MaterialTheme.typography.labelSmall)})}}</ID>
+    <ID>MaxLineLength:MainActivity.kt$listOf("Fonoteca","Pads","Perifoneo","Clientes","Audio","Respaldo").forEach{tool-&gt;OutlinedButton(onClick={tab=tool},modifier=Modifier.fillMaxWidth()){Text(stringResource(navigationLabels.getValue(tool)))}}</ID>
+    <ID>MaxLineLength:MainActivity.kt$listOf(listOf("Estudio","Fonoteca"),listOf("Perifoneo","Pads"),listOf("Clientes","Audio"))</ID>
+    <ID>MaxLineLength:MainActivity.kt$notice=if(result.second)"Proyecto eliminado" else "Proyecto retirado del catálogo. Quedaron datos pendientes de borrar."</ID>
+    <ID>MaxLineLength:MainActivity.kt$removing</ID>
+    <ID>MaxLineLength:MainActivity.kt$try</ID>
+    <ID>MaxLineLength:MainActivity.kt$val estimate=SpotWriter.estimateSeconds(pe.perifonea.spot.SpanishSpeech.normalize(script)).toInt()</ID>
+    <ID>MaxLineLength:MainActivity.kt$val matching=projects.filter{it.title.contains(projectQuery,true)||it.script.contains(projectQuery,true)}</ID>
+    <ID>MaxLineLength:MainActivity.kt$val p = Project(id,name.trim(),script,seconds,offer=offer.trim(),contact=contact.trim(),slogan=slogan.trim(),style=style,clientId=clientId)</ID>
+    <ID>MaxLineLength:MainActivity.kt$}</ID>
+    <ID>MaxLineLength:Mastering.kt$Mastering$fun</ID>
+    <ID>MaxLineLength:Mastering.kt$Mastering$fun mono(samples:FloatArray)</ID>
+    <ID>MaxLineLength:Mastering.kt$Mastering$val desired=if(measuredLufs!=null&amp;&amp;targetLufs!=null)10.0.pow((targetLufs-measuredLufs)/20.0).coerceAtMost(4.0) else gain(metrics,preset).toDouble()</ID>
+    <ID>MaxLineLength:Mastering.kt$Mastering$val desired=preset.rmsDb?.let{if(metrics.rms&gt;0f)(10.0.pow(it/20.0)/metrics.rms).toFloat().coerceAtMost(4f)else 1f}?:1f</ID>
+    <ID>MaxLineLength:MasteringTest.kt$MasteringTest$val m=meter.result()</ID>
+    <ID>MaxLineLength:MediaBehaviorTest.kt$MediaBehaviorTest$assertTrue(runCatching{resolveQueue("app","app",root,ok+item(Uri.fromFile(File(root,"broadcast_gaps/../private.wav"))))}.isFailure)</ID>
+    <ID>MaxLineLength:MediaIntegrationTest.kt$MediaIntegrationTest$WavWriter.write(out,48000,frames){first,n-&gt;FloatArray(n*2){i-&gt;(.2*sin(2*PI*440*(first+i/2)/48000.0)).toFloat()}}</ID>
+    <ID>MaxLineLength:MediaIntegrationTest.kt$MediaIntegrationTest$WaveSource(tmp).use{w-&gt;assertEquals(96000,w.outputFrames);if(name=="voice.wav")assertTrue(w.peaks().max()&gt;.05f)else assertEquals(0f,w.peaks().max(),0f)}</ID>
+    <ID>MaxLineLength:MediaIntegrationTest.kt$MediaIntegrationTest$assertNotEquals(original.id,copy.id)</ID>
+    <ID>MaxLineLength:MediaIntegrationTest.kt$MediaIntegrationTest$assertTrue(runCatching{androidx.core.content.FileProvider.getUriForFile(context,authority,privateFile)}.isFailure)</ID>
+    <ID>MaxLineLength:MediaIntegrationTest.kt$MediaIntegrationTest$try</ID>
+    <ID>MaxLineLength:MediaIntegrationTest.kt$MediaIntegrationTest$val original=Project(UUID.randomUUID().toString(),"Prueba","Guion",30,offer="Producto",contact="Contacto",slogan="Eslogan",style="OFFER")</ID>
+    <ID>MaxLineLength:MediaIntegrationTest.kt$MediaIntegrationTest$val source=File.createTempFile("tone",".wav",context.cacheDir)</ID>
+    <ID>MaxLineLength:NeuralBackend.kt$NeuralBackend$fun putLong(name:String,value:LongArray,shape:LongArray)</ID>
+    <ID>MaxLineLength:NeuralBackend.kt$NeuralBackend$input["scales"]=OnnxTensor.createTensor(env,FloatBuffer.wrap(floatArrayOf(.667f,1f/speed,.8f)),longArrayOf(3))</ID>
+    <ID>MaxLineLength:NeuralBackend.kt$NeuralBackend$require(names.containsAll(setOf("input","input_lengths","scales"))&amp;&amp;names.all{it in setOf("input","input_lengths","scales","sid","langid")}){"Entradas VITS no compatibles: "+names}</ID>
+    <ID>MaxLineLength:NeuralBackend.kt$NeuralBackend$try</ID>
+    <ID>MaxLineLength:NeuralBackend.kt$NeuralBackend$try{val audio=engine.generate(text=text,sid=0,speed=speed);return NeuralAudio(audio.samples,audio.sampleRate)}finally{engine.release()}</ID>
+    <ID>MaxLineLength:NeuralRuntimeTest.kt$NeuralRuntimeTest$assertTrue("${voice.name}: expected &gt;24000 frames at 48 kHz, actual ${source.outputFrames}",source.outputFrames&gt;24000)</ID>
+    <ID>MaxLineLength:NeuralRuntimeTest.kt$NeuralRuntimeTest$assertTrue("${voice.name}: expected peak &gt;0.01, actual ${source.peaks().max()}",source.peaks().max()&gt;.01f)</ID>
+    <ID>MaxLineLength:NeuralRuntimeTest.kt$NeuralRuntimeTest$assertTrue("Removing a model must not remove process-wide pronunciation data",File(shared,"phondata").isFile)</ID>
+    <ID>MaxLineLength:NeuralRuntimeTest.kt$NeuralRuntimeTest$if(NeuralBackend.direct)assertTrue("Direct variant must not package Sherpa",runCatching{Class.forName("com.k2fsa.sherpa.onnx.OfflineTts")}.isFailure)</ID>
+    <ID>MaxLineLength:NeuralRuntimeTest.kt$NeuralRuntimeTest$}</ID>
+    <ID>MaxLineLength:NeuralVoicePanel.kt$@Composable</ID>
+    <ID>MaxLineLength:NeuralVoicePanel.kt$Button(enabled=!busy&amp;&amp;!active,onClick={onSelect(v)},modifier=Modifier.fillMaxWidth().testTag("voice_select_"+v.name)){Text(if(active)"Voz activa" else "Usar voz")}</ID>
+    <ID>MaxLineLength:NeuralVoicePanel.kt$Card</ID>
+    <ID>MaxLineLength:NeuralVoicePanel.kt$Text("${installed.size} de ${NeuralVoice.entries.size} instaladas · uso offline",style=MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:NeuralVoicePanel.kt$Text("Modelos Piper · Sherpa-ONNX/eSpeak NG. Descarga una vez; las locuciones se conservan al eliminar un modelo.",style=MaterialTheme.typography.labelSmall)</ID>
+    <ID>MaxLineLength:NeuralVoicePanel.kt$Text(v.accent+" · "+if(ready)"Instalada" else "${v.bytes/1000000} MB de descarga",style=MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:NeuralVoicePanel.kt$TextButton(enabled=!busy,onClick={onRemove(v)},modifier=Modifier.align(Alignment.End).testTag("voice_remove_"+v.name)){Text("Eliminar modelo")}</ID>
+    <ID>MaxLineLength:NeuralVoicePanel.kt$if</ID>
+    <ID>MaxLineLength:NeuralVoicePanel.kt$}</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoice$ALD : NeuralVoice</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoice$CLAUDE : NeuralVoice</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoice$DANIELA : NeuralVoice</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoices$android.util.Log.i("PerifoneaTTS","Modelo ${v.name}: ${audio.samples.size} muestras a ${audio.sampleRate} Hz")</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoices$fun installed(v:NeuralVoice)</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoices$if(!NeuralBackend.legacy &amp;&amp; name != v.folder+"/"+v.model+".onnx" &amp;&amp; name != v.folder+"/tokens.txt")continue</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoices$private fun phonemeDataReady(d:File)</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoices$private val root=File(context.filesDir,when{NeuralBackend.legacy-&gt;"neural_voices_v1";NeuralBackend.direct-&gt;"neural_voices_direct_v1";else-&gt;"neural_voices_route_a_v1"}).apply{mkdirs()}</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoices$raw.outputStream().buffered()</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoices$require(audio.sampleRate in 8000..96000 &amp;&amp; audio.samples.isNotEmpty() &amp;&amp; audio.samples.size.toLong()&lt;=audio.sampleRate.toLong()*120){"Locución vacía o superior a 120 segundos"}</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoices$require(audio.samples.all{it.isFinite()} &amp;&amp; audio.samples.any{kotlin.math.abs(it)&gt;.001f}){"La voz generó audio silencioso o inválido. Prueba otra voz o reinstala el modelo."}</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoices$require(root.usableSpace&gt;v.bytes+366_000_000L){"Espacio insuficiente para descargar y descomprimir. Libera al menos 500 MB."}</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoices$root.listFiles()?.filter{it.isDirectory&amp;&amp;it.name.startsWith("install-")&amp;&amp;it.lastModified()&lt;old}?.forEach{it.deleteRecursively()}</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoices$suspend</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoices$suspend fun remove(v:NeuralVoice)</ID>
+    <ID>MaxLineLength:NeuralVoices.kt$NeuralVoices$while(true){job.ensureActive();val n=tar.read(b);if(n&lt;0)break;copied+=n;require(copied&lt;=e.size);output.write(b,0,n)}</ID>
+    <ID>MaxLineLength:OriginalSounds.kt$OriginalSounds$OriginalSound.ALERT -&gt; {val q=t% .36;tone(if(q&lt;.18)660.0 else 880.0,q)*sin(PI*(q%.18)/.18).pow(2)}</ID>
+    <ID>MaxLineLength:OriginalSounds.kt$OriginalSounds$OriginalSound.ROLL -&gt; {val q=t% .1;sin(2*PI*(100*q+1.5*(1-exp(-60*q))))*exp(-28*q)*(.4+.5*t/1.4)}</ID>
+    <ID>MaxLineLength:OriginalSounds.kt$OriginalSounds$OriginalSound.STINGER -&gt; {val q=t% .5;val n=(t/.5).toInt().coerceIn(0,3);val f=doubleArrayOf(392.0,493.88,587.33,783.99)[n];(tone(f,q)+.25*tone(f*2,q))*sin(PI*q/.5).pow(2)}</ID>
+    <ID>MaxLineLength:OriginalSounds.kt$OriginalSounds$OriginalSound.SUCCESS -&gt; {val q=t% .3;val f=if(t&lt;.3)523.25 else if(t&lt;.6)659.25 else 783.99;tone(f,q)*sin(PI*q/.3).pow(2)}</ID>
+    <ID>MaxLineLength:Project.kt$Clip$data</ID>
+    <ID>MaxLineLength:Project.kt$Project$data</ID>
+    <ID>MaxLineLength:Project.kt$Project$init { require(id.isNotBlank() &amp;&amp; title.isNotBlank() &amp;&amp; title.length&lt;=MAX_TITLE &amp;&amp; script.length&lt;=MAX_SCRIPT); require(durationSeconds in 1..600); require(sampleRate in 8000..96000); require(offer.length&lt;=10000 &amp;&amp; contact.length&lt;=2000 &amp;&amp; slogan.length&lt;=2000 &amp;&amp; style.length&lt;=60) }</ID>
+    <ID>MaxLineLength:Project.kt$Track$data</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$checkpoint()</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$fun</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$if(d.name in catalogIds)marker.delete() else {d.deleteRecursively();StudioSettingsStore(context,d.name).clear()}</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$if(d.name.matches(Regex("\\.restore-[a-f0-9-]{36}"))){if(d.deleteRecursively())StudioSettingsStore(context,d.name.removePrefix(".restore-")).clear();return@forEach}</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$incoming.outputStream().use{copyBounded(input,it,ZIP_LIMIT,{checkpoint();if(length&lt;0)checkSpace(stage,32768L)})}</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$private</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$private fun checkSpace(dir:File,bytes:Long)</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$require(!dest.path.startsWith(File(context.filesDir,"studio").canonicalPath+File.separator)){"No se permite sobrescribir audios del estudio"}</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$require(!entry.isDirectory &amp;&amp; (name=="project.json"||name in primaryNames||assetName.matches(name))){"Entrada de respaldo no permitida"}</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$require(entry.size in 0..minOf(limit,maxExpandedBytes-total)&amp;&amp;entry.compressedSize in 0..ZIP_LIMIT){"Tamaño ZIP inválido"}</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$require(entry.size&lt;=65536 || entry.size&lt;=entry.compressedSize.coerceAtLeast(1)*MAX_RATIO){"Ratio de compresión excesivo"}</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$requireNotNull(context.contentResolver.openOutputStream(uri,"wt")).use{out-&gt;tmp.inputStream().use{copyBounded(it,out,ZIP_LIMIT,checkpoint)}}</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$sibling.outputStream().use{out-&gt;tmp.inputStream().use{copyBounded(it,out,ZIP_LIMIT,checkpoint)};out.fd.sync()}</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$val items=primaryNames.filter{File(source,it).isFile}+settings.extras.map{"assets/"+it.assetId+".wav"}.distinct()</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$val meta=JSONObject().put("schema",1).put("title",project.title).put("script",project.script).put("seconds",project.durationSeconds).put("offer",project.offer).put("contact",project.contact).put("slogan",project.slogan).put("style",project.style).put("settings",JSONObject(store.serialize(settings)))</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$val project=Project(id,metadata.getString("title"),metadata.getString("script"),metadata.getInt("seconds"),offer=metadata.optString("offer"),contact=metadata.optString("contact"),slogan=metadata.optString("slogan"),style=metadata.optString("style","COMMERCIAL"))</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$val written=zip.getInputStream(entry).use{input-&gt;file.outputStream().use{copyBounded(input,it,minOf(limit,entry.size),checkpoint,crc)}}</ID>
+    <ID>MaxLineLength:ProjectArchive.kt$ProjectArchive$while(true){checkpoint();val n=input.read(buf);if(n&lt;0)break;size+=n;require(size&lt;=limit){"El respaldo supera el tamaño permitido"};crc?.update(buf,0,n);output.write(buf,0,n)}</ID>
+    <ID>MaxLineLength:ProjectCatalogMigrationTest.kt$ProjectCatalogMigrationTest$val raw=JSONArray().put(JSONObject().put("id",id).put("title","Proyecto anterior").put("script","Guion original").put("seconds",30).put("offer","Oferta")).toString()</ID>
+    <ID>MaxLineLength:ProjectStore.kt$ProjectStore$Project(row.getString("id"), row.getString("title").take(Project.MAX_TITLE), row.getString("script").take(Project.MAX_SCRIPT), row.getInt("seconds"),offer=row.optString("offer"),contact=row.optString("contact"),slogan=row.optString("slogan"),style=row.optString("style","COMMERCIAL"),clientId=row.optString("clientId").takeIf{it.isNotBlank()&amp;&amp;it!="null"})</ID>
+    <ID>MaxLineLength:ProjectStore.kt$ProjectStore$projects.forEach { p -&gt; rows.put(JSONObject().put("id",p.id).put("title",p.title).put("script",p.script).put("seconds",p.durationSeconds).put("offer",p.offer).put("contact",p.contact).put("slogan",p.slogan).put("style",p.style).put("clientId",p.clientId.orEmpty())) }</ID>
+    <ID>MaxLineLength:ProjectStore.kt$ProjectStore$require(id.isNotBlank() &amp;&amp; folder.name==id &amp;&amp; folder.canonicalFile==folder.absoluteFile &amp;&amp; folder.canonicalFile.parentFile==root.absoluteFile)</ID>
+    <ID>MaxLineLength:ProjectStore.kt$ProjectStore$try{stream.write(bytes);catalog.finishWrite(stream)}catch(e:Exception){catalog.failWrite(stream);return@synchronized false}</ID>
+    <ID>MaxLineLength:ProjectStore.kt$ProjectStore$val raw=try{catalog.readFully().toString(Charsets.UTF_8)}catch(e:java.io.FileNotFoundException){if(catalog.baseFile.exists())throw e;prefs.getString("items","[]")?:"[]"}</ID>
+    <ID>MaxLineLength:Pronunciation.kt$PronunciationStore$require(items.size&lt;=100 &amp;&amp; items.all{(key,value)-&gt;key.isNotBlank()&amp;&amp;value.isNotBlank()&amp;&amp;key.length&lt;=80&amp;&amp;value.length&lt;=160})</ID>
+    <ID>MaxLineLength:Pronunciation.kt$PronunciationStore$val pattern=Regex("(?&lt;![\\p{L}\\p{N}])(?:"+keys.joinToString("|"){Regex.escape(it)}+")(?![\\p{L}\\p{N}])",RegexOption.IGNORE_CASE)</ID>
+    <ID>MaxLineLength:PronunciationDialog.kt$Column</ID>
+    <ID>MaxLineLength:PronunciationDialog.kt$fun save(next:Map&lt;String,String&gt;)</ID>
+    <ID>MaxLineLength:PronunciationDialog.kt$items.forEach{(k,v)-&gt;Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("$k → $v",Modifier.weight(1f));TextButton(onClick={save(items-k)}){Text("Quitar")}}}</ID>
+    <ID>MaxLineLength:SonicTransform.kt$SonicTransform$target.outputStream().buffered().use{out-&gt;WavWriter.write(out,48000,s.outputFrames){first,n-&gt;s.block(first,n)}}</ID>
+    <ID>MaxLineLength:SonicTransform.kt$SonicTransform$while(b.hasRemaining()){val n=minOf(chunk.size,b.remaining());b.get(chunk,0,n);out.write(chunk,0,n)}</ID>
+    <ID>MaxLineLength:SoundboardScreen.kt$Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){(0..2).forEach{i-&gt;FilterChip(selected=bank==i,onClick={bank=i},enabled=!busy,label={Text("Banco ${i+1}")})}}</ID>
+    <ID>MaxLineLength:SoundboardScreen.kt$fun save(next:List&lt;String&gt;)</ID>
+    <ID>MaxLineLength:SoundboardScreen.kt$if(stream!=0){streams.add(stream);notice="Reproduciendo "+item?.title.orEmpty()}else notice="No se pudo reproducir"</ID>
+    <ID>MaxLineLength:SoundboardScreen.kt$if(valid){val next=assignments.toMutableList();next[i]=item.id;save(next)}else notice="El efecto supera 4 segundos"</ID>
+    <ID>MaxLineLength:SoundboardScreen.kt$onDispose{activity?.lifecycle?.removeObserver(observer);pool.setOnLoadCompleteListener(null);stopAll();pool.release()}</ID>
+    <ID>MaxLineLength:SoundboardScreen.kt$pool.setOnLoadCompleteListener{_,sample,status-&gt;loaded[sample]=status==0;if(status!=0)notice="Un sonido no pudo cargarse"}</ID>
+    <ID>MaxLineLength:SoundboardScreen.kt$return runCatching{val raw=stores[b].read()?:return defaults(b);val a=JSONArray(raw);require(a.length()==8);List(8){a.getString(it)}}.getOrDefault(defaults(b))</ID>
+    <ID>MaxLineLength:SoundboardScreen.kt$try</ID>
+    <ID>MaxLineLength:SoundboardScreen.kt$val attributes=remember{AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()}</ID>
+    <ID>MaxLineLength:SoundboardScreen.kt$val ids=remember{mutableStateMapOf&lt;Int,Int&gt;()}</ID>
+    <ID>MaxLineLength:SoundboardScreen.kt$val request=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attributes).setOnAudioFocusChangeListener{f-&gt;if(f&lt;0)stopAll()}.build()</ID>
+    <ID>MaxLineLength:SoundboardScreen.kt$}</ID>
+    <ID>MaxLineLength:SpotBed.kt$BedStyle</ID>
+    <ID>MaxLineLength:SpotBed.kt$SpotBed$val chords=arrayOf(doubleArrayOf(261.63,329.63,392.0),doubleArrayOf(220.0,261.63,329.63),doubleArrayOf(174.61,220.0,261.63),doubleArrayOf(196.0,246.94,293.66))</ID>
+    <ID>MaxLineLength:SpotWriter.kt$SpanishSpeech$private val phone=Regex("(WhatsApp|teléfono|celular)\\s*[: ]\\s*(\\d{3})[ -]?(\\d{3})[ -]?(\\d{3})(?!\\d)",RegexOption.IGNORE_CASE)</ID>
+    <ID>MaxLineLength:SpotWriter.kt$SpanishSpeech$return phone.replace(currency){m-&gt;m.groupValues[1]+": "+m.groupValues.drop(2).joinToString(", "){g-&gt;g.map{digits[it-'0']}.joinToString(" ")}}</ID>
+    <ID>MaxLineLength:SpotWriter.kt$SpotBrief</ID>
+    <ID>MaxLineLength:SpotWriter.kt$SpotStyle</ID>
+    <ID>MaxLineLength:SpotWriter.kt$SpotWriter$return listOf(intro,"$name. $offer.",extra.trim(),if(brief.seconds&gt;15)call else "",brief.contact.trim(),close).filter{it.isNotBlank()}.joinToString(" ")</ID>
+    <ID>MaxLineLength:SpotWriterTest.kt$SpotWriterTest$assertEquals("WhatsApp: nueve uno cero, dos dos tres, cuatro uno dos",SpanishSpeech.normalize("WhatsApp: 910 223 412"))</ID>
+    <ID>MaxLineLength:SpotWriterTest.kt$SpotWriterTest$assertTrue(text.contains("S/ 2.50"))</ID>
+    <ID>MaxLineLength:SpotWriterTest.kt$SpotWriterTest$val text=SpotWriter.draft(SpotBrief("Marcianos Gómez","Fruta a S/ 2.50",30,SpotStyle.COMMERCIAL,"WhatsApp: 910 223 412","Sabor de otro planeta"))</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$WaveLayer(source,gain,(t.offsetSeconds*48000).toInt(),t.trimStart,t.trimEnd,t.fadeIn,t.fadeOut,t.pan,LayerRole.valueOf(slot.name))</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$fun addBed(style:BedStyle,seconds:Int):ExtraClip</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$fun addEffect(kind:OriginalSound):ExtraClip</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$fun addLibrary(slot:StudioSlot,item:LibraryItem,source:File):ExtraClip</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$fun addNarration(source:File):ExtraClip</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$fun copyPrimary(slot:StudioSlot):ExtraClip</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$fun transformClip(clip:ExtraClip,speed:Float,pitch:Float):ExtraClip</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$private fun replace(from: File,to: File)</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$repeat(count) { i -&gt; val sample = ((input.readUnsignedByte() or (input.readUnsignedByte() shl 8)).toShort()/32768f); data[i*2]=sample; data[i*2+1]=sample }</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$requireNotNull(context.contentResolver.openOutputStream(uri,"wt")) { "No se pudo abrir el destino" }</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$requireNotNull(context.contentResolver.openOutputStream(uri,"wt")).use{out-&gt;temp.inputStream().use{it.copyTo(out)}}</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$requireNotNull(context.contentResolver.openOutputStream(uri,"wt")){"No se pudo abrir destino"}.use{out-&gt;temp.inputStream().use{it.copyTo(out)}}</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$val layers=all.filter{it.first==slot}.map{(_,source,t)-&gt;WaveLayer(source,if(t.muted)0f else t.gain,(t.offsetSeconds*48000).toInt(),t.trimStart,t.trimEnd,t.fadeIn,t.fadeOut,t.pan,LayerRole.valueOf(slot.name))}</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$val options=MixOptions(settings.ducking,settings.enhance,if(settings.exactDuration) targetSeconds.coerceIn(1,240)*48000 else null,settings.preset,settings.noiseGate,settings.voiceFx,settings.intersampleProtection,settings.loudnessTarget)</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$val primary=if(file(slot).isFile)listOf(Triple(slot,file(slot),settings.tracks.getValue(slot)))else emptyList()</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioFiles$val recorder = AudioRecord(MediaRecorder.AudioSource.MIC,rate,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,maxOf(minimum,8192))</ID>
+    <ID>MaxLineLength:StudioFiles.kt$StudioSlot</ID>
+    <ID>MaxLineLength:StudioScreen.kt$)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$@Composable private</ID>
+    <ID>MaxLineLength:StudioScreen.kt$BedStyle.entries.forEach{style-&gt;FilterChip(selected=autoStyle==style.name,onClick={autoStyle=style.name},label={Text(style.label)})}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Button</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Button(enabled=!busy &amp;&amp; !playing &amp;&amp; loaded.isSuccess &amp;&amp; project.script.isNotBlank() &amp;&amp; settings.extras.size&lt;=25,onClick={autoSpot=true},modifier=Modifier.fillMaxWidth()){Text("Crear spot completo automáticamente")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Button(enabled=!busy &amp;&amp; loaded.isSuccess &amp;&amp; (slots.isNotEmpty() || settings.extras.isNotEmpty()),onClick={ exporter.launch("Perifonea-spot.wav") },modifier=Modifier.fillMaxWidth()){ Text("Exportar mezcla WAV") }</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Button(enabled=!busy &amp;&amp; loaded.isSuccess &amp;&amp; (slots.isNotEmpty() || settings.extras.isNotEmpty()),onClick={aacExporter.launch("Perifonea-spot.m4a")},modifier=Modifier.fillMaxWidth()){Text("Exportar AAC / M4A")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Button(enabled=!busy,onClick={latinPacks=true},modifier=Modifier.fillMaxWidth()){Text("Voces neuronales latinas · APK completo")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Button(enabled=editable &amp;&amp; settings.extras.size&lt;=26 &amp;&amp; (slots[StudioSlot.VOICE]!=null || settings.extras.any{it.slot==StudioSlot.VOICE}),onClick={arrangeConfirm=true},modifier=Modifier.fillMaxWidth()){Text("Preparar acompañamiento del spot")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Card</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Column</ID>
+    <ID>MaxLineLength:StudioScreen.kt$FilterChip(selected=bedStyle==style.name,onClick={bedStyle=style.name},enabled=editable,label={Text(style.label)})</ID>
+    <ID>MaxLineLength:StudioScreen.kt$FilterChip(selected=loopPreview,enabled=!busy,onClick={loopPreview=!loopPreview;player?.isLooping=loopPreview},label={Text("Bucle",style=MaterialTheme.typography.labelMedium)})</ID>
+    <ID>MaxLineLength:StudioScreen.kt$FilterChip(selected=t.muted,onClick={edit(slot,t.copy(muted=!t.muted))},enabled=editable,label={Text("Mute")})</ID>
+    <ID>MaxLineLength:StudioScreen.kt$FilterChip(selected=t.muted,onClick={editExtra(clip.id,t.copy(muted=!t.muted))},enabled=editable,label={Text("Mute")})</ID>
+    <ID>MaxLineLength:StudioScreen.kt$FilterChip(selected=t.solo,onClick={edit(slot,t.copy(solo=!t.solo))},enabled=editable,label={Text("Solo")})</ID>
+    <ID>MaxLineLength:StudioScreen.kt$FilterChip(selected=t.solo,onClick={editExtra(clip.id,t.copy(solo=!t.solo))},enabled=editable,label={Text("Solo")})</ID>
+    <ID>MaxLineLength:StudioScreen.kt$FilterChip(selected=trackFilter==slot.name,onClick={trackFilter=slot.name;selectedClip="";expandedPrimary=""},label={Text(slot.title+" · "+count)})</ID>
+    <ID>MaxLineLength:StudioScreen.kt$LinearProgressIndicator(progress={captureMeter.peak.coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth(),color=if(captureMeter.peak&gt;.95f)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$MasterPreset.entries.forEach{preset-&gt;FilterChip(selected=settings.preset==preset,onClick={change(settings.copy(preset=preset))},enabled=editable,label={Text(preset.label)})}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Option("Protección de picos entre muestras (estimada)",settings.intersampleProtection,editable){change(settings.copy(intersampleProtection=it))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OriginalSound.entries.chunked(2)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OutlinedButton</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OutlinedButton(enabled=!busy,onClick={manageVoices(true)},modifier=Modifier.weight(1f)){Text("Descargar voces",style=MaterialTheme.typography.labelMedium)}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OutlinedButton(enabled=!busy,onClick={voicePage="Catálogo"},modifier=Modifier.fillMaxWidth()){Text("Elegir o descargar voz neuronal")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OutlinedButton(enabled=capture.running.get(),onClick={capturePaused=!capturePaused;capture.paused.set(capturePaused)}){Text(if(capturePaused)"Continuar toma"else "Pausar toma")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OutlinedButton(enabled=editable &amp;&amp; redo.isNotEmpty(),onClick={undo=undo+settings; settings=redo.last(); redo=redo.dropLast(1); settingStore.queue(settings)},modifier=Modifier.weight(1f)) {Text("Rehacer",style=MaterialTheme.typography.labelMedium)}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OutlinedButton(enabled=editable &amp;&amp; settings.extras.size&lt;29,onClick={addMode=true;pending=slot.name;importer.launch(arrayOf("audio/*","video/*","application/octet-stream"))},modifier=Modifier.weight(1f)){Text("Importar")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OutlinedButton(enabled=editable &amp;&amp; settings.extras.size&lt;29,onClick={append(clip.copy(id=UUID.randomUUID().toString(),label=clip.label+" · copia",edit=t.copy(solo=false)))}){Text("Duplicar")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OutlinedButton(enabled=editable &amp;&amp; settings.extras.size&lt;29,onClick={librarySlot=slot.name},modifier=Modifier.weight(1f)){Text("Fonoteca")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OutlinedButton(enabled=editable &amp;&amp; undo.isNotEmpty(),onClick={redo=redo+settings; settings=undo.last(); undo=undo.dropLast(1); settingStore.queue(settings)},modifier=Modifier.weight(1f)) {Text("Deshacer",style=MaterialTheme.typography.labelMedium)}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OutlinedButton(enabled=editable&amp;&amp;(slots.isNotEmpty()||settings.extras.isNotEmpty()),onClick={stemsExporter.launch("Perifonea-pistas.zip")},modifier=Modifier.fillMaxWidth()){Text("Exportar pistas separadas ZIP")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OutlinedButton(enabled=editable,onClick={addMode=false;pending=slot.name; importer.launch(arrayOf("audio/*","video/*","application/octet-stream"))}){Text("Reemplazar audio principal")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OutlinedButton(enabled=editable,onClick={edit(slot,TrackEdit(gain=slot.defaultGain))}){Text("Restablecer ajustes")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OutlinedButton(enabled=playing,onClick={stopPlayback()},modifier=Modifier.weight(1f)){Text("Detener",style=MaterialTheme.typography.labelMedium)}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$OutlinedButton(enabled=project.script.isNotBlank(),onClick={teleprompter=true},modifier=Modifier.fillMaxWidth()){Text("Abrir teleprompter")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Brillo · 6.5 kHz",fx.highDb,-12f..12f,editable,String.format(Locale.US,"%+.1f dB",fx.highDb)){change(settings.copy(voiceFx=fx.copy(highDb=it)))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("De-esser suave",fx.deEss,0f..1f,editable,"${(fx.deEss*100).toInt()}%"){change(settings.copy(voiceFx=fx.copy(deEss=it)))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Eco · 180 ms",fx.echo,0f..0.6f,editable,"${(fx.echo*100).toInt()}%"){change(settings.copy(voiceFx=fx.copy(echo=it)))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Fundido entrada",t.fadeIn,0f..10f,editable,formatSeconds(t.fadeIn)){editExtra(clip.id,t.copy(fadeIn=it))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Fundido salida",t.fadeOut,0f..10f,editable,formatSeconds(t.fadeOut)){edit(slot,t.copy(fadeOut=it))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Fundido salida",t.fadeOut,0f..10f,editable,formatSeconds(t.fadeOut)){editExtra(clip.id,t.copy(fadeOut=it))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Graves · 200 Hz",fx.lowDb,-12f..12f,editable,String.format(Locale.US,"%+.1f dB",fx.lowDb)){change(settings.copy(voiceFx=fx.copy(lowDb=it)))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Panorámica",t.pan,-1f..1f,editable,"${(t.pan*100).toInt()}"){editExtra(clip.id,t.copy(pan=it))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Posición",t.offsetSeconds,0f..120f,editable,formatSeconds(t.offsetSeconds)){edit(slot,t.copy(offsetSeconds=it))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Posición",t.offsetSeconds,0f..120f,editable,formatSeconds(t.offsetSeconds)){editExtra(clip.id,t.copy(offsetSeconds=it))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Presencia · 1.8 kHz",fx.midDb,-12f..12f,editable,String.format(Locale.US,"%+.1f dB",fx.midDb)){change(settings.copy(voiceFx=fx.copy(midDb=it)))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Recorte final",t.trimEnd,(t.trimStart+.01f).coerceAtMost(.999f)..1f,editable,"${(t.trimEnd*100).toInt()}%"){editExtra(clip.id,t.copy(trimEnd=it.coerceAtLeast(t.trimStart+.01f).coerceAtMost(1f)))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Recorte final",t.trimEnd,(t.trimStart+.01f).coerceAtMost(.999f)..1f,editable,formatSeconds((info.seconds*t.trimEnd).toFloat())){edit(slot,t.copy(trimEnd=it.coerceAtLeast(t.trimStart+.01f)))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Recorte inicial",t.trimStart,0f..(t.trimEnd-.01f).coerceAtLeast(.001f),editable,"${(t.trimStart*100).toInt()}%"){editExtra(clip.id,t.copy(trimStart=it.coerceAtMost(t.trimEnd-.01f).coerceAtLeast(0f)))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Recorte inicial",t.trimStart,0f..(t.trimEnd-.01f).coerceAtLeast(.001f),editable,formatSeconds((info.seconds*t.trimStart).toFloat())){edit(slot,t.copy(trimStart=it.coerceAtMost(t.trimEnd-.01f)))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Tono de copia",clipPitch,-6f..6f,editable,String.format(Locale.US,"%+.1f semitonos",clipPitch)){clipPitch=it}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Velocidad de copia",clipSpeed,.75f..1.5f,editable,String.format(Locale.US,"%.2f×",clipSpeed)){clipSpeed=it}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Velocidad",speechRate,.65f..1.5f,!busy,String.format(Locale.US,"%.2f×",speechRate)){speechRate=it}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Parameter("Volumen",t.gain,0f..1f,editable,"${(t.gain*100).toInt()}%"){editExtra(clip.id,t.copy(gain=it))}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Row</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(label,style=MaterialTheme.typography.labelMedium,modifier=Modifier.weight(1f));Text(display,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Row(Modifier.fillMaxWidth().height(24.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("0 s",style=MaterialTheme.typography.labelSmall);Text(formatSeconds(span/2),style=MaterialTheme.typography.labelSmall);Text(formatSeconds(span),style=MaterialTheme.typography.labelSmall)}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$StudioSlot.entries.forEach{destination-&gt;FilterChip(selected=clip.slot==destination,onClick={change(settings.copy(extras=settings.extras.map{if(it.id==clip.id)it.copy(slot=destination)else it}))},enabled=editable,label={Text(destination.title)})}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$StudioSlot.entries.forEach{slot-&gt;Box(Modifier.fillMaxWidth().height(48.dp),contentAlignment=Alignment.CenterStart){Text(slot.title,style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis,color=colors[slot.ordinal])}}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text("Añade una locución, música y dos efectos editables. No borra tus audios. Si ya existen otras pistas pueden superponerse.")</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text("La duración exacta recorta o rellena con silencio; no acelera la voz. Los ajustes se encolan automáticamente; el guardado manual confirma la escritura.")</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text("Motor solicitado: "+(engines.firstOrNull{it.name==requestedEngine}?.label?.toString()?:if(requestedEngine.isBlank())"Predeterminado de Android" else requestedEngine),style=MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text("Objetivo ${project.durationSeconds} s · ${slots.size+settings.extras.size} clips · 48 kHz",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text("Pico: "+if(captureMeter.peak&gt;0f)String.format(Locale.US,"%.1f dBFS",20*kotlin.math.log10(captureMeter.peak))else "Silencio")</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text("Toca para seleccionar · mantén pulsado para mover. Los marcadores se guardan con el proyecto.",style=MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text(formatSeconds(t.offsetSeconds)+" · "+(if(info==null)"Fuente no disponible" else formatSeconds((info.seconds*(t.trimEnd-t.trimStart)).toFloat())))</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text(if(playing)String.format(Locale.US,"%.2f / %.2f s",playPosition/1000f,playDuration/1000f)else "Cursor · "+formatSeconds(cursor),style=MaterialTheme.typography.labelLarge)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text(label,Modifier.weight(1f).padding(end=8.dp),style=MaterialTheme.typography.bodyMedium); Switch(checked=value,onCheckedChange=onChange,enabled=enabled)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text(m.integratedLufs?.let{String.format(Locale.US,"Sonoridad integrada: %.1f LUFS (experimental)",it)}?:"Sonoridad no medible: silencio o duración inferior a 400 ms")</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text(selectedNeural?.let{"Voz neuronal: "+it.label+" · "+it.accent}?: "Voz del sistema Android",style=MaterialTheme.typography.bodyMedium)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text(selectedNeural?.let{it.label+" · "+it.accent}?:voiceLabel(requireNotNull(selected)),style=MaterialTheme.typography.titleMedium)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$TextButton(enabled=!busy,onClick={androidOptions=!androidOptions}){Text(if(androidOptions)"Ocultar opciones Android" else "Opciones de voz Android")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$TextButton(enabled=!busy,onClick={enginePicker=true;engines=tts?.engines().orEmpty()}){Text("Elegir motor instalado")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$TextButton(enabled=editable&amp;&amp;markers.size&lt;20,onClick={change(settings.copy(markers=(markers+cursor).distinct().sorted()))}){Text("Marcar")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$TextButton(enabled=editable,onClick={change(settings.copy(extras=settings.extras.filterNot{it.id==clip.id}));selectedClip=""}){Text("Quitar clip (deshacer disponible)")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$TextButton(onClick={expandedPrimary=if(expandedPrimary==slot.name)"" else slot.name}){Text(if(expandedPrimary==slot.name)"Ocultar audio principal" else "Editar audio principal")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$TextButton(onClick={requestedEngine="";selectedVoice="";voicePrefs.edit().remove("engine").apply();enginePicker=false;voiceRevision++}){Text("Predeterminado de Android")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$TextButton(onClick={selectedClip=if(selectedClip==clip.id)"" else clip.id}){Text(if(selectedClip==clip.id)"Cerrar edición" else "Editar clip")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$TextButton(onClick={timelineTools=!timelineTools},modifier=Modifier.fillMaxWidth()){Text(if(timelineTools)"Ocultar ajustes de línea de tiempo" else "Zoom, imán y marcadores")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Timeline(slots,extraInfo,settings,project.durationSeconds,zoom,selectedClip,editable,if(playing)playPosition/1000f else cursor,markers,{id-&gt;selectedClip=id;trackFilter=(settings.extras.firstOrNull{it.id==id}?.slot?.name?:id);if(StudioSlot.entries.any{it.name==id})expandedPrimary=id},{cursor=it.coerceIn(0f,240f)},{id,delta-&gt;moveClip(id,delta)})</ID>
+    <ID>MaxLineLength:StudioScreen.kt$catch(e:CancellationException){message="Descarga cancelada";throw e}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$change(settings.copy(extras=settings.extras.flatMap{if(it.id==clip.id)listOf(it.copy(edit=left),second)else listOf(it)}))</ID>
+    <ID>MaxLineLength:StudioScreen.kt$change(snapshot.copy(extras=snapshot.extras+added,ducking=true,enhance=true,exactDuration=false))</ID>
+    <ID>MaxLineLength:StudioScreen.kt$check(AudioOwnership.gate.acquire(sampleLease)){"Detén el perifoneo antes de escuchar una muestra"}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$check(audioManager.requestAudioFocus(request)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){"No se obtuvo foco de audio"}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$check(audioManager.requestAudioFocus(request)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){"No se obtuvo foco para grabar"}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$check(audioManager.requestAudioFocus(request)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){"No se pudo obtener el foco de audio"}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$else</ID>
+    <ID>MaxLineLength:StudioScreen.kt$engines.forEach{item-&gt;TextButton(onClick={requestedEngine=item.name;selectedVoice="";voicePrefs.edit().putString("engine",item.name).apply();enginePicker=false;voiceRevision++}){Text(item.label?.toString()?:item.name)}}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$for(i in 0..8){val x=size.width*i/8;drawLine(grid,Offset(x,0f),Offset(x,size.height),strokeWidth=1.dp.toPx())}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$for(i in from until to){val px=x+(i-from+.5f)*w/(to-from);val h=peaks[i]*row*.43f;drawLine(color,Offset(px,y+row/2-h),Offset(px,y+row/2+h),strokeWidth=1.5.dp.toPx())}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$fun editExtra(id:String,t:TrackEdit)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$fun selectNeural(v:NeuralVoice?)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$fun stopPlayback()</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(!hasAudio)Button(enabled=!busy,onClick={studioPage="Voz"},modifier=Modifier.fillMaxWidth()){Text("Crear locución o spot completo")}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(activity!=null&amp;&amp;!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))return@runTask</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(c.id==selected)drawRect(Color.White,Offset(x,y+2.dp.toPx()),Size(w.coerceAtLeast(1f),row-4.dp.toPx()),style=Stroke(1.5.dp.toPx()))</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(captureMeter.clipped&gt;0)Text("Saturación detectada: reduce el nivel del micrófono.",color=MaterialTheme.colorScheme.error)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(cursor&lt;=span){val x=size.width*cursor/span;drawLine(Color.White,Offset(x,0f),Offset(x,size.height),strokeWidth=2.dp.toPx())}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(cursor&gt;0f)p.seekTo((cursor*1000).toInt().coerceIn(0,p.duration.coerceAtLeast(0)))</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(enabled)detectTapGestures{at-&gt;setCursor(at.x/size.width*currentSpan);hit(at,size.width.toFloat(),size.height.toFloat())?.let{select(it.id)}}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(latinPacks)LatinVoicePacksDialog({url-&gt;runCatching{LatinVoicePacks.open(context,url)}.onFailure{message="No se pudo abrir la descarga"}},{latinPacks=false})</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(loaded.isFailure) Text("Ajustes dañados: edición deshabilitada para preservar los datos.",color=MaterialTheme.colorScheme.error)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(message.isNotBlank())Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(message,Modifier.weight(1f),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.primary,maxLines=3,overflow=TextOverflow.Ellipsis);TextButton(onClick={message=""}){Text("Cerrar")}}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(playing)Slider(value=playPosition.toFloat().coerceIn(0f,playDuration.coerceAtLeast(1).toFloat()),onValueChange={v-&gt;playPosition=v.toInt();runCatching{player?.seekTo(playPosition)}},valueRange=0f..playDuration.coerceAtLeast(1).toFloat(),enabled=playing)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(project.script.isNotBlank()) Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { Text("Guion de locución",style=MaterialTheme.typography.titleMedium); Text(project.script) } }</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(selectedNeural==null)Text(requireNotNull(selected).name,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(settings!=saved) Text("Cambios en cola de guardado",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(state==AudioManager.AUDIOFOCUS_LOSS||state==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT||state==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)stopPlayback()</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(voicePicker)VoicePickerDialog(allVoices,selectedVoice,{v-&gt;selectNeural(null);selectedVoice=v.name;voicePrefs.edit().putString("name:"+requestedEngine,v.name).apply();voicePicker=false},{voicePicker=false;manageVoices(true)},{voicePicker=false})</ID>
+    <ID>MaxLineLength:StudioScreen.kt$if(voices.none{it.name==selectedVoice})selectedVoice=voices.firstOrNull{it.name==preferred}?.name?:voices.firstOrNull()?.name.orEmpty()</ID>
+    <ID>MaxLineLength:StudioScreen.kt$listOf("Locutor","Grabar","Catálogo").forEach{page-&gt;FilterChip(selected=voicePage==page,enabled=!busy,onClick={voicePage=page},modifier=Modifier.testTag("voice_"+page),label={Text(page)})}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$listOf(0f,.1f,.25f,1f).forEach{g-&gt;FilterChip(selected=snapGrid==g,onClick={snapGrid=g},enabled=editable,label={Text(if(g==0f)"Libre" else "Imán ${g}s")})}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$listOf(96000,128000,160000,192000).forEach{b-&gt;FilterChip(selected=aacBitrate==b,onClick={aacBitrate=b},enabled=!busy,label={Text("${b/1000} kbps")})}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$listOf&lt;Float?&gt;(null,-23f,-18f,-16f,-14f).forEach{level-&gt;FilterChip(selected=settings.loudnessTarget==level,onClick={change(settings.copy(loudnessTarget=level))},enabled=editable,label={Text(level?.let{"${it.toInt()} LUFS"}?:"RMS")})}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$markers.filter{it&lt;=span}.forEach{m-&gt;val x=size.width*m/span;drawLine(Color(0xFFFFC66B),Offset(x,0f),Offset(x,size.height),strokeWidth=1.dp.toPx())}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$message="Copia procesada añadida; el original se conserva. Ajusta las posiciones para evitar solapamiento."</ID>
+    <ID>MaxLineLength:StudioScreen.kt$onDragStart={at-&gt;dragging=hit(at,size.width.toFloat(),size.height.toFloat())?.id.orEmpty();dragSeconds=0f;if(dragging.isNotEmpty())select(dragging)}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$outro.copy(edit=outro.edit.copy(gain=.35f,offsetSeconds=(duration-OriginalSound.JINGLE.seconds).coerceAtLeast(0f)))</ID>
+    <ID>MaxLineLength:StudioScreen.kt$outro.copy(edit=outro.edit.copy(offsetSeconds=(duration-OriginalSound.JINGLE.seconds).coerceAtLeast(0f),gain=.35f))</ID>
+    <ID>MaxLineLength:StudioScreen.kt$pages.forEach{page-&gt;Tab(selected=studioPage==page,enabled=!busy,onClick={if(page!="Editar")stopPlayback();studioPage=page},modifier=Modifier.testTag("studio_"+page),text={Text(if(page=="Música y FX")"Música" else page,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelMedium)})}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$removeVoice?.let{v-&gt;AlertDialog(onDismissRequest={removeVoice=null},title={Text("Eliminar voz "+v.label+"?")},text={Text("Tus locuciones y proyectos se conservan.")},confirmButton={TextButton(onClick={removeVoice=null;runTask{withContext(Dispatchers.IO){neural.remove(v)};installedNeural=NeuralVoice.entries.filter{neural.installed(it)}.toSet();if(neuralChoice==v.name)selectNeural(null)}}){Text("Eliminar")}},dismissButton={TextButton(onClick={removeVoice=null}){Text("Cancelar")}})}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$return currentClips.asReversed().firstOrNull{it.slot.ordinal==row &amp;&amp; time&gt;=it.edit.offsetSeconds &amp;&amp; time&lt;=it.edit.offsetSeconds+it.duration}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$runTask { if(withContext(Dispatchers.IO){settingStore.write(snapshot)}){saved=snapshot;message="Ajustes guardados"}else message="No se pudieron guardar los ajustes" }</ID>
+    <ID>MaxLineLength:StudioScreen.kt$runTask { slots=withContext(Dispatchers.IO){files.inspect()};extraInfo=withContext(Dispatchers.IO){files.inspectExtra(settings.extras)} }</ID>
+    <ID>MaxLineLength:StudioScreen.kt$studioPage="Editar"</ID>
+    <ID>MaxLineLength:StudioScreen.kt$try</ID>
+    <ID>MaxLineLength:StudioScreen.kt$val</ID>
+    <ID>MaxLineLength:StudioScreen.kt$val attributes=AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()</ID>
+    <ID>MaxLineLength:StudioScreen.kt$val attributes=AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()</ID>
+    <ID>MaxLineLength:StudioScreen.kt$val colors=listOf(MaterialTheme.colorScheme.primary,MaterialTheme.colorScheme.tertiary,MaterialTheme.colorScheme.secondary)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$val f=withContext(Dispatchers.IO){val job=currentCoroutineContext();files.mix(snapshot,project.durationSeconds){job.ensureActive()}}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$val intent=if(install)Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).apply{tts?.enginePackage()?.let{setPackage(it)}}else Intent("com.android.settings.TTS_SETTINGS")</ID>
+    <ID>MaxLineLength:StudioScreen.kt$val p=requireNotNull(MediaPlayer.create(context,Uri.fromFile(f))){"No se pudo reproducir la mezcla"}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$val request=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attributes).setOnAudioFocusChangeListener{state-&gt;if(state&lt;0)runCatching{sample?.pause()}}.build()</ID>
+    <ID>MaxLineLength:StudioScreen.kt$val request=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE).setAudioAttributes(attributes).setOnAudioFocusChangeListener{state-&gt;if(state&lt;0)capture.stop()}.build()</ID>
+    <ID>MaxLineLength:StudioScreen.kt$val shared=withContext(Dispatchers.IO){val job=currentCoroutineContext();files.shareAac(snapshot,project.durationSeconds,aacBitrate){job.ensureActive()}}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$val voiceSettingsLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){voiceRevision++}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$while(first&lt;w.outputFrames){job.ensureActive();val n=minOf(4096,w.outputFrames-first);val x=w.block(first,n);meter.push(x);loudness.push(x);peak.push(x);first+=n}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$while(playing &amp;&amp; !paused){val p=player?:break;playPosition=runCatching{p.currentPosition}.getOrDefault(0);delay(100)}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$while(preview.isPlaying&amp;&amp;(activity==null||activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)))delay(80)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$withContext(Dispatchers.IO) { val job=currentCoroutineContext();files.export(snapshot,project.durationSeconds,uri){job.ensureActive()} }</ID>
+    <ID>MaxLineLength:StudioScreen.kt$withContext(Dispatchers.IO){val job=currentCoroutineContext();files.exportAac(snapshot,project.durationSeconds,uri,aacBitrate){job.ensureActive()}}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$withContext(Dispatchers.IO){val job=currentCoroutineContext();files.exportStems(snapshot,project.durationSeconds,uri){job.ensureActive()}}</ID>
+    <ID>MaxLineLength:StudioScreen.kt$}</ID>
+    <ID>MaxLineLength:StudioSettings.kt$ExtraClip$init { require(id.matches(Regex("[a-f0-9-]{36}")) &amp;&amp; assetId.matches(Regex("[a-f0-9-]{36}")) &amp;&amp; label.isNotBlank()) }</ID>
+    <ID>MaxLineLength:StudioSettings.kt$StudioSettings$data</ID>
+    <ID>MaxLineLength:StudioSettings.kt$StudioSettings$init { require(extras.size&lt;=29 &amp;&amp; extras.map{it.id}.distinct().size==extras.size);require(loudnessTarget==null||loudnessTarget in -24f..-12f);require(markers.size&lt;=20&amp;&amp;markers.all{it.isFinite()&amp;&amp;it in 0f..240f}&amp;&amp;markers.distinct()==markers) }</ID>
+    <ID>MaxLineLength:StudioSettings.kt$StudioSettings$val ducking:Boolean=false</ID>
+    <ID>MaxLineLength:StudioSettings.kt$StudioSettingsStore$ExtraClip(row.getString("id"),row.getString("asset"),slot,row.getString("label"),decode(row.getJSONObject("edit"),slot.defaultGain))</ID>
+    <ID>MaxLineLength:StudioSettings.kt$StudioSettingsStore$fun confirmIfCurrent(s:StudioSettings):Boolean</ID>
+    <ID>MaxLineLength:StudioSettings.kt$StudioSettingsStore$return StudioSettings(tracks,root.optBoolean("duck"),root.optBoolean("enhance"),root.optBoolean("exact"),extras,MasterPreset.valueOf(root.optString("preset","ORIGINAL")),root.optBoolean("gate"),VoiceFx(root.optDouble("eqLow",0.0).toFloat(),root.optDouble("eqMid",0.0).toFloat(),root.optDouble("eqHigh",0.0).toFloat(),root.optDouble("echo",0.0).toFloat(),root.optDouble("deEss",0.0).toFloat()),root.optBoolean("intersample"),if(root.has("lufsTarget")&amp;&amp;!root.isNull("lufsTarget"))root.getDouble("lufsTarget").toFloat()else null,root.optJSONArray("markers")?.let{a-&gt;require(a.length()&lt;=20);(0 until a.length()).map{a.getDouble(it).toFloat()}}?:emptyList())</ID>
+    <ID>MaxLineLength:StudioSettings.kt$StudioSettingsStore$s.extras.forEach{c-&gt;rows.put(JSONObject().put("id",c.id).put("asset",c.assetId).put("slot",c.slot.name).put("label",c.label).put("edit",encode(c.edit)))}</ID>
+    <ID>MaxLineLength:StudioSettings.kt$StudioSettingsStore$val root=JSONObject().put("duck",s.ducking).put("enhance",s.enhance).put("exact",s.exactDuration).put("preset",s.preset.name).put("gate",s.noiseGate).put("eqLow",s.voiceFx.lowDb.toDouble()).put("eqMid",s.voiceFx.midDb.toDouble()).put("eqHigh",s.voiceFx.highDb.toDouble()).put("echo",s.voiceFx.echo.toDouble()).put("deEss",s.voiceFx.deEss.toDouble()).put("intersample",s.intersampleProtection).put("lufsTarget",s.loudnessTarget?.toDouble()?:JSONObject.NULL)</ID>
+    <ID>MaxLineLength:StudioSettings.kt$StudioSettingsStore$val tracks=StudioSlot.entries.associateWith{slot-&gt;root.optJSONObject(slot.name)?.let{decode(it,slot.defaultGain)}?:TrackEdit(gain=slot.defaultGain)}</ID>
+    <ID>MaxLineLength:TeleprompterDialog.kt$Button(onClick={playing=!playing},modifier=Modifier.fillMaxWidth()){Text(if(playing)"Pausar desplazamiento" else "Desplazar")}</ID>
+    <ID>MaxLineLength:TeleprompterDialog.kt$Text(script,Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),fontSize=textSize.sp,lineHeight=(textSize*1.35f).sp)</ID>
+    <ID>MaxLineLength:TimelineMixTest.kt$TimelineMixTest$WaveSource(target).use{w-&gt;val x=w.block(0,6);assertEquals(6,w.frames);assertEquals(0f,x[3]);assertEquals(0f,x[4]);assertEquals(.4f,x[5],.002f);assertEquals(0f,x[9])}</ID>
+    <ID>MaxLineLength:TimelineMixTest.kt$TimelineMixTest$output.outputStream().use{WaveMix.render(listOf(WaveLayer(voice,role=LayerRole.VOICE),WaveLayer(music,role=LayerRole.MUSIC)),it,MixOptions(ducking=true))}</ID>
+    <ID>MaxLineLength:TimelineMixTest.kt$TimelineMixTest$target.outputStream().use{WaveMix.render(listOf(WaveLayer(source,startFrame=2,trimStart=.5f,pan=1f)),it,MixOptions(targetFrames=6))}</ID>
+    <ID>MaxLineLength:ToolsScreen.kt$Button(enabled=!busy&amp;&amp;metrics!=null,onClick={aacPicker.launch("Perifonea-convertido.m4a")},modifier=Modifier.fillMaxWidth()){Text("Guardar M4A")}</ID>
+    <ID>MaxLineLength:ToolsScreen.kt$Button(enabled=!busy&amp;&amp;metrics!=null,onClick={wavPicker.launch("Perifonea-convertido.wav")},modifier=Modifier.fillMaxWidth()){Text("Guardar WAV")}</ID>
+    <ID>MaxLineLength:ToolsScreen.kt$Button(enabled=!busy,onClick={importer.launch(arrayOf("audio/*","video/*","application/octet-stream"))},modifier=Modifier.fillMaxWidth()){Text("Seleccionar archivo")}</ID>
+    <ID>MaxLineLength:ToolsScreen.kt$LaunchedEffect(source){val path=source;if(path!=null &amp;&amp; metrics==null&amp;&amp;!busy)task{metrics=withContext(Dispatchers.IO){AudioTools.metrics(File(path))}}}</ID>
+    <ID>MaxLineLength:ToolsScreen.kt$MasterPreset.entries.forEach{p-&gt;FilterChip(selected=preset==p.name,onClick={preset=p.name},enabled=!busy,label={Text(p.label)})}</ID>
+    <ID>MaxLineLength:ToolsScreen.kt$OutlinedButton(enabled=!busy&amp;&amp;source!=null,onClick={source?.let{File(it).delete()};source=null;metrics=null;message=""}){Text("Limpiar archivo")}</ID>
+    <ID>MaxLineLength:ToolsScreen.kt$Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Text("Recortar silencio inicial/final",Modifier.weight(1f).padding(end=8.dp));Switch(checked=trim,onCheckedChange={trim=it},enabled=!busy)}</ID>
+    <ID>MaxLineLength:ToolsScreen.kt$fun task(action:suspend()-&gt;Unit)</ID>
+    <ID>MaxLineLength:ToolsScreen.kt$metrics?.let{m-&gt;Text(String.format(Locale.US,"%.2f s · pico %.2f dBFS · RMS %.2f dBFS",m.frames/48000.0,m.peakDb,m.rmsDb));Text("Muestras saturadas: "+m.clippedSamples)}</ID>
+    <ID>MaxLineLength:ToolsScreen.kt$requireNotNull(context.contentResolver.openOutputStream(uri,"wt")).use{out-&gt;encoded.inputStream().use{it.copyTo(out)}}</ID>
+    <ID>MaxLineLength:ToolsScreen.kt$val aacPicker=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")){uri-&gt;if(uri!=null)export(uri,true)}</ID>
+    <ID>MaxLineLength:ToolsScreen.kt$val wavPicker=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")){uri-&gt;if(uri!=null)export(uri,false)}</ID>
+    <ID>MaxLineLength:VoicePickerDialog.kt$"PE"-&gt;"Español · Perú"</ID>
+    <ID>MaxLineLength:VoicePickerDialog.kt$@Composable</ID>
+    <ID>MaxLineLength:VoicePickerDialog.kt$Column(Modifier.weight(1f)){Text(voiceLabel(v));Text(v.name,style=MaterialTheme.typography.bodySmall);Text(if(installed){if(v.name==selected)"Seleccionada" else "Instalada"}else "Requiere descarga",style=MaterialTheme.typography.labelSmall)}</ID>
+    <ID>MaxLineLength:VoicePickerDialog.kt$OutlinedTextField(search,{search=it},label={Text("Buscar país o voz")},singleLine=true,modifier=Modifier.fillMaxWidth())</ID>
+    <ID>MaxLineLength:VoicePickerDialog.kt$Text("Voces offline declaradas por el motor. El género no está disponible de forma estándar.",style=MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:VoicePickerDialog.kt$fun isInstalledVoice(voice:Voice):Boolean</ID>
+    <ID>MaxLineLength:VoicePickerDialog.kt$fun isLatinSpanish(locale:Locale):Boolean</ID>
+    <ID>MaxLineLength:VoicePickerDialog.kt$}</ID>
+    <ID>MaxLineLength:VoiceProcessing.kt$Biquad$internal</ID>
+    <ID>MaxLineLength:VoiceProcessing.kt$VoiceFx$init{require(lowDb in -12f..12f &amp;&amp; midDb in -12f..12f &amp;&amp; highDb in -12f..12f &amp;&amp; echo in 0f..0.6f &amp;&amp; deEss in 0f..1f)}</ID>
+    <ID>MaxLineLength:VoiceProcessing.kt$VoiceProcessor$private val filters=Array(2){arrayOf(Biquad.peaking(200.0,fx.lowDb.toDouble()),Biquad.peaking(1800.0,fx.midDb.toDouble()),Biquad.peaking(6500.0,fx.highDb.toDouble()))}</ID>
+    <ID>MaxLineLength:VoiceProcessingTest.kt$VoiceProcessingTest$fun measure(gain:Float):Double?</ID>
+    <ID>MaxLineLength:WaveMix.kt$MixOptions$data</ID>
+    <ID>MaxLineLength:WaveMix.kt$MixOptions$init { require(targetFrames == null || targetFrames in 1..11520000);require(loudnessTarget==null||loudnessTarget in -24f..-12f) }</ID>
+    <ID>MaxLineLength:WaveMix.kt$TrackEdit$require(gain in 0f..2f &amp;&amp; offsetSeconds in 0f..120f &amp;&amp; trimStart in 0f..0.99f &amp;&amp; trimEnd in 0.01f..1f &amp;&amp; trimEnd-trimStart &gt;= .0099f)</ID>
+    <ID>MaxLineLength:WaveMix.kt$WaveMix$WavWriter.write(output,48000,frames) { offset,count -&gt; checkpoint();render.raw(offset,count).also { for(i in it.indices) it[i]*=scale } }</ID>
+    <ID>MaxLineLength:WaveMix.kt$WaveMix$fun</ID>
+    <ID>MaxLineLength:WaveMix.kt$WaveMix$val meter=AudioMeter()</ID>
+    <ID>MaxLineLength:WaveMix.kt$WaveMix.Processor$val target = when(l.role) { LayerRole.VOICE -&gt; voice; LayerRole.MUSIC -&gt; music; LayerRole.EFFECT -&gt; other }</ID>
+    <ID>MaxLineLength:WaveSource.kt$WaveSource$require(format == 1 &amp;&amp; bits == 16 &amp;&amp; ch in 1..2 &amp;&amp; sr in 8000..96000 &amp;&amp; align == ch * 2) { "Usa WAV PCM de 16 bits, mono o estéreo" }</ID>
+    <ID>MaxLineLength:WaveSource.kt$WaveSource$require(offset &gt;= 0 &amp;&amp; size &gt; 0 &amp;&amp; size % align == 0L &amp;&amp; size / align &lt;= sr.toLong() * maxSeconds) { "Audio vacío, inválido o superior al límite de duración" }</ID>
+    <ID>MayBeConst:LatinPhonemes.kt$LatinPhonemes$private val accented="áéíóú"</ID>
+    <ID>MayBeConst:LatinPhonemes.kt$LatinPhonemes$private val vowels="aeiouáéíóúü"</ID>
+    <ID>NestedBlockDepth:AacExport.kt$AacExport$fun encode(wav:File,target:File,bitrate:Int=160000)</ID>
+    <ID>NestedBlockDepth:AudioImport.kt$AudioImport$fun convert(context:Context,uri:Uri,target:File)</ID>
+    <ID>NestedBlockDepth:AudioImport.kt$AudioImport$private fun decode(source:File,target:File)</ID>
+    <ID>NestedBlockDepth:AudioTools.kt$AudioTools$fun silenceBounds(file:File,threshold:Float=.012f,paddingMs:Int=80):IntRange</ID>
+    <ID>NestedBlockDepth:MediaIntegrationTest.kt$MediaIntegrationTest$@Test fun alignedStemsContainThreeWaves()</ID>
+    <ID>NestedBlockDepth:NeuralBackend.kt$NeuralBackend$fun generate(model:File,tokens:File,data:File?,text:String,speed:Float,voice:NeuralVoice):NeuralAudio</ID>
+    <ID>NestedBlockDepth:PcmMixer.kt$PcmMixer$fun mixBlock(layers: List&lt;PcmLayer&gt;, firstFrame: Int, frameCount: Int): FloatArray</ID>
+    <ID>NestedBlockDepth:PeakEstimate.kt$PeakEstimate$fun push(stereo:FloatArray)</ID>
+    <ID>NestedBlockDepth:ProjectArchive.kt$ProjectArchive$fun export(project:Project,uri:Uri,checkpoint:()-&gt;Unit={})</ID>
+    <ID>NestedBlockDepth:ProjectArchive.kt$ProjectArchive$fun restore(uri:Uri,checkpoint:()-&gt;Unit={}):Project</ID>
+    <ID>NestedBlockDepth:SonicTransform.kt$SonicTransform$fun render(source:File,target:File,speed:Float,semitones:Float)</ID>
+    <ID>NestedBlockDepth:StudioFiles.kt$StudioFiles$@SuppressLint("MissingPermission") fun record(capture:CaptureState):ExtraClip</ID>
+    <ID>NestedBlockDepth:StudioFiles.kt$StudioFiles$fun exportStems(settings:StudioSettings,targetSeconds:Int,uri:Uri,checkpoint:()-&gt;Unit={})</ID>
+    <ID>ReturnCount:ClientsScreen.kt$fun save(next:List&lt;ClientProfile&gt;):Boolean</ID>
+    <ID>ReturnCount:LatinPhonemes.kt$LatinPhonemes$private fun word(w:String,riverPlate:Boolean):String</ID>
+    <ID>ReturnCount:Loudness.kt$LoudnessMeter$fun integrated():Double?</ID>
+    <ID>ReturnCount:ProjectStore.kt$ProjectStore$fun remove(file:File):Boolean</ID>
+    <ID>ReturnCount:SoundboardScreen.kt$fun requestFocus():Boolean</ID>
+    <ID>SwallowedException:AtomicTextStore.kt$AtomicTextStore$e:Exception</ID>
+    <ID>SwallowedException:AtomicTextStore.kt$AtomicTextStore$e:java.io.IOException</ID>
+    <ID>SwallowedException:MainActivity.kt$e:Exception</ID>
+    <ID>SwallowedException:ProjectStore.kt$ProjectStore$e:Exception</ID>
+    <ID>SwallowedException:ProjectStore.kt$ProjectStore$e:java.io.IOException</ID>
+    <ID>SwallowedException:StudioScreen.kt$e:Exception</ID>
+    <ID>TooGenericExceptionCaught:ArchiveControls.kt$e:Exception</ID>
+    <ID>TooGenericExceptionCaught:AtomicTextStore.kt$AtomicTextStore$e:Exception</ID>
+    <ID>TooGenericExceptionCaught:AudioLibrary.kt$AudioLibrary$e:Exception</ID>
+    <ID>TooGenericExceptionCaught:BroadcastScreen.kt$e:Exception</ID>
+    <ID>TooGenericExceptionCaught:BroadcastService.kt$BroadcastService.&lt;no name provided&gt;$e:Exception</ID>
+    <ID>TooGenericExceptionCaught:LibraryScreen.kt$e:Exception</ID>
+    <ID>TooGenericExceptionCaught:MainActivity.kt$e:Exception</ID>
+    <ID>TooGenericExceptionCaught:ProjectStore.kt$ProjectStore$e:Exception</ID>
+    <ID>TooGenericExceptionCaught:SoundboardScreen.kt$e:Exception</ID>
+    <ID>TooGenericExceptionCaught:StudioFiles.kt$StudioFiles$e:Exception</ID>
+    <ID>TooGenericExceptionCaught:StudioScreen.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:StudioScreen.kt$e:Exception</ID>
+    <ID>TooGenericExceptionCaught:ToolsScreen.kt$e:Exception</ID>
+    <ID>TooGenericExceptionCaught:WaveSource.kt$WaveSource$e: Throwable</ID>
+    <ID>TooManyFunctions:StudioFiles.kt$StudioFiles</ID>
+    <ID>UnusedParameter:NeuralBackend.kt$NeuralBackend$data:File?</ID>
+    <ID>UnusedParameter:NeuralBackend.kt$NeuralBackend$voice:NeuralVoice</ID>
+    <ID>WildcardImport:ArchiveAdversarialTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:ArchiveControls.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:ArchiveControls.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:ArchiveControls.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:AtomicTextMigrationTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:AudioLibrary.kt$import pe.perifonea.audio.*</ID>
+    <ID>WildcardImport:AudioOwnershipTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:AudioTest.kt$import kotlin.test.*</ID>
+    <ID>WildcardImport:BroadcastScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:BroadcastScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:BroadcastScreen.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:ClientsScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:ClientsScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:ClientsScreen.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:ClipOperationsTest.kt$import kotlin.test.*</ID>
+    <ID>WildcardImport:DirectVitsTokensTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:LatinPhonemesTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:LatinVoiceLocaleTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:LatinVoicePacks.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:LatinVoicePacks.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:LibraryScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:LibraryScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:LibraryScreen.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:Loudness.kt$import kotlin.math.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:MarkerPersistenceTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:Mastering.kt$import kotlin.math.*</ID>
+    <ID>WildcardImport:MasteringTest.kt$import kotlin.test.*</ID>
+    <ID>WildcardImport:MediaBehaviorTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:MediaIntegrationTest.kt$import kotlin.math.*</ID>
+    <ID>WildcardImport:MediaIntegrationTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:MediaIntegrationTest.kt$import pe.perifonea.audio.*</ID>
+    <ID>WildcardImport:MeterRegressionTest.kt$import kotlin.test.*</ID>
+    <ID>WildcardImport:NeuralBackend.kt$import com.k2fsa.sherpa.onnx.*</ID>
+    <ID>WildcardImport:NeuralRuntimeTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:NeuralVoicePanel.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:NeuralVoicePanel.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:OriginalSounds.kt$import kotlin.math.*</ID>
+    <ID>WildcardImport:OriginalSoundsTest.kt$import kotlin.test.*</ID>
+    <ID>WildcardImport:PeakEstimateTest.kt$import kotlin.test.*</ID>
+    <ID>WildcardImport:ProjectCatalogMigrationTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:ProjectDeletionTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:ProjectTest.kt$import kotlin.test.*</ID>
+    <ID>WildcardImport:PronunciationDialog.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:PronunciationDialog.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:PronunciationDialog.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:SoundboardScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:SoundboardScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:SoundboardScreen.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:SpotBed.kt$import kotlin.math.*</ID>
+    <ID>WildcardImport:SpotBedTest.kt$import kotlin.test.*</ID>
+    <ID>WildcardImport:SpotWriterTest.kt$import kotlin.test.*</ID>
+    <ID>WildcardImport:StudioScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:StudioScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:StudioScreen.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TeleprompterDialog.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TeleprompterDialog.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:TeleprompterDialog.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TimelineMixTest.kt$import kotlin.test.*</ID>
+    <ID>WildcardImport:TimelinePrecisionTest.kt$import kotlin.test.*</ID>
+    <ID>WildcardImport:ToolsScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:ToolsScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:ToolsScreen.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:ToolsScreen.kt$import pe.perifonea.audio.*</ID>
+    <ID>WildcardImport:VoiceGeometryTest.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:VoicePickerDialog.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:VoicePickerDialog.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:VoicePickerDialog.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:VoiceProcessing.kt$import kotlin.math.*</ID>
+    <ID>WildcardImport:VoiceProcessingTest.kt$import kotlin.math.*</ID>
+    <ID>WildcardImport:VoiceProcessingTest.kt$import kotlin.test.*</ID>
+    <ID>WildcardImport:WaveSourceTest.kt$import kotlin.test.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

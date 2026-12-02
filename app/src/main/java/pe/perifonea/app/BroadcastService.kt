@@ -44,12 +44,7 @@ class BroadcastService:MediaSessionService(){
             }
             override fun onAddMediaItems(mediaSession:MediaSession,controller:MediaSession.ControllerInfo,mediaItems:MutableList<MediaItem>):ListenableFuture<MutableList<MediaItem>>{
                 return try{
-                    require(controller.packageName==packageName){"Control externo de cola no permitido"}
-                    val resolved=mediaItems.map{item->
-                        val uri=item.localConfiguration?.uri?:item.requestMetadata.mediaUri?:error("Sin audio")
-                        require(uri.scheme=="content" || uri.scheme=="file" && File(requireNotNull(uri.path)).canonicalPath.startsWith(File(filesDir,"broadcast_gaps").canonicalPath+File.separator)){"Origen no autorizado"}
-                        item.buildUpon().setUri(uri).build()
-                    }.toMutableList()
+                    val resolved=resolveQueue(controller.packageName,packageName,filesDir,mediaItems)
                     Futures.immediateFuture(resolved)
                 }catch(e:Exception){Futures.immediateFailedFuture(e)}
             }
@@ -57,4 +52,13 @@ class BroadcastService:MediaSessionService(){
     }
     override fun onGetSession(controllerInfo:MediaSession.ControllerInfo):MediaSession?=session
     override fun onDestroy(){session?.let{it.player.release();it.release()};session=null;AudioOwnership.gate.release(lease);super.onDestroy()}
+}
+
+internal fun resolveQueue(caller:String,owner:String,filesDir:File,mediaItems:List<MediaItem>):MutableList<MediaItem>{
+    require(caller==owner){"Control externo de cola no permitido"}
+    return mediaItems.map{item->
+        val uri=item.localConfiguration?.uri?:item.requestMetadata.mediaUri?:error("Sin audio")
+        require(uri.scheme=="content" || uri.scheme=="file" && File(requireNotNull(uri.path)).canonicalPath.startsWith(File(filesDir,"broadcast_gaps").canonicalPath+File.separator)){"Origen no autorizado"}
+        item.buildUpon().setUri(uri).build()
+    }.toMutableList()
 }

@@ -27,6 +27,7 @@ class ProjectArchive(private val context:Context,private val maxExpandedBytes:Lo
         private val assetName=Regex("assets/[a-f0-9-]{36}\\.wav")
         private val primaryNames=StudioSlot.entries.map{it.name+".wav"}.toSet()
     }
+    private fun checkSpace(dir:File,bytes:Long){require(dir.usableSpace>=bytes){"Espacio insuficiente para copiar el respaldo."}}
     private fun safeId(id:String):String{require(id.matches(Regex("[A-Za-z0-9_-]{1,80}")));return id}
     private fun dir(id:String)=File(context.filesDir,"studio/"+safeId(id))
     private fun copyBounded(input:InputStream,output:OutputStream,limit:Long,checkpoint:()->Unit={},crc:CRC32?=null):Long{
@@ -49,6 +50,7 @@ class ProjectArchive(private val context:Context,private val maxExpandedBytes:Lo
             require(f.length()<=AUDIO_LIMIT);WaveSource(f).use{}
             expectedBytes+=f.length();require(expectedBytes<=maxExpandedBytes){"Respaldo demasiado grande"}
         }
+        checkSpace(context.cacheDir,expectedBytes+expectedBytes/1000+65536)
         val tmp=File.createTempFile("export-",".zip",context.cacheDir)
         try{
             var total=0L
@@ -66,6 +68,7 @@ class ProjectArchive(private val context:Context,private val maxExpandedBytes:Lo
             if(uri.scheme=="file"){
                 val dest=File(requireNotNull(uri.path)).canonicalFile
                 require(!dest.path.startsWith(File(context.filesDir,"studio").canonicalPath+File.separator)){"No se permite sobrescribir audios del estudio"}
+                checkSpace(requireNotNull(dest.parentFile),tmp.length())
                 val sibling=File.createTempFile(".perifonea-",".tmp",requireNotNull(dest.parentFile))
                 try{
                     sibling.outputStream().use{out->tmp.inputStream().use{copyBounded(it,out,ZIP_LIMIT,checkpoint)};out.fd.sync()}
@@ -86,8 +89,10 @@ class ProjectArchive(private val context:Context,private val maxExpandedBytes:Lo
         var success=false;var published=false
         try{
             val incoming=File(stage,"incoming.zip")
+            val length=context.contentResolver.openAssetFileDescriptor(uri,"r")?.use{it.length}?:-1L
+            checkSpace(stage,length.coerceAtLeast(32768L))
             requireNotNull(context.contentResolver.openInputStream(uri)).use{input->
-                incoming.outputStream().use{copyBounded(input,it,ZIP_LIMIT,checkpoint)}
+                incoming.outputStream().use{copyBounded(input,it,ZIP_LIMIT,{checkpoint();if(length<0)checkSpace(stage,32768L)})}
             }
             var total=0L;val seen=mutableSetOf<String>()
             ZipFile(incoming).use{zip->
@@ -101,6 +106,7 @@ class ProjectArchive(private val context:Context,private val maxExpandedBytes:Lo
                     val limit=if(name=="project.json")META_LIMIT else AUDIO_LIMIT
                     require(entry.size in 0..minOf(limit,maxExpandedBytes-total)&&entry.compressedSize in 0..ZIP_LIMIT){"Tamaño ZIP inválido"}
                     require(entry.size<=65536 || entry.size<=entry.compressedSize.coerceAtLeast(1)*MAX_RATIO){"Ratio de compresión excesivo"}
+                    checkSpace(stage,entry.size)
                     file.parentFile?.mkdirs()
                     val crc=CRC32()
                     val written=zip.getInputStream(entry).use{input->file.outputStream().use{copyBounded(input,it,minOf(limit,entry.size),checkpoint,crc)}}
