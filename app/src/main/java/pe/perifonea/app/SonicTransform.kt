@@ -30,7 +30,7 @@ object SonicTransform {
                 }
                 sonic.setSpeed(speed);sonic.setPitch(pitch)
                 sonic.configure(AudioProcessor.AudioFormat(48000,2,C.ENCODING_PCM_16BIT))
-                sonic.flush()
+                sonic.flush(AudioProcessor.StreamMetadata.DEFAULT)
                 val input=ByteBuffer.allocateDirect(4096*4).order(ByteOrder.nativeOrder())
                 var bytes=0L
                 raw.outputStream().buffered().use{out->
