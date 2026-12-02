@@ -648,26 +648,27 @@
     <ID>MaxLineLength:MainActivity.kt$OutlinedTextField(value = script,onValueChange = { script = it.take(Project.MAX_SCRIPT) },label = { Text(stringResource(R.string.main_guion_editable)) },modifier = Modifier.fillMaxWidth().testTag("brief_script"),minLines = 4)</ID>
     <ID>MaxLineLength:MainActivity.kt$Row</ID>
     <ID>MaxLineLength:MainActivity.kt$SpotStyle.entries.forEach{s-&gt;FilterChip(selected=style==s.name,onClick={style=s.name},label={Text(s.label)})}</ID>
-    <ID>MaxLineLength:MainActivity.kt$Text(if(activeId == null) "Nuevo spot" else "Editar proyecto", style = MaterialTheme.typography.headlineSmall)</ID>
     <ID>MaxLineLength:MainActivity.kt$Text(p.script,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)</ID>
     <ID>MaxLineLength:MainActivity.kt$Text(p.title,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)</ID>
     <ID>MaxLineLength:MainActivity.kt$Text(stringResource(R.string.main_estudio_de_publicidad_movil),style=MaterialTheme.typography.headlineSmall)</ID>
     <ID>MaxLineLength:MainActivity.kt$Text(stringResource(R.string.main_graba_mezcla_y_difunde_tu_negocio_sin_depender_de_internet))</ID>
     <ID>MaxLineLength:MainActivity.kt$Text(stringResource(R.string.main_project_count,matching.size),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)</ID>
     <ID>MaxLineLength:MainActivity.kt$Text(stringResource(R.string.main_target,p.durationSeconds),style=MaterialTheme.typography.labelMedium)</ID>
-    <ID>MaxLineLength:MainActivity.kt$Text(when(item){"Estudio"-&gt;"Editar y mezclar";"Fonoteca"-&gt;"Música y efectos";"Perifoneo"-&gt;"Listas y difusión";"Pads"-&gt;"Cartuchera";"Clientes"-&gt;"Identidad comercial";else-&gt;"Convertir y analizar"},style=MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text(stringResource(if(activeId == null) R.string.nav_nuevo_spot else R.string.nav_editar_proyecto), style = MaterialTheme.typography.headlineSmall)</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text(stringResource(navigationLabels.getValue(item)),style=MaterialTheme.typography.titleMedium)</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text(stringResource(when(item){"Estudio"-&gt;R.string.nav_editar_y_mezclar;"Fonoteca"-&gt;R.string.nav_musica_y_efectos;"Perifoneo"-&gt;R.string.nav_listas_y_difusion;"Pads"-&gt;R.string.nav_cartuchera;"Clientes"-&gt;R.string.nav_identidad_comercial;else-&gt;R.string.nav_convertir_y_analizar}),style=MaterialTheme.typography.bodySmall)</ID>
     <ID>MaxLineLength:MainActivity.kt$TextButton(enabled=!studioBusy&amp;&amp;!catalogBusy,onClick={removing=p}){Text(stringResource(R.string.main_eliminar))}</ID>
     <ID>MaxLineLength:MainActivity.kt$activeId=null;clientId=client.id;name=client.name.take(Project.MAX_TITLE);offer=client.offer;contact=client.contact;slogan=client.slogan;script="";seconds=30;style=SpotStyle.COMMERCIAL.name;tab="Crear"</ID>
     <ID>MaxLineLength:MainActivity.kt$catch(e:Exception){if(e is kotlinx.coroutines.CancellationException)throw e;notice="No se pudo guardar"}</ID>
     <ID>MaxLineLength:MainActivity.kt$fun editProject(p:Project)</ID>
     <ID>MaxLineLength:MainActivity.kt$fun newProject()</ID>
     <ID>MaxLineLength:MainActivity.kt$if (loaded.isFailure) Text(stringResource(R.string.main_no_se_pudo_leer_el_almacenamiento_guardado_deshabilitado_para_pr), color = MaterialTheme.colorScheme.error)</ID>
-    <ID>MaxLineLength:MainActivity.kt$if(!wide)NavigationBar{tabs.forEach{item-&gt;NavigationBarItem(selected=selected(item),enabled=!studioBusy&amp;&amp;!catalogBusy,onClick={open(item)},icon={Text(symbol(item),modifier=Modifier.clearAndSetSemantics{},fontSize=20.sp)},label={Text(item,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)})}}</ID>
+    <ID>MaxLineLength:MainActivity.kt$if(!wide)NavigationBar{tabs.forEach{item-&gt;NavigationBarItem(selected=selected(item),enabled=!studioBusy&amp;&amp;!catalogBusy,onClick={open(item)},icon={Text(symbol(item),modifier=Modifier.clearAndSetSemantics{},fontSize=20.sp)},label={Text(stringResource(navigationLabels.getValue(item)),maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)})}}</ID>
     <ID>MaxLineLength:MainActivity.kt$if(loaded==null){Box(Modifier.fillMaxSize(),contentAlignment=androidx.compose.ui.Alignment.Center){CircularProgressIndicator()};return}</ID>
     <ID>MaxLineLength:MainActivity.kt$if(matching.isEmpty()&amp;&amp;projects.isNotEmpty())Text(stringResource(R.string.main_no_hay_resultados_para_tu_busqueda))</ID>
     <ID>MaxLineLength:MainActivity.kt$if(tab=="Inicio"){Text(stringResource(R.string.main_perifonea_pe),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary);Text(stringResource(R.string.main_tu_estudio_de_publicidad),style=MaterialTheme.typography.bodyMedium)}</ID>
-    <ID>MaxLineLength:MainActivity.kt$if(wide)NavigationRail{tabs.forEach{item-&gt;NavigationRailItem(selected=selected(item),enabled=!studioBusy&amp;&amp;!catalogBusy,onClick={open(item)},icon={Text(symbol(item),modifier=Modifier.clearAndSetSemantics{},fontSize=20.sp)},label={Text(item,maxLines=1,style=MaterialTheme.typography.labelSmall)})}}</ID>
-    <ID>MaxLineLength:MainActivity.kt$listOf("Fonoteca","Pads","Perifoneo","Clientes","Audio","Respaldo").forEach{tool-&gt;OutlinedButton(onClick={tab=tool},modifier=Modifier.fillMaxWidth()){Text(tool)}}</ID>
+    <ID>MaxLineLength:MainActivity.kt$if(wide)NavigationRail{tabs.forEach{item-&gt;NavigationRailItem(selected=selected(item),enabled=!studioBusy&amp;&amp;!catalogBusy,onClick={open(item)},icon={Text(symbol(item),modifier=Modifier.clearAndSetSemantics{},fontSize=20.sp)},label={Text(stringResource(navigationLabels.getValue(item)),maxLines=1,style=MaterialTheme.typography.labelSmall)})}}</ID>
+    <ID>MaxLineLength:MainActivity.kt$listOf("Fonoteca","Pads","Perifoneo","Clientes","Audio","Respaldo").forEach{tool-&gt;OutlinedButton(onClick={tab=tool},modifier=Modifier.fillMaxWidth()){Text(stringResource(navigationLabels.getValue(tool)))}}</ID>
     <ID>MaxLineLength:MainActivity.kt$listOf(listOf("Estudio","Fonoteca"),listOf("Perifoneo","Pads"),listOf("Clientes","Audio"))</ID>
     <ID>MaxLineLength:MainActivity.kt$notice=if(result.second)"Proyecto eliminado" else "Proyecto retirado del catálogo. Quedaron datos pendientes de borrar."</ID>
     <ID>MaxLineLength:MainActivity.kt$removing</ID>

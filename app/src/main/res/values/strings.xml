@@ -34,4 +34,23 @@
     <string name="main_target">Objetivo: %1$d s</string>
     <string name="main_estimate">Duración estimada: %1$d s · depende de la voz y sus pausas</string>
     <string name="main_seconds">%1$ds</string>
+    <string name="nav_inicio">Inicio</string>
+    <string name="nav_crear">Crear</string>
+    <string name="nav_proyectos">Proyectos</string>
+    <string name="nav_estudio">Estudio</string>
+    <string name="nav_mas">Más</string>
+    <string name="nav_pads">Pads</string>
+    <string name="nav_fonoteca">Fonoteca</string>
+    <string name="nav_perifoneo">Perifoneo</string>
+    <string name="nav_clientes">Clientes</string>
+    <string name="nav_audio">Audio</string>
+    <string name="nav_respaldo">Respaldo</string>
+    <string name="nav_nuevo_spot">Nuevo spot</string>
+    <string name="nav_editar_proyecto">Editar proyecto</string>
+    <string name="nav_editar_y_mezclar">Editar y mezclar</string>
+    <string name="nav_musica_y_efectos">Música y efectos</string>
+    <string name="nav_listas_y_difusion">Listas y difusión</string>
+    <string name="nav_cartuchera">Cartuchera</string>
+    <string name="nav_identidad_comercial">Identidad comercial</string>
+    <string name="nav_convertir_y_analizar">Convertir y analizar</string>
 </resources>

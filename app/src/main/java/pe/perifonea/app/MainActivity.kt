@@ -75,10 +75,10 @@ private fun Perifonea(store: ProjectStore) {
     fun newProject(){activeId=null;clientId=null;name="";offer="";script="";contact="";slogan="";seconds=30;style=SpotStyle.COMMERCIAL.name;tab="Crear"}
     fun editProject(p:Project){activeId=p.id;clientId=p.clientId;name=p.title;offer=p.offer;script=p.script;seconds=p.durationSeconds;contact=p.contact;slogan=p.slogan;style=SpotStyle.entries.firstOrNull{it.name==p.style}?.name?:SpotStyle.COMMERCIAL.name;tab="Crear";notice=""}
     Scaffold(bottomBar = {
-        if(!wide)NavigationBar{tabs.forEach{item->NavigationBarItem(selected=selected(item),enabled=!studioBusy&&!catalogBusy,onClick={open(item)},icon={Text(symbol(item),modifier=Modifier.clearAndSetSemantics{},fontSize=20.sp)},label={Text(item,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)})}}
+        if(!wide)NavigationBar{tabs.forEach{item->NavigationBarItem(selected=selected(item),enabled=!studioBusy&&!catalogBusy,onClick={open(item)},icon={Text(symbol(item),modifier=Modifier.clearAndSetSemantics{},fontSize=20.sp)},label={Text(stringResource(navigationLabels.getValue(item)),maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)})}}
     }) { padding ->
         Row(Modifier.fillMaxSize().padding(padding)){
-        if(wide)NavigationRail{tabs.forEach{item->NavigationRailItem(selected=selected(item),enabled=!studioBusy&&!catalogBusy,onClick={open(item)},icon={Text(symbol(item),modifier=Modifier.clearAndSetSemantics{},fontSize=20.sp)},label={Text(item,maxLines=1,style=MaterialTheme.typography.labelSmall)})}}
+        if(wide)NavigationRail{tabs.forEach{item->NavigationRailItem(selected=selected(item),enabled=!studioBusy&&!catalogBusy,onClick={open(item)},icon={Text(symbol(item),modifier=Modifier.clearAndSetSemantics{},fontSize=20.sp)},label={Text(stringResource(navigationLabels.getValue(item)),maxLines=1,style=MaterialTheme.typography.labelSmall)})}}
         val pageScroll=rememberScrollState()
         LaunchedEffect(tab){pageScroll.scrollTo(0)}
         val studioActive=tab=="Estudio" && projects.any{it.id==activeId}
@@ -100,8 +100,8 @@ private fun Perifonea(store: ProjectStore) {
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                             row.forEach{item->Card(onClick={open(item)},modifier=Modifier.weight(1f)){
                                 Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                                    Text(item,style=MaterialTheme.typography.titleMedium)
-                                    Text(when(item){"Estudio"->"Editar y mezclar";"Fonoteca"->"Música y efectos";"Perifoneo"->"Listas y difusión";"Pads"->"Cartuchera";"Clientes"->"Identidad comercial";else->"Convertir y analizar"},style=MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(navigationLabels.getValue(item)),style=MaterialTheme.typography.titleMedium)
+                                    Text(stringResource(when(item){"Estudio"->R.string.nav_editar_y_mezclar;"Fonoteca"->R.string.nav_musica_y_efectos;"Perifoneo"->R.string.nav_listas_y_difusion;"Pads"->R.string.nav_cartuchera;"Clientes"->R.string.nav_identidad_comercial;else->R.string.nav_convertir_y_analizar}),style=MaterialTheme.typography.bodySmall)
                                 }
                             }}
                         }
@@ -110,7 +110,7 @@ private fun Perifonea(store: ProjectStore) {
                     OutlinedButton(onClick = { tab = "Proyectos" }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.main_project_total,projects.size)) }
                 }
                 "Crear" -> {
-                    Text(if(activeId == null) "Nuevo spot" else "Editar proyecto", style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(if(activeId == null) R.string.nav_nuevo_spot else R.string.nav_editar_proyecto), style = MaterialTheme.typography.headlineSmall)
                     OutlinedTextField(value = name,onValueChange = { name = it.take(Project.MAX_TITLE) },label = { Text(stringResource(R.string.main_negocio)) },modifier = Modifier.fillMaxWidth().testTag("brief_business"),singleLine = true)
                     OutlinedTextField(value = offer,onValueChange = { offer = it.take(10000) },label = { Text(stringResource(R.string.main_producto_o_promocion)) },modifier = Modifier.fillMaxWidth().testTag("brief_offer"))
                     OutlinedTextField(contact,{contact=it.take(2000)},label={Text(stringResource(R.string.main_contacto_o_llamada_a_la_accion_opcional))},modifier=Modifier.fillMaxWidth())
@@ -142,7 +142,7 @@ private fun Perifonea(store: ProjectStore) {
                 }
                 "Más" -> {
                     Text(stringResource(R.string.main_herramientas),style=MaterialTheme.typography.headlineSmall)
-                    listOf("Fonoteca","Pads","Perifoneo","Clientes","Audio","Respaldo").forEach{tool->OutlinedButton(onClick={tab=tool},modifier=Modifier.fillMaxWidth()){Text(tool)}}
+                    listOf("Fonoteca","Pads","Perifoneo","Clientes","Audio","Respaldo").forEach{tool->OutlinedButton(onClick={tab=tool},modifier=Modifier.fillMaxWidth()){Text(stringResource(navigationLabels.getValue(tool)))}}
                 }
                 "Audio" -> ToolsScreen()
                 "Respaldo" -> ArchiveControls(projects){restored->
