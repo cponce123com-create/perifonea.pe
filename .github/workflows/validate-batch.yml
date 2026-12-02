@@ -22,7 +22,7 @@ jobs:
       - run: |
           echo '81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
           bash scripts/fetch-voice-runtime.sh
-          for rev in 5c5541b 6c3fdc9 3721c81 9b427aa 4fee6e5 220e6fa; do
+          for rev in 5c5541b 6c3fdc9 3721c81 9b427aa 4fee6e5 220e6fa 2693c25; do
             git checkout --detach "$rev"
             ./gradlew :core:model:test :core:audio:test :feature:spot:test :app:testDebugUnitTest :app:lintDebug
           done
@@ -39,7 +39,7 @@ jobs:
           cat >> app/build.gradle.kts <<'GRADLE'
           android.buildTypes.getByName("debug") {
               isMinifyEnabled=true
-              proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"),"proguard-rules.pro")
+              proguardFiles(android.getDefaultProguardFile("proguard-android-optimize.txt"),"proguard-rules.pro")
           }
           GRADLE
           ./gradlew :app:assembleDebug
