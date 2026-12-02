@@ -109,7 +109,7 @@ private fun Perifonea(store: ProjectStore) {
                 }
                 "Crear" -> {
                     Text(if(activeId == null) "Nuevo spot" else "Editar proyecto", style = MaterialTheme.typography.headlineSmall)
-                    OutlinedTextField(value = name,onValueChange = { name = it },label = { Text("Negocio") },modifier = Modifier.fillMaxWidth().testTag("brief_business"),singleLine = true)
+                    OutlinedTextField(value = name,onValueChange = { name = it.take(Project.MAX_TITLE) },label = { Text("Negocio") },modifier = Modifier.fillMaxWidth().testTag("brief_business"),singleLine = true)
                     OutlinedTextField(value = offer,onValueChange = { offer = it.take(10000) },label = { Text("Producto o promoción") },modifier = Modifier.fillMaxWidth().testTag("brief_offer"))
                     OutlinedTextField(contact,{contact=it.take(2000)},label={Text("Contacto o llamada a la acción (opcional)")},modifier=Modifier.fillMaxWidth())
                     OutlinedTextField(slogan,{slogan=it.take(2000)},label={Text("Eslogan (opcional)")},modifier=Modifier.fillMaxWidth())
@@ -121,8 +121,8 @@ private fun Perifonea(store: ProjectStore) {
                     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(15,30,45,60).forEach { n ->
                         FilterChip(selected = seconds == n,onClick = { seconds = n },label = { Text("${n}s") })
                     } }
-                    Button(enabled = name.isNotBlank() && offer.isNotBlank(), onClick = { script = SpotWriter.draft(SpotBrief(name,offer,seconds,SpotStyle.valueOf(style),contact,slogan)); notice = "Borrador por plantilla; ajusta la duración al grabar." },modifier = Modifier.fillMaxWidth()) { Text("Generar borrador") }
-                    OutlinedTextField(value = script,onValueChange = { script = it },label = { Text("Guion editable") },modifier = Modifier.fillMaxWidth().testTag("brief_script"),minLines = 4)
+                    Button(enabled = name.isNotBlank() && offer.isNotBlank(), onClick = { script = SpotWriter.draft(SpotBrief(name,offer,seconds,SpotStyle.valueOf(style),contact,slogan)).take(Project.MAX_SCRIPT); notice = "Borrador por plantilla; ajusta la duración al grabar." },modifier = Modifier.fillMaxWidth()) { Text("Generar borrador") }
+                    OutlinedTextField(value = script,onValueChange = { script = it.take(Project.MAX_SCRIPT) },label = { Text("Guion editable") },modifier = Modifier.fillMaxWidth().testTag("brief_script"),minLines = 4)
                     if(script.isNotBlank()){
                         val estimate=SpotWriter.estimateSeconds(pe.perifonea.spot.SpanishSpeech.normalize(script)).toInt()
                         Text("Duración estimada: $estimate s · depende de la voz y sus pausas")
@@ -156,7 +156,7 @@ private fun Perifonea(store: ProjectStore) {
                 "Pads" -> SoundboardScreen()
                 "Perifoneo" -> BroadcastScreen()
                 "Clientes" -> ClientsScreen{client->
-                    activeId=null;clientId=client.id;name=client.name;offer=client.offer;contact=client.contact;slogan=client.slogan;script="";seconds=30;style=SpotStyle.COMMERCIAL.name;tab="Crear"
+                    activeId=null;clientId=client.id;name=client.name.take(Project.MAX_TITLE);offer=client.offer;contact=client.contact;slogan=client.slogan;script="";seconds=30;style=SpotStyle.COMMERCIAL.name;tab="Crear"
                 }
                 "Estudio" -> {
                     val project = projects.firstOrNull { it.id == activeId }

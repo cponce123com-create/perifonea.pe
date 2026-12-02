@@ -16,7 +16,7 @@ class ProjectStore(private val context: Context) {
         val rows = JSONArray(raw)
         (0 until rows.length()).map { i ->
             val row = rows.getJSONObject(i)
-            Project(row.getString("id"), row.getString("title"), row.getString("script"), row.getInt("seconds"),offer=row.optString("offer"),contact=row.optString("contact"),slogan=row.optString("slogan"),style=row.optString("style","COMMERCIAL"),clientId=row.optString("clientId").takeIf{it.isNotBlank()&&it!="null"})
+            Project(row.getString("id"), row.getString("title").take(Project.MAX_TITLE), row.getString("script").take(Project.MAX_SCRIPT), row.getInt("seconds"),offer=row.optString("offer"),contact=row.optString("contact"),slogan=row.optString("slogan"),style=row.optString("style","COMMERCIAL"),clientId=row.optString("clientId").takeIf{it.isNotBlank()&&it!="null"})
         }
     }
     fun save(projects: List<Project>): Boolean = synchronized(lock) {

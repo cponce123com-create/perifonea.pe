@@ -14,6 +14,7 @@ data class Track(val id: String, val kind: TrackKind, val clips: List<Clip> = em
     init { require(gain.isFinite() && gain in 0f..4f) }
 }
 data class Project(val id: String, val title: String, val script: String = "", val durationSeconds: Int = 30, val sampleRate: Int = 48000, val tracks: List<Track> = emptyList(), val offer:String="", val contact:String="", val slogan:String="", val style:String="COMMERCIAL", val clientId:String?=null) {
-    init { require(id.isNotBlank() && title.isNotBlank()); require(durationSeconds in 1..600); require(sampleRate in 8000..96000); require(offer.length<=10000 && contact.length<=2000 && slogan.length<=2000 && style.length<=60) }
+    companion object { const val MAX_TITLE=200; const val MAX_SCRIPT=20000 }
+    init { require(id.isNotBlank() && title.isNotBlank() && title.length<=MAX_TITLE && script.length<=MAX_SCRIPT); require(durationSeconds in 1..600); require(sampleRate in 8000..96000); require(offer.length<=10000 && contact.length<=2000 && slogan.length<=2000 && style.length<=60) }
     val targetFrames: Long get() = durationSeconds.toLong() * sampleRate
 }
