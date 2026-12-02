@@ -78,13 +78,15 @@ class ProjectStore(
                 try {
                     catalog.startWrite()
                 } catch (e: java.io.IOException) {
+                    android.util.Log.w("ProjectStore", "No se pudo iniciar el guardado", e)
                     return@synchronized false
                 }
             val bytes = rows.toString().toByteArray(Charsets.UTF_8)
             try {
                 stream.write(bytes)
                 catalog.finishWrite(stream)
-            } catch (e: Exception) {
+            } catch (e: java.io.IOException) {
+                android.util.Log.w("ProjectStore", "No se pudo escribir el catálogo", e)
                 catalog.failWrite(stream)
                 return@synchronized false
             }
@@ -133,8 +135,7 @@ class ProjectStore(
                         ) {
                             return file.delete()
                         }
-                        if (file.isDirectory && file.listFiles()?.all(::remove) != true) return false
-                        return file.delete()
+                        return (!file.isDirectory || file.listFiles()?.all(::remove) == true) && file.delete()
                     }
                     (!folder.exists() || remove(folder)) && StudioSettingsStore(context, id).clear()
                 }.getOrDefault(false)
