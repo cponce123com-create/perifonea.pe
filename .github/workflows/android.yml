@@ -56,7 +56,9 @@ jobs:
           echo '81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
           ./gradlew --version
       - name: Compile and assemble APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+        run: |
+          test -s gradle/verification-metadata.xml
+          ./gradlew --dependency-verification strict :app:assembleDebug --stacktrace
       - name: Compile instrumented test APK before starting emulator
         run: ./gradlew :app:assembleDebugAndroidTest --stacktrace
       - name: JVM and Android unit tests
