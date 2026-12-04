@@ -15,7 +15,7 @@
     <string name="main_duracion_objetivo">Duración objetivo</string>
     <string name="main_generar_borrador">Generar borrador</string>
     <string name="main_guion_editable">Guion editable</string>
-    <string name="main_guardar_proyecto">Guardar proyecto</string>
+    <string name="main_guardar_proyecto">Guardar y abrir estudio</string>
     <string name="main_herramientas">Herramientas</string>
     <string name="main_selecciona_o_crea_un_proyecto_para_empezar">Selecciona o crea un proyecto para empezar.</string>
     <string name="main_crear_proyecto">Crear proyecto</string>
@@ -53,4 +53,8 @@
     <string name="nav_cartuchera">Cartuchera</string>
     <string name="nav_identidad_comercial">Identidad comercial</string>
     <string name="nav_convertir_y_analizar">Convertir y analizar</string>
+    <string name="resume_project">Continuar proyecto</string>
+    <string name="first_project">Tu primer anuncio</string>
+    <string name="first_project_hint">Escribe el guion, añade una voz y mezcla tu anuncio en el estudio.</string>
+    <string name="open_studio">Abrir en el estudio</string>
 </resources>
