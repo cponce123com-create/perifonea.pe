@@ -88,13 +88,14 @@ private fun Perifonea(store: ProjectStore) {
             if (loaded.isFailure) Text(stringResource(R.string.main_no_se_pudo_leer_el_almacenamiento_guardado_deshabilitado_para_pr), color = MaterialTheme.colorScheme.error)
             when(tab) {
                 "Inicio" -> {
-                    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.primaryContainer)){
-                        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                            Text(stringResource(R.string.main_estudio_de_publicidad_movil),style=MaterialTheme.typography.headlineSmall)
-                            Text(stringResource(R.string.main_graba_mezcla_y_difunde_tu_negocio_sin_depender_de_internet))
-                            Button(onClick={newProject()},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.main_crear_nuevo_spot))}
-                        }
-                    }
+                    ProjectHomeCard(
+                        project = projects.firstOrNull { it.id == activeId } ?: projects.firstOrNull(),
+                        onCreate = { newProject() },
+                        onResume = { project ->
+                            activeId = project.id
+                            open("Estudio")
+                        },
+                    )
                     Text(stringResource(R.string.main_acceso_rapido),style=MaterialTheme.typography.titleLarge)
                     listOf(listOf("Estudio","Fonoteca"),listOf("Perifoneo","Pads"),listOf("Clientes","Audio")).forEach{row->
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -123,10 +124,10 @@ private fun Perifonea(store: ProjectStore) {
                     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(15,30,45,60).forEach { n ->
                         FilterChip(selected = seconds == n,onClick = { seconds = n },label = { Text(stringResource(R.string.main_seconds,n)) })
                     } }
-                    Button(enabled = name.isNotBlank() && offer.isNotBlank(), onClick = { script = SpotWriter.draft(SpotBrief(name,offer,seconds,SpotStyle.valueOf(style),contact,slogan)).take(Project.MAX_SCRIPT); notice = "Borrador por plantilla; ajusta la duración al grabar." },modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.main_generar_borrador)) }
+                    Button(enabled = name.isNotBlank() && offer.trim().trimEnd('.','!','?').isNotBlank() && seconds in listOf(15,30,45,60), onClick = { script = SpotWriter.draft(SpotBrief(name,offer,seconds,SpotStyle.valueOf(style),contact,slogan)).take(Project.MAX_SCRIPT); notice = "Borrador por plantilla; ajusta la duración al grabar." },modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.main_generar_borrador)) }
                     OutlinedTextField(value = script,onValueChange = { script = it.take(Project.MAX_SCRIPT) },label = { Text(stringResource(R.string.main_guion_editable)) },modifier = Modifier.fillMaxWidth().testTag("brief_script"),minLines = 4)
                     if(script.isNotBlank()){
-                        val estimate=SpotWriter.estimateSeconds(pe.perifonea.spot.SpanishSpeech.normalize(script)).toInt()
+                        val estimate = remember(script) { SpotWriter.estimateSeconds(pe.perifonea.spot.SpanishSpeech.normalize(script)).toInt() }
                         Text(stringResource(R.string.main_estimate,estimate))
                     }
                     Button(enabled = !catalogBusy && loaded.isSuccess && name.isNotBlank() && script.isNotBlank(),onClick = {
