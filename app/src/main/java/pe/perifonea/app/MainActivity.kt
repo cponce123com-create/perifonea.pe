@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
 import pe.perifonea.model.Project
+import pe.perifonea.spot.SpanishSpeech
 import pe.perifonea.spot.SpotBrief
 import pe.perifonea.spot.SpotWriter
 import pe.perifonea.spot.SpotStyle
@@ -88,14 +89,14 @@ private fun Perifonea(store: ProjectStore) {
             if (loaded.isFailure) Text(stringResource(R.string.main_no_se_pudo_leer_el_almacenamiento_guardado_deshabilitado_para_pr), color = MaterialTheme.colorScheme.error)
             when(tab) {
                 "Inicio" -> {
-                    ProjectHomeCard(
-                        project = projects.firstOrNull { it.id == activeId } ?: projects.firstOrNull(),
-                        onCreate = { newProject() },
-                        onResume = { project ->
-                            activeId = project.id
-                            open("Estudio")
-                        },
-                    )
+                        ProjectHomeCard(
+                            project = projects.firstOrNull { it.id == activeId } ?: projects.firstOrNull(),
+                            onCreate = { newProject() },
+                            onResume = { project ->
+                                activeId = project.id
+                                open("Estudio")
+                            },
+                        )
                     Text(stringResource(R.string.main_acceso_rapido),style=MaterialTheme.typography.titleLarge)
                     listOf(listOf("Estudio","Fonoteca"),listOf("Perifoneo","Pads"),listOf("Clientes","Audio")).forEach{row->
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -124,10 +125,25 @@ private fun Perifonea(store: ProjectStore) {
                     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(15,30,45,60).forEach { n ->
                         FilterChip(selected = seconds == n,onClick = { seconds = n },label = { Text(stringResource(R.string.main_seconds,n)) })
                     } }
-                    Button(enabled = name.isNotBlank() && offer.trim().trimEnd('.','!','?').isNotBlank() && seconds in listOf(15,30,45,60), onClick = { script = SpotWriter.draft(SpotBrief(name,offer,seconds,SpotStyle.valueOf(style),contact,slogan)).take(Project.MAX_SCRIPT); notice = "Borrador por plantilla; ajusta la duración al grabar." },modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.main_generar_borrador)) }
+                        Button(
+                            enabled =
+                                name.isNotBlank() &&
+                                    offer.trim().trimEnd('.', '!', '?').isNotBlank() &&
+                                    seconds in listOf(15, 30, 45, 60),
+                            onClick = {
+                                val brief = SpotBrief(name, offer, seconds, SpotStyle.valueOf(style), contact, slogan)
+                                script = SpotWriter.draft(brief).take(Project.MAX_SCRIPT)
+                                notice = "Borrador por plantilla; ajusta la duración al grabar."
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(stringResource(R.string.main_generar_borrador)) }
                     OutlinedTextField(value = script,onValueChange = { script = it.take(Project.MAX_SCRIPT) },label = { Text(stringResource(R.string.main_guion_editable)) },modifier = Modifier.fillMaxWidth().testTag("brief_script"),minLines = 4)
                     if(script.isNotBlank()){
-                        val estimate = remember(script) { SpotWriter.estimateSeconds(pe.perifonea.spot.SpanishSpeech.normalize(script)).toInt() }
+                            val estimate =
+                                remember(script) {
+                                    val normalized = SpanishSpeech.normalize(script)
+                                    SpotWriter.estimateSeconds(normalized).toInt()
+                                }
                         Text(stringResource(R.string.main_estimate,estimate))
                     }
                     Button(enabled = !catalogBusy && loaded.isSuccess && name.isNotBlank() && script.isNotBlank(),onClick = {

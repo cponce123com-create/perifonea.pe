@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import pe.perifonea.model.Project
 
+@Suppress("FunctionNaming", "ktlint:standard:function-naming")
 @Composable
 internal fun ProjectHomeCard(
     project: Project?,
